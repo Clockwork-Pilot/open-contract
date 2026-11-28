@@ -58,4 +58,7 @@ For declared Python sources, the adapter provides line, statement, and branch
 arc entities with line locations from coverage.py. coverage.py does not provide
 per-entity hit counts through this adapter, so those counts are reported as
 unavailable. Function, region, and instantiation entities are not provided.
-The Rust runner's `--coverage-html` option renders the available data.
+When the adapter request includes `coverage_html_directory`, this adapter asks
+coverage.py to write its native HTML report there. The runner supplies this
+directory in the existing adapter invocation; coverage collection is not
+repeated for HTML generation.

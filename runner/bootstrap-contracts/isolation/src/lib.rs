@@ -97,7 +97,14 @@ impl StagedTree {
         create_file: &mut dyn FnMut(&Path) -> std::io::Result<fs::File>,
         create_directory: &mut dyn FnMut(&Path) -> std::io::Result<()>,
     ) -> Result<Self, String> {
-        Self::create_tree_using(root, true, isolation_runtime, true, create_file, create_directory)
+        Self::create_tree_using(
+            root,
+            true,
+            isolation_runtime,
+            true,
+            create_file,
+            create_directory,
+        )
     }
 
     pub fn create_for_backend(
@@ -302,6 +309,19 @@ impl StagedTree {
         command: &[String],
         input: &[u8],
     ) -> Result<Output, String> {
+        self.run_command_at_with_writable_paths(backend, working_directory, command, input, &[])
+    }
+
+    /// Run a command with narrowly scoped additional absolute writable paths.
+    /// These are used for adapter-generated artifacts outside the staged tree.
+    pub fn run_command_at_with_writable_paths(
+        &self,
+        backend: Backend,
+        working_directory: &Path,
+        command: &[String],
+        input: &[u8],
+        additional_write_paths: &[PathBuf],
+    ) -> Result<Output, String> {
         self.prepare_direct_write_paths()?;
         let plan = self.plan_command_at(backend, working_directory, command)?;
         backend::run_prepared(
@@ -310,6 +330,7 @@ impl StagedTree {
             &plan.working_directory,
             &self.read,
             &self.write,
+            additional_write_paths,
             plan.runtime_plan,
             input,
             self.tempdir_mode,

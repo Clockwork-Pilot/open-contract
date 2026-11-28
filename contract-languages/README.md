@@ -26,14 +26,12 @@ Available adapters:
 - [`python`](python/README.md)
 - [`rust`](rust/README.md)
 
-The Rust runner can render an offline HTML report from these adapter-provided
-entities with `run-manifest --coverage-html <directory>`. It reports source
-lines and the line, statement, function, branch, region, and instantiation data
-provided by each adapter. Metrics or entity locations absent from adapter data
-are labeled unavailable; the runner does not derive them from another metric.
-The report includes each declared dataset, while entity data is a contract-wide
-coverage union because adapters currently execute all of a contract's datasets
-in one batch.
+`run-manifest --coverage-html <directory>` passes each coverage-capable adapter
+a `coverage_html_directory` in its existing request. Adapters write their
+language tool's conventional report, including its own source-linked pages;
+the Rust runner does not render or parse native HTML. Normalized coverage data
+and threshold behavior remain unchanged. A future adapter can support HTML by
+honoring this language-neutral request field without adding a runner renderer.
 
 Run every language adapter check and end-to-end example with
 `make check-language-contract-examples` from the Open Contract root. These

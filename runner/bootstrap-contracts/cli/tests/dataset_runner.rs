@@ -7,106 +7,41 @@ mod validator;
 fn dataset_entries_exercise_public_api() {
     let cases = validator::execute_dataset().expect("CLI dataset cases should pass");
     assert!(cases > 0, "CLI dataset must contain cases");
-    html_report_write_errors_remain_actionable();
+    coverage_html_comes_from_adapter_in_a_contract_scoped_directory();
 }
 
-fn html_report_write_errors_remain_actionable() {
-    use std::fs;
-
-    for (directory, blocker, expected_error) in [
-        (
-            "html-blocked",
-            "file",
-            "cannot create HTML coverage directory",
-        ),
-        ("html-page", "page", "cannot write HTML coverage report"),
-        ("html-index", "index", "cannot write HTML coverage index"),
-    ] {
-        let root = tempfile::tempdir().expect("temporary CLI fixture directory");
-        write_html_fixture(root.path(), include_str!("../fixtures/adapter.py"));
-        let html = root.path().join(directory);
-        match blocker {
-            "file" => fs::write(&html, "not a directory").expect("blocker file"),
-            "page" => fs::create_dir_all(html.join("contract-000.html")).expect("page blocker"),
-            "index" => fs::create_dir_all(html.join("index.html")).expect("index blocker"),
-            _ => unreachable!(),
-        }
-
-        let result = run_html_fixture(root.path(), directory);
-        assert_eq!(result.exit_code, 2, "{}", result.stderr);
-        assert!(result.stderr.contains(expected_error), "{}", result.stderr);
-    }
-
+fn coverage_html_comes_from_adapter_in_a_contract_scoped_directory() {
     let root = tempfile::tempdir().expect("temporary CLI fixture directory");
-    let no_coverage = "import json, sys\nrequest = json.load(sys.stdin)\nprint(json.dumps({\"results\": [{\"key\": item[\"key\"], \"output\": item[\"input\"]} for item in request[\"requests\"]], \"coverage\": {\"sources\": []}, \"coverage_lines\": []}))\n";
-    write_html_fixture(root.path(), no_coverage);
-    let result = run_html_fixture(root.path(), "html-empty");
-    assert!(
-        root.path().join("html-empty/index.html").is_file(),
-        "{}",
-        result.stderr
-    );
-    let index = std::fs::read_to_string(root.path().join("html-empty/index.html"))
-        .expect("HTML coverage index");
-    assert!(index.contains("validator.py"));
-    assert!(index.contains("contract-000-file-000.html"));
-    let page = std::fs::read_to_string(root.path().join("html-empty/contract-000-file-000.html"))
-        .expect("annotated source page");
-    assert!(page.contains("Coverage unavailable"));
-    assert!(page.contains("def validate"));
-
-    let generic_native = r#"import json, sys
-request = json.load(sys.stdin)
-results = [{"key": item["key"], "output": item["input"]} for item in request["requests"]]
-scopes = [{"key": item["key"], "files": [{"path": "validator.py", "lines": [1, 2]}]} for item in request["requests"]]
-response = {
-    "results": results,
-    "coverage": {"format": "new-language-native-v1", "sources": ["validator.py"], "report": {"functions": [{"name": "validate", "hits": 7}]}},
-    "coverage_scopes": scopes,
-    "coverage_lines": [{"path": "validator.py", "executable_lines": [1, 2], "covered_lines": [1, 2]}],
-    "coverage_entities": [
-        {"path": "validator.py", "metric": "line", "name": "line 1", "location": {"precision": "line", "start_line": 1, "start_column": 0, "end_line": 1, "end_column": None}, "status": "covered", "count": 7},
-        {"path": "validator.py", "metric": "function", "name": "validate", "location": {"precision": "unavailable", "start_line": None, "start_column": None, "end_line": None, "end_column": None}, "status": "unavailable", "count": None},
-    ],
-    "coverage_metrics": {"line": {"covered": 2, "total": 2, "files": [{"path": "validator.py", "covered": 2, "total": 2}]}},
-    "additional_test_coverage": {"executed": True, "passed": True, "native_report": {"format": "fixture"}},
-    "additional_coverage_lines": [{"path": "validator.py", "executable_lines": [1, 2], "covered_lines": [1, 2]}]
-}
-print(json.dumps(response))
-"#;
-    write_html_fixture(root.path(), generic_native);
-    let result = run_html_fixture(root.path(), "html-generic");
+    write_html_fixture(root.path(), include_str!("../fixtures/adapter.py"));
+    let result = run_html_fixture(root.path(), "html-output");
     assert_eq!(result.exit_code, 0, "{}", result.stderr);
-    let page = std::fs::read_to_string(root.path().join("html-generic/contract-000-file-000.html"))
-        .expect("generic adapter source page");
-    assert!(page.contains("Coverage adapter: new-language-native-v1"));
-    assert!(page.contains("Native adapter payload (unfiltered; no file selector for this format)"));
-    assert!(page.contains("&quot;hits&quot;"));
-    assert!(page.contains("1:1"));
-    assert!(page.contains("Location unavailable"));
+    let report = root
+        .path()
+        .join("html-output/contract-cli~2esmoke-fixture/index.html");
+    assert!(report.is_file(), "{}", result.stdout);
+    let index = std::fs::read_to_string(&report).expect("adapter report index");
+    assert!(index.contains("validator.py.html"));
+    let source = report.parent().unwrap().join("validator.py.html");
+    assert!(
+        source.is_file(),
+        "adapter should generate an annotated source page"
+    );
+    assert!(result
+        .stdout
+        .contains("Coverage HTML report for cli.smoke-fixture:"));
+    assert!(
+        !root.path().join("html-output/index.html").exists(),
+        "runner must not render a coverage HTML index"
+    );
 
-    for (output, native_payload) in [
-        (
-            "html-llvm-no-files",
-            r#""coverage": {"format": "llvm-cov-export", "sources": ["validator.py"], "report": {"data": [{}]}}"#,
-        ),
-        (
-            "html-llvm-no-data",
-            r#""coverage": {"format": "llvm-cov-export", "sources": ["validator.py"], "report": {}}"#,
-        ),
-    ] {
-        let adapter = generic_native.replace(
-            r#""coverage": {"format": "new-language-native-v1", "sources": ["validator.py"], "report": {"functions": [{"name": "validate", "hits": 7}]}}"#,
-            native_payload,
-        );
-        write_html_fixture(root.path(), &adapter);
-        let result = run_html_fixture(root.path(), output);
-        assert_eq!(result.exit_code, 0, "{}", result.stderr);
-        let page =
-            std::fs::read_to_string(root.path().join(output).join("contract-000-file-000.html"))
-                .expect("LLVM native payload source page");
-        assert!(page.contains("Coverage adapter: llvm-cov-export"));
-    }
+    let blocked = tempfile::tempdir().expect("temporary CLI blocker fixture");
+    write_html_fixture(blocked.path(), include_str!("../fixtures/adapter.py"));
+    std::fs::write(blocked.path().join("html-blocked"), "not a directory").unwrap();
+    let result = run_html_fixture(blocked.path(), "html-blocked");
+    assert_eq!(result.exit_code, 2, "{}", result.stderr);
+    assert!(result
+        .stderr
+        .contains("cannot create coverage HTML directory"));
 }
 
 fn write_html_fixture(root: &std::path::Path, adapter: &str) {

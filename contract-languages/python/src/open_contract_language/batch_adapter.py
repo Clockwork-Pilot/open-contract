@@ -9,6 +9,7 @@ import importlib.util
 import inspect
 import json
 import sys
+import time
 from pathlib import Path
 
 
@@ -148,6 +149,15 @@ def run_dataset(request, validator_loader=None):
                 "reason": f"dataset-only line coverage {dataset_percent:.1f}% is below the 90% threshold",
                 "test_files": supplemental_tests,
             }
+    coverage_html_directory = request.get("coverage_html_directory")
+    coverage_html_seconds = None
+    if coverage_html_directory is not None:
+        html_directory = Path(coverage_html_directory)
+        if not html_directory.is_absolute() or not html_directory.is_dir():
+            raise ValueError("coverage_html_directory must be an existing absolute directory")
+        html_started = time.perf_counter()
+        coverage.html_report(directory=str(html_directory), title="Open Contract Coverage")
+        coverage_html_seconds = time.perf_counter() - html_started
     return {
         "results": results,
         "coverage": native,
@@ -157,6 +167,7 @@ def run_dataset(request, validator_loader=None):
         "coverage_entities": coverage_entities,
         "additional_test_coverage": additional_report,
         "additional_coverage_lines": additional_coverage_lines,
+        "coverage_html_seconds": coverage_html_seconds,
     }
 
 

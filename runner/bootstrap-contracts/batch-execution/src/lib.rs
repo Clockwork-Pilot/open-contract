@@ -107,6 +107,10 @@ pub struct AdapterBatch {
     /// Normalized source-line data from supplemental tests only.
     #[serde(default)]
     pub additional_coverage_lines: Vec<CoverageLineFile>,
+    /// Adapter-reported wall time spent rendering native HTML, excluding tests
+    /// and normalized coverage collection.
+    #[serde(default)]
+    pub coverage_html_seconds: Option<f64>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -175,6 +179,7 @@ pub struct ContractBatch {
     pub dataset_path: PathBuf,
     pub requests: Vec<ExecutionRequest>,
     pub coverage_fingerprints: bool,
+    pub coverage_html_directory: Option<PathBuf>,
 }
 
 /// Whether a manifest filename contains the marker required for runner
@@ -423,15 +428,25 @@ impl BatchAdapter for ManifestBatchAdapter {
                     format!("contract {} is missing execution.command", manifest.name)
                 })?;
                 let package_root = tree.root.join(&batch.package_prefix);
-                let input = if batch.coverage_fingerprints {
+                let mut request = if batch.coverage_fingerprints {
                     batch_input(manifest, &batch.requests)
                 } else {
                     batch_input_with_fingerprints(manifest, &batch.requests, false)
+                };
+                let mut writable_paths = Vec::new();
+                if let Some(directory) = &batch.coverage_html_directory {
+                    request["coverage_html_directory"] = json!(directory);
+                    writable_paths.push(directory.clone());
                 }
-                .to_string()
+                let input = request.to_string()
                 .into_bytes();
-                let output =
-                    tree.run_command_at(backend, &package_root, &execution.command, &input)?;
+                let output = tree.run_command_at_with_writable_paths(
+                    backend,
+                    &package_root,
+                    &execution.command,
+                    &input,
+                    &writable_paths,
+                )?;
                 if !output.status.success() {
                     let stderr = String::from_utf8_lossy(&output.stderr).trim().to_owned();
                     let stdout = String::from_utf8_lossy(&output.stdout).trim().to_owned();
@@ -449,7 +464,18 @@ impl BatchAdapter for ManifestBatchAdapter {
                         manifest.name, output.status
                     ));
                 }
-                decode_batch_output(&output.stdout, &manifest.name)
+                let response = decode_batch_output(&output.stdout, &manifest.name)?;
+                if let Some(directory) = &batch.coverage_html_directory {
+                    let index = directory.join("index.html");
+                    if !index.is_file() {
+                        return Err(format!(
+                            "contract {} adapter did not create its requested HTML coverage index: {}",
+                            manifest.name,
+                            index.display()
+                        ));
+                    }
+                }
+                Ok(response)
             })
             .collect()
     }
@@ -650,6 +676,8 @@ pub struct CoverageRecord {
     pub additional_test_coverage: Value,
     #[serde(default)]
     pub additional_line_coverage: Vec<CoverageLineFile>,
+    #[serde(skip)]
+    pub coverage_html_seconds: Option<f64>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
@@ -739,6 +767,28 @@ pub fn run_contract_tree_with_fingerprint_mode_and_nested_contracts(
     include_nested_contracts: bool,
     adapter: &dyn BatchAdapter,
 ) -> Result<BatchReport, String> {
+    run_contract_tree_with_fingerprint_mode_and_nested_contracts_and_coverage_html(
+        manifest_path,
+        backend,
+        isolation_runtime,
+        fingerprint_mode,
+        include_nested_contracts,
+        None,
+        adapter,
+    )
+}
+
+/// Run a contract tree while optionally granting adapters a per-contract HTML
+/// output directory in the same invocation that collects coverage.
+pub fn run_contract_tree_with_fingerprint_mode_and_nested_contracts_and_coverage_html(
+    manifest_path: impl AsRef<Path>,
+    backend: Backend,
+    isolation_runtime: Option<PathBuf>,
+    fingerprint_mode: FingerprintMode,
+    include_nested_contracts: bool,
+    coverage_html_root: Option<&Path>,
+    adapter: &dyn BatchAdapter,
+) -> Result<BatchReport, String> {
     let coverage_fingerprints = fingerprint_mode != FingerprintMode::Disabled;
     let require_fingerprints = fingerprint_mode == FingerprintMode::Check;
     let compare_fingerprints = fingerprint_mode == FingerprintMode::Check;
@@ -771,12 +821,23 @@ pub fn run_contract_tree_with_fingerprint_mode_and_nested_contracts(
             let dataset = load_dataset_with_schema(&data_path, schema_path.as_deref())?;
             let (requests, checks) =
                 flatten_dataset_with_fingerprints(&dataset, require_fingerprints)?;
+            let coverage_html_directory = coverage_html_root
+                .map(|root| root.join(safe_report_directory_name(&manifest.manifest.name)));
+            if let Some(directory) = &coverage_html_directory {
+                fs::create_dir_all(directory).map_err(|error| {
+                    format!(
+                        "cannot create adapter coverage HTML directory {}: {error}",
+                        directory.display()
+                    )
+                })?;
+            }
             batches.push(ContractBatch {
                 manifest: manifest.clone(),
                 package_prefix: package_prefix.to_path_buf(),
                 dataset_path: data_path,
                 requests,
                 coverage_fingerprints,
+                coverage_html_directory,
             });
             checks_by_contract.push(checks);
         }
@@ -826,6 +887,7 @@ pub fn run_contract_tree_with_fingerprint_mode_and_nested_contracts(
         .zip(adapter_batches)
     {
         let adapter_value = adapter_coverage_value(&adapter_batch);
+        let coverage_html_seconds = adapter_batch.coverage_html_seconds;
         validate_adapter_coverage_payload(&adapter_value, &batch.manifest.manifest.name)?;
         validate_declared_coverage_sources(
             &adapter_batch,
@@ -978,6 +1040,7 @@ pub fn run_contract_tree_with_fingerprint_mode_and_nested_contracts(
             line_coverage: adapter_batch.coverage_lines,
             additional_test_coverage,
             additional_line_coverage: adapter_batch.additional_coverage_lines,
+            coverage_html_seconds,
         });
         for (local_dataset_index, dataset_index) in dataset_indexes.into_iter().enumerate() {
             let dataset_batch = &batches[dataset_index];
@@ -1079,7 +1142,10 @@ fn validate_declared_coverage_sources(
         }
     }
     for entity in &batch.coverage_entities {
-        let path = entity.get("path").and_then(Value::as_str).unwrap_or_default();
+        let path = entity
+            .get("path")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
         if !is_allowed(path, declared_sources) {
             return Err(format!(
                 "contract {contract} adapter reported entity coverage for source outside coverage_sources: {path}"
@@ -1149,7 +1215,10 @@ fn prefix_coverage_entity_paths(prefix: &Path, entities: &mut [Value]) {
         return;
     }
     for entity in entities {
-        let path = entity.get("path").and_then(Value::as_str).unwrap_or_default();
+        let path = entity
+            .get("path")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
         entity["path"] = Value::String(prefix.join(path).to_string_lossy().replace('\\', "/"));
     }
 }
@@ -2396,6 +2465,19 @@ fn evaluate_result(
         Ok(MatchKind::Predicate) => (true, Some("predicate".into()), None),
         Err(error) => (false, None, Some(error)),
     }
+}
+
+fn safe_report_directory_name(name: &str) -> String {
+    let mut encoded = String::from("contract-");
+    for byte in name.bytes() {
+        if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_') {
+            encoded.push(byte as char);
+        } else {
+            use std::fmt::Write as _;
+            let _ = write!(encoded, "~{byte:02x}");
+        }
+    }
+    encoded
 }
 
 fn displayed_result(result: &AdapterResult) -> Option<Value> {

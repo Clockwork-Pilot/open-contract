@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -23,6 +24,8 @@ def test_coverage_lines_are_normalized_and_subset_of_executable_lines(tmp_path):
         encoding="utf-8",
     )
     entrypoint = tmp_path / "contract_entry.py"
+    html_directory = tmp_path / "html"
+    html_directory.mkdir()
     entrypoint.write_text(
         "import json, sys\n"
         f"sys.path.insert(0, {str(LANGUAGE_PACKAGE)!r})\n"
@@ -36,6 +39,7 @@ def test_coverage_lines_are_normalized_and_subset_of_executable_lines(tmp_path):
     request = {
         "package": ".",
         "coverage_sources": ["validator.py"],
+        "coverage_html_directory": str(html_directory),
         "requests": [
             {"key": {"case_id": "yes", "step_id": None}, "input": True},
             {"key": {"case_id": "no", "step_id": None}, "input": False},
@@ -71,3 +75,10 @@ def test_coverage_lines_are_normalized_and_subset_of_executable_lines(tmp_path):
     assert any(entity["metric"] == "branch" and entity["status"] == "covered"
                for entity in report["coverage_entities"])
     assert all(entity["count"] is None for entity in report["coverage_entities"])
+    assert report["coverage_html_seconds"] >= 0
+    index = (html_directory / "index.html").read_text(encoding="utf-8")
+    source_pages = re.findall(r'href="([^"]*validator[^\"]*\.html)"', index)
+    assert source_pages, "coverage.py index should link to annotated source pages"
+    source = (html_directory / source_pages[0]).read_text(encoding="utf-8")
+    assert ">validate</span>" in source
+    assert '<p class="run">' in source

@@ -71,6 +71,7 @@ dependencies = [
 name = "bootstrap-dataset-harness"
 version = "0.1.0"
 dependencies = [
+ "jsonschema",
  "serde",
  "serde_json",
  "serde_yaml",

@@ -51,9 +51,11 @@ fn adapter_coverage_metric_counts_must_match_their_files() {
             }
         }
     });
-    assert!(validate_adapter_coverage_payload(&mismatched, "metric-fixture")
-        .unwrap_err()
-        .contains("file counts do not add up"));
+    assert!(
+        validate_adapter_coverage_payload(&mismatched, "metric-fixture")
+            .unwrap_err()
+            .contains("file counts do not add up")
+    );
 }
 
 #[test]
@@ -111,7 +113,11 @@ fn every_metric_threshold_accepts_exact_and_rejects_below_threshold_values() {
         }];
         let exact = coverage_metric_outcomes(&exact_reported, &exact_lines, 100.0);
         assert_eq!(exact[*name].percent, Some(100.0), "{name} exact threshold");
-        assert_eq!(exact[*name].threshold_met, Some(true), "{name} exact threshold");
+        assert_eq!(
+            exact[*name].threshold_met,
+            Some(true),
+            "{name} exact threshold"
+        );
 
         let below_reported = if is_line {
             std::collections::BTreeMap::new()
@@ -134,13 +140,13 @@ fn every_metric_threshold_accepts_exact_and_rejects_below_threshold_values() {
             executable_lines: vec![1, 2],
             covered_lines: vec![1],
         }];
-        let below = coverage_metric_outcomes(
-            &below_reported,
-            &below_lines,
-            100.0,
-        );
+        let below = coverage_metric_outcomes(&below_reported, &below_lines, 100.0);
         assert_eq!(below[*name].percent, Some(50.0), "{name} below threshold");
-        assert_eq!(below[*name].threshold_met, Some(false), "{name} below threshold");
+        assert_eq!(
+            below[*name].threshold_met,
+            Some(false),
+            "{name} below threshold"
+        );
     }
 }
 
@@ -166,12 +172,9 @@ fn adapter_coverage_rejects_sources_outside_manifest_whitelist() {
         coverage: Some(json!({"sources": ["src/public.rs", "/rustc/library/std/src/lib.rs"]})),
         ..valid
     };
-    let error = validate_declared_coverage_sources(
-        &leaked,
-        &["src/public.rs".into()],
-        "whitelist-fixture",
-    )
-    .unwrap_err();
+    let error =
+        validate_declared_coverage_sources(&leaked, &["src/public.rs".into()], "whitelist-fixture")
+            .unwrap_err();
     assert!(error.contains("outside coverage_sources"));
 
     let leaked_lines = AdapterBatch {
@@ -193,43 +196,59 @@ fn adapter_coverage_rejects_sources_outside_manifest_whitelist() {
 
 #[test]
 fn dataset_contract_cases_are_reused_as_unit_inputs() {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("dataset.json");
-    let outer =
-        bootstrap_dataset_harness::load_dataset(&path).expect("bootstrap dataset should parse");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut paths = std::fs::read_dir(root)
+        .expect("bootstrap dataset directory should be readable")
+        .map(|entry| {
+            entry
+                .expect("bootstrap dataset entry should be readable")
+                .path()
+        })
+        .filter(|path| {
+            path.file_name()
+                .and_then(|name| name.to_str())
+                .is_some_and(|name| name.starts_with("dataset.") && name.ends_with(".json"))
+        })
+        .collect::<Vec<_>>();
+    paths.sort();
     let mut checked = 0;
-    for entry in outer.cases {
-        if entry.input.get("extension").is_some() {
-            continue;
+    for path in paths {
+        let outer =
+            bootstrap_dataset_harness::load_dataset(&path).expect("bootstrap dataset should parse");
+        for entry in outer.cases {
+            if entry.input.get("extension").is_some() {
+                continue;
+            }
+            let Some(value) = entry.input.get("dataset") else {
+                continue;
+            };
+            let parsed = serde_json::from_value::<Dataset>(value.clone());
+            let Ok(inner) = parsed else { continue };
+            let Ok((requests, checks)) = flatten_dataset_with_fingerprints(&inner, true) else {
+                continue;
+            };
+            assert!(
+                !requests.is_empty(),
+                "{} should request execution",
+                entry.id
+            );
+            let expected_requests = inner
+                .cases
+                .iter()
+                .map(|case| match case {
+                    CaseSpec::Call(_) => 1,
+                    CaseSpec::Sequence(sequence) => sequence.steps.len(),
+                })
+                .sum::<usize>();
+            assert_eq!(
+                requests.len(),
+                expected_requests,
+                "{} request count",
+                entry.id
+            );
+            assert_eq!(checks.len(), inner.cases.len(), "{} case count", entry.id);
+            checked += 1;
         }
-        let Some(value) = entry.input.get("dataset") else {
-            continue;
-        };
-        let parsed = serde_json::from_value::<Dataset>(value.clone());
-        let Ok(inner) = parsed else { continue };
-        let Ok((requests, checks)) = flatten_dataset_with_fingerprints(&inner, true) else {
-            continue;
-        };
-        assert!(
-            !requests.is_empty(),
-            "{} should request execution",
-            entry.id
-        );
-        let expected_requests = inner
-            .cases
-            .iter()
-            .map(|case| match case {
-                CaseSpec::Call(_) => 1,
-                CaseSpec::Sequence(sequence) => sequence.steps.len(),
-            })
-            .sum::<usize>();
-        assert_eq!(
-            requests.len(),
-            expected_requests,
-            "{} request count",
-            entry.id
-        );
-        assert_eq!(checks.len(), inner.cases.len(), "{} case count", entry.id);
-        checked += 1;
     }
     assert!(checked >= 20, "expected to reuse the public dataset cases");
 }
@@ -239,7 +258,7 @@ fn adapter_result_index_rejects_duplicate_keys() {
     let key = ExecutionKey {
         case_id: "c".into(),
         step_id: None,
-    dataset_id: None,
+        dataset_id: None,
     };
     let result = AdapterResult {
         key: key.clone(),
@@ -264,7 +283,7 @@ fn coverage_scope_validation_rejects_missing_and_invalid_fingerprints() {
     let key = ExecutionKey {
         case_id: "c".into(),
         step_id: None,
-    dataset_id: None,
+        dataset_id: None,
     };
     let empty = std::collections::HashMap::new();
     let (coverage, error) =

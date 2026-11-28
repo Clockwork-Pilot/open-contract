@@ -18,9 +18,10 @@ returned case scopes against manifest fingerprints.
 The adapter also normalizes supported entity data from the LLVM export: line,
 function, and region locations with hit counts. Branch and individual
 instantiation locations are not available in this adapter's export and are not
-synthesized. The Rust runner's `run-manifest --coverage-html <directory>` option
-renders these entities alongside data supplied by JavaScript and Python
-adapters.
+synthesized. When the adapter request includes `coverage_html_directory`, this
+adapter uses `llvm-cov show --format=html` to write its native annotated source
+report there, using the aggregate profile already collected for normalized
+coverage.
 
 Build the contract executable with the same compiler instrumentation flags
 used by the bootstrap coverage checker:

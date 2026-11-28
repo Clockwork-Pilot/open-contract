@@ -28,7 +28,11 @@ pub(crate) fn execute_dataset() -> Result<usize, String> {
     .map_err(|error| format!("invalid {}: {error}", manifest_path.display()))?;
     let contract = manifest["contracts"]
         .as_array()
-        .and_then(|contracts| contracts.iter().find(|contract| contract["package"] == "isolation"))
+        .and_then(|contracts| {
+            contracts
+                .iter()
+                .find(|contract| contract["package"] == "isolation")
+        })
         .ok_or_else(|| "isolation package is not declared in datasets.manifest.json".to_string())?;
     let datasets = contract["datasets"]
         .as_array()
@@ -43,7 +47,10 @@ pub(crate) fn execute_dataset() -> Result<usize, String> {
             .ok_or_else(|| format!("isolation suite {id} path must be a string"))?;
         std::env::set_var("OPEN_CONTRACT_BOOTSTRAP_DATASET_PATH", source.join(path));
         if let Some(schema) = dataset["schema"].as_str() {
-            std::env::set_var("OPEN_CONTRACT_BOOTSTRAP_DATASET_SCHEMA", source.join(schema));
+            std::env::set_var(
+                "OPEN_CONTRACT_BOOTSTRAP_DATASET_SCHEMA",
+                source.join(schema),
+            );
         } else {
             std::env::remove_var("OPEN_CONTRACT_BOOTSTRAP_DATASET_SCHEMA");
         }
@@ -174,30 +181,35 @@ pub(crate) fn validate_case(
         return Ok(package.to_path_buf());
     }
     if operation == Some("auto-backend") {
-        dataset_setup::run_with_case_setup(case.id.as_str(), case.setup.as_deref(), package, || {
-            let runtime = case.input["isolation_runtime"].as_str().map(Path::new);
-            let (backend, attempts) = runner_isolation::auto_backend(runtime);
-            let observed_backend = match backend {
-                Backend::TempDir => "tempdir",
-                Backend::None => "none",
-                Backend::Bubblewrap => "bwrap",
-                Backend::Landlock => "landlock",
-            };
-            let expected = case.expected_value()?;
-            ensure!(
-                expected["backend"].as_str() == Some(observed_backend),
-                "expected auto backend {:?}, observed {observed_backend:?}",
-                expected["backend"]
-            );
-            if let Some(expected_attempts) = expected["failed_probes"].as_u64() {
+        dataset_setup::run_with_case_setup(
+            case.id.as_str(),
+            case.setup.as_deref(),
+            package,
+            || {
+                let runtime = case.input["isolation_runtime"].as_str().map(Path::new);
+                let (backend, attempts) = runner_isolation::auto_backend(runtime);
+                let observed_backend = match backend {
+                    Backend::TempDir => "tempdir",
+                    Backend::None => "none",
+                    Backend::Bubblewrap => "bwrap",
+                    Backend::Landlock => "landlock",
+                };
+                let expected = case.expected_value()?;
                 ensure!(
-                    attempts.len() as u64 == expected_attempts,
-                    "expected {expected_attempts} failed probes, observed {}",
-                    attempts.len()
+                    expected["backend"].as_str() == Some(observed_backend),
+                    "expected auto backend {:?}, observed {observed_backend:?}",
+                    expected["backend"]
                 );
-            }
-            Ok(())
-        })?;
+                if let Some(expected_attempts) = expected["failed_probes"].as_u64() {
+                    ensure!(
+                        attempts.len() as u64 == expected_attempts,
+                        "expected {expected_attempts} failed probes, observed {}",
+                        attempts.len()
+                    );
+                }
+                Ok(())
+            },
+        )?;
         return Ok(package.to_path_buf());
     }
     let tree =
@@ -207,18 +219,23 @@ pub(crate) fn validate_case(
         ensure!(previous != &tree.root, "root was not randomized");
     }
     let package_root = tree.root.clone();
-    dataset_setup::run_with_case_setup(case.id.as_str(), case.setup.as_deref(), &package_root, || {
-        validate_case_with_tree(package, case, tree)
-    })?;
+    dataset_setup::run_with_case_setup(
+        case.id.as_str(),
+        case.setup.as_deref(),
+        &package_root,
+        || validate_case_with_tree(package, case, tree),
+    )?;
     Ok(current_root)
 }
 
 fn check_root_only_staging(expected: &Value) -> Result<(), String> {
     let package = tempfile::tempdir().map_err(|error| error.to_string())?;
     write(package.path().join("dataset.json"), "{}")?;
-    write(package.path().join("validator.py"), "def validate(value): return value\n")?;
-    std::fs::create_dir_all(package.path().join("child"))
-        .map_err(|error| error.to_string())?;
+    write(
+        package.path().join("validator.py"),
+        "def validate(value): return value\n",
+    )?;
+    std::fs::create_dir_all(package.path().join("child")).map_err(|error| error.to_string())?;
     write(package.path().join("child/dataset.json"), "{}")?;
     write(
         package.path().join("child/validator.py"),
@@ -233,26 +250,22 @@ fn check_root_only_staging(expected: &Value) -> Result<(), String> {
         "version: '1'\nname: root\ndatasets: [dataset.json]\ncoverage_sources: [validator.py]\nnested_contracts: [child/contract.yaml]\nfilesystem: {read: [dataset.json, validator.py, child/contract.yaml], write: []}\n",
     )?;
     let plan = ManifestPlan::load(package.path().join("contract.yaml"))?;
-    let tree = StagedTree::create_for_backend_with_nested_contracts(
-        &plan,
-        Backend::TempDir,
-        None,
-        false,
-    )?;
+    let tree =
+        StagedTree::create_for_backend_with_nested_contracts(&plan, Backend::TempDir, None, false)?;
     let names = tree
         .manifests
         .iter()
         .map(|(manifest, _)| manifest.manifest.name.as_str())
         .collect::<Vec<_>>();
-    ensure!(names == ["root"], "expected only root manifest, got {names:?}");
+    ensure!(
+        names == ["root"],
+        "expected only root manifest, got {names:?}"
+    );
     ensure!(
         !tree.root.join("child/dataset.json").exists(),
         "nested dataset was staged despite root-only mode"
     );
-    ensure!(
-        expected["root_only"] == true,
-        "expected.root_only is false"
-    );
+    ensure!(expected["root_only"] == true, "expected.root_only is false");
 
     let graph = tempfile::tempdir().map_err(|error| error.to_string())?;
     for (directory, name, nested) in [
@@ -466,12 +479,7 @@ fn exercise_language_adapter_runtime_manifest(expected: &Value) -> Result<(), St
     let plan = ManifestPlan::load(&manifest)
         .map_err(|error| format!("cannot load language adapter fixture contract: {error}"))?;
     let tree = StagedTree::create_for_backend(&plan, Backend::None, None)?;
-    let output = tree.run_command_at(
-        Backend::None,
-        &tree.root,
-        &["/usr/bin/env".into()],
-        b"",
-    )?;
+    let output = tree.run_command_at(Backend::None, &tree.root, &["/usr/bin/env".into()], b"")?;
     ensure!(output.status.success(), "language adapter command failed");
     let stdout = String::from_utf8_lossy(&output.stdout);
     ensure!(
@@ -493,7 +501,10 @@ fn exercise_language_adapter_runtime_manifest(expected: &Value) -> Result<(), St
             .plan_command_at(Backend::None, &tree.root, &["true".into()])
             .err()
             .ok_or_else(|| format!("language adapter runtime was accepted: {contents:?}"))?;
-        ensure!(error.contains(needle), "unexpected language adapter error: {error}");
+        ensure!(
+            error.contains(needle),
+            "unexpected language adapter error: {error}"
+        );
         Ok(())
     };
 
@@ -514,7 +525,9 @@ fn exercise_language_adapter_runtime_manifest(expected: &Value) -> Result<(), St
         let read_error = tree
             .plan_command_at(Backend::None, &tree.root, &["true".into()])
             .err()
-            .ok_or_else(|| "directory language adapter runtime manifest was accepted".to_string())?;
+            .ok_or_else(|| {
+                "directory language adapter runtime manifest was accepted".to_string()
+            })?;
         ensure!(
             read_error.contains("cannot read language adapter runtime manifest"),
             "unexpected unreadable runtime manifest error: {read_error}"
@@ -522,13 +535,34 @@ fn exercise_language_adapter_runtime_manifest(expected: &Value) -> Result<(), St
         std::fs::remove_dir(&runtime_manifest).map_err(|error| error.to_string())?;
 
         expect_error("version: [\n", "invalid language adapter runtime manifest")?;
-        expect_error("version: 2\nentrypoint: helper.py\nfiles: [helper.py]\n", "unsupported language adapter runtime manifest version")?;
-        expect_error("version: 1\nentrypoint: helper.py\nfiles: []\n", "declares no files")?;
-        expect_error("version: 1\nentrypoint: helper.py\nfiles: [../helper.py]\n", "paths must stay inside")?;
-        expect_error("version: 1\nentrypoint: helper.py\nfiles: [/tmp/helper.py]\n", "paths must stay inside")?;
-        expect_error("version: 1\nentrypoint: helper.py\nfiles: [missing.py]\n", "is unavailable")?;
-        expect_error("version: 1\nentrypoint: missing.py\nfiles: [helper.py]\n", "is unavailable")?;
-        expect_error("version: 1\nentrypoint: other.py\nfiles: [helper.py]\n", "entrypoint must be a file included")?;
+        expect_error(
+            "version: 2\nentrypoint: helper.py\nfiles: [helper.py]\n",
+            "unsupported language adapter runtime manifest version",
+        )?;
+        expect_error(
+            "version: 1\nentrypoint: helper.py\nfiles: []\n",
+            "declares no files",
+        )?;
+        expect_error(
+            "version: 1\nentrypoint: helper.py\nfiles: [../helper.py]\n",
+            "paths must stay inside",
+        )?;
+        expect_error(
+            "version: 1\nentrypoint: helper.py\nfiles: [/tmp/helper.py]\n",
+            "paths must stay inside",
+        )?;
+        expect_error(
+            "version: 1\nentrypoint: helper.py\nfiles: [missing.py]\n",
+            "is unavailable",
+        )?;
+        expect_error(
+            "version: 1\nentrypoint: missing.py\nfiles: [helper.py]\n",
+            "is unavailable",
+        )?;
+        expect_error(
+            "version: 1\nentrypoint: other.py\nfiles: [helper.py]\n",
+            "entrypoint must be a file included",
+        )?;
         expect_error("version: 1\nentrypoint: helper.py\nfiles: [helper.py]\nenvironment_paths: {MISSING: missing.py}\n", "is unavailable")?;
         expect_error("version: 1\nentrypoint: helper.py\nfiles: [helper.py]\nenvironment_paths: {UNDECLARED: other.py}\n", "outside declared files")?;
 
@@ -541,7 +575,10 @@ fn exercise_language_adapter_runtime_manifest(expected: &Value) -> Result<(), St
                 adapter.join("escape.py"),
             )
             .map_err(|error| error.to_string())?;
-            expect_error("version: 1\nentrypoint: escape.py\nfiles: [escape.py]\n", "escapes its package")?;
+            expect_error(
+                "version: 1\nentrypoint: escape.py\nfiles: [escape.py]\n",
+                "escapes its package",
+            )?;
         }
         Ok(())
     })();
@@ -699,12 +736,7 @@ fn check_command(tree: &StagedTree, input: &Value, expected: &Value) -> Result<(
         })
         .collect::<Result<Vec<_>, _>>()?;
     let stdin = input["stdin"].as_str().unwrap_or_default();
-    let result = tree.run_command(
-        backend,
-        &tree.root,
-        &command,
-        stdin.as_bytes(),
-    );
+    let result = tree.run_command(backend, &tree.root, &command, stdin.as_bytes());
     if let Some(needle) = expected["error_contains"].as_str() {
         let error = result
             .err()
@@ -765,12 +797,7 @@ fn check_command_at(tree: &StagedTree, input: &Value, expected: &Value) -> Resul
     let working_directory = tree.root.join(working_directory);
     if let Some(needle) = expected["error_contains"].as_str() {
         let error = tree
-            .run_command_at(
-                Backend::None,
-                &working_directory,
-                &["/bin/pwd".into()],
-                b"",
-            )
+            .run_command_at(Backend::None, &working_directory, &["/bin/pwd".into()], b"")
             .err()
             .ok_or_else(|| format!("expected working-directory error containing {needle:?}"))?;
         ensure!(
@@ -902,12 +929,7 @@ fn check_bubblewrap_invalid_root(mut tree: StagedTree, expected: &Value) -> Resu
         None => fake_bin.path().display().to_string(),
     };
     std::env::set_var("PATH", path);
-    let result = tree.run_command(
-        Backend::Bubblewrap,
-        Path::new("/"),
-        &["true".into()],
-        b"",
-    );
+    let result = tree.run_command(Backend::Bubblewrap, Path::new("/"), &["true".into()], b"");
     if let Some(path) = previous {
         std::env::set_var("PATH", path);
     } else {
@@ -984,12 +1006,7 @@ fn check_empty_command(tree: &StagedTree, input: &Value, expected: &Value) -> Re
         .as_str()
         .ok_or_else(|| "input.working_directory must be a string".to_string())?;
     let package_command_error = tree
-        .run_command_at(
-            Backend::None,
-            &tree.root.join(working_directory),
-            &[],
-            b"",
-        )
+        .run_command_at(Backend::None, &tree.root.join(working_directory), &[], b"")
         .err()
         .ok_or_else(|| "empty package command was unexpectedly accepted".to_string())?;
     ensure!(

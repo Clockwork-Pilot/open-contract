@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -33,6 +33,43 @@ test('coverage reports only explicitly declared public source files', async () =
 		assert.equal(report.coverage_metrics.statement.files[0].path, 'validator.mjs');
 		assert.ok(report.coverage_entities.some((item) => item.metric === 'function'
 			&& item.name === 'validate' && item.location.start_line === 2 && item.status === 'covered'));
+	} finally {
+		process.chdir(originalDirectory);
+		await rm(packageRoot, { recursive: true, force: true });
+	}
+});
+
+test('adapter writes Istanbul HTML with linked annotated source from collected coverage', async () => {
+	const packageRoot = await mkdtemp(path.join(os.tmpdir(), 'open-contract-js-html-'));
+	const reportDirectory = path.join(packageRoot, 'html');
+	await mkdir(reportDirectory);
+	const originalDirectory = process.cwd();
+	const validatorPath = path.join(packageRoot, 'validator.mjs');
+	await writeFile(path.join(packageRoot, 'package.json'), '{"type":"module"}');
+	await writeFile(validatorPath, [
+		'export function validate(input) {',
+		'\tif (input.valid) return true;',
+		'\treturn false;',
+		'}',
+	].join('\n'));
+	process.chdir(packageRoot);
+	try {
+		const result = await runDataset({
+			package: '.',
+			coverage_sources: ['validator.mjs'],
+			coverage_html_directory: reportDirectory,
+			requests: [{ key: { case_id: 'valid', step_id: null }, input: { valid: true } }],
+		}, () => import(pathToFileURL(validatorPath).href));
+		assert.ok(result.coverage_html_seconds >= 0);
+		const index = await readFile(path.join(reportDirectory, 'index.html'), 'utf8');
+		const sourceLink = index.match(/href="([^"]*validator[^\"]*\.html)"/i)?.[1];
+		assert.ok(sourceLink, `Istanbul index should link to the validator source page: ${index}`);
+		const sourcePage = path.join(reportDirectory, sourceLink);
+		assert.ok((await stat(sourcePage)).isFile());
+		const html = await readFile(sourcePage, 'utf8');
+		assert.match(html, /validate/);
+		assert.match(html, /class="cline-any cline-yes"/);
+		assert.match(html, /class="cline-any cline-no"/);
 	} finally {
 		process.chdir(originalDirectory);
 		await rm(packageRoot, { recursive: true, force: true });

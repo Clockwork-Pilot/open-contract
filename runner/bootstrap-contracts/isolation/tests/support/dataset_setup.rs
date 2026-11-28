@@ -231,7 +231,9 @@ pub(super) fn run_staging_failure(
         return result;
     } else {
         if case_id == "staged-tree-rejects-unusable-temporary-directory" {
-            return Err(format!("dataset case {case_id:?} must declare setup fixture {case_id:?}"));
+            return Err(format!(
+                "dataset case {case_id:?} must declare setup fixture {case_id:?}"
+            ));
         }
         None::<tempfile::TempDir>
     };
@@ -315,7 +317,9 @@ pub(super) fn run_staging_backend(
             | "nested-child-tempdir-rejects-absolute-write-outside-tree"
     ) {
         if setup_id != Some(case_id) {
-            return Err(format!("dataset case {case_id:?} must declare setup fixture {case_id:?}"));
+            return Err(format!(
+                "dataset case {case_id:?} must declare setup fixture {case_id:?}"
+            ));
         }
         let temporary = tempfile::tempdir().map_err(|error| error.to_string())?;
         let parent = temporary.path().join("parent");
@@ -359,9 +363,11 @@ pub(super) fn run_staging_backend(
             ));
         }
         if case_id == "nested-child-tempdir-rejects-absolute-write-outside-tree" {
-            adjusted_input["manifest"]["filesystem"]["write"] = serde_json::json!([
-                external.path().join("created-dir").to_string_lossy().into_owned()
-            ]);
+            adjusted_input["manifest"]["filesystem"]["write"] = serde_json::json!([external
+                .path()
+                .join("created-dir")
+                .to_string_lossy()
+                .into_owned()]);
         }
         if matches!(
             case_id,
@@ -391,7 +397,9 @@ pub(super) fn run_staging_backend(
             | "stage-backend-bwrap-reports-missing-root"
     ) {
         if setup_id != Some(case_id) {
-            return Err(format!("dataset case {case_id:?} must declare setup fixture {case_id:?}"));
+            return Err(format!(
+                "dataset case {case_id:?} must declare setup fixture {case_id:?}"
+            ));
         }
         let temporary = tempfile::tempdir().map_err(|error| error.to_string())?;
         let package = temporary.path().join("package");
@@ -416,7 +424,9 @@ pub(super) fn run_staging_backend(
             | "tempdir-nested-contract-rejects-symlink-escape"
     ) {
         if setup_id != Some(case_id) {
-            return Err(format!("dataset case {case_id:?} must declare setup fixture {case_id:?}"));
+            return Err(format!(
+                "dataset case {case_id:?} must declare setup fixture {case_id:?}"
+            ));
         }
         let temporary = tempfile::tempdir().map_err(|error| error.to_string())?;
         let package = temporary.path().join("package");
@@ -463,14 +473,7 @@ pub(super) fn run_staging_backend(
         }
         return stage_backend_case(case_id, None, &plan, input, expected, predicate);
     }
-    stage_backend_case(
-        case_id,
-        setup_id,
-        root_plan,
-        input,
-        expected,
-        predicate,
-    )
+    stage_backend_case(case_id, setup_id, root_plan, input, expected, predicate)
 }
 
 fn stage_backend_case(
@@ -515,12 +518,7 @@ fn stage_backend_case(
             .collect::<Result<Vec<_>, _>>()?;
         let run_command = || {
             if let Some(working_directory) = input["working_directory"].as_str() {
-                tree.run_command_at(
-                    backend,
-                    &tree.root.join(working_directory),
-                    &command,
-                    b"",
-                )
+                tree.run_command_at(backend, &tree.root.join(working_directory), &command, b"")
             } else {
                 tree.run_command(backend, &tree.root, &command, b"")
             }
@@ -575,8 +573,7 @@ fn stage_backend_case(
 }
 
 fn write_contract_inputs(root: &std::path::Path) -> Result<(), String> {
-    std::fs::write(root.join("dataset.json"), "{}")
-        .map_err(|error| error.to_string())?;
+    std::fs::write(root.join("dataset.json"), "{}").map_err(|error| error.to_string())?;
     std::fs::write(
         root.join("validator.py"),
         "def validate(value): return value\n",
@@ -645,7 +642,11 @@ fn apply_staging_manifest_input(
             string_list(nested_contracts, "input.manifest.nested_contracts")?;
         has_manifest_input = true;
     }
-    reject_unknown_keys(manifest, &["filesystem", "nested_contracts"], "input.manifest")?;
+    reject_unknown_keys(
+        manifest,
+        &["filesystem", "nested_contracts"],
+        "input.manifest",
+    )?;
     let allowed_input_keys: &[&str] = if input["operation"] == "stage-backend" {
         &[
             "operation",
@@ -664,7 +665,10 @@ fn apply_staging_manifest_input(
         "input",
     )?;
     if !has_manifest_input {
-        return Err("input.manifest must specify filesystem.read, filesystem.write, or nested_contracts".into());
+        return Err(
+            "input.manifest must specify filesystem.read, filesystem.write, or nested_contracts"
+                .into(),
+        );
     }
     Ok(())
 }

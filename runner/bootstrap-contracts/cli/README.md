@@ -33,20 +33,21 @@ cargo run --manifest-path runner/rust/Cargo.toml -- run-manifest \
   --coverage-html .coverage/cli-html
 ```
 
-Open `.coverage/cli-html/index.html` in a browser. The index groups contracts
-and links each declared source file to an annotated source page. File pages
-show line status and per-file line, statement, function, branch, region, and
-instantiation summaries when the adapter supplies them. They also show
-normalized entity locations and counts, plus expandable native adapter data
-for that file (`v8-inspector`, `coverage.py`, or `llvm-cov-export`). For other
-native formats, the complete raw adapter payload is shown as unfiltered detail;
-the normalized source and entity view remains file-specific. The runner uses
-the coverage returned by the existing adapter call; it does not invoke an
-adapter a second time or ask an adapter to generate HTML. Metrics the adapter
-does not provide are labeled unavailable. Declared files without coverage
-remain visible with unavailable coverage. Since an adapter runs a contract's
-datasets as one batch, coverage is labeled as the contract-wide union and is
-not attributed to individual datasets.
+Each contract adapter writes its conventional native report to a dedicated
+subdirectory of `.coverage/cli-html`. The command prints each report's
+`index.html` path; open that file in a browser. Python uses coverage.py HTML,
+JavaScript uses Istanbul HTML, and Rust uses `llvm-cov show --format=html`.
+Those reports include the tool's own file summary and annotated source pages,
+so their appearance follows the language's coverage tool. The runner passes
+the output directory during the existing adapter invocation and grants write
+access only to that directory. It does not parse native report formats, render
+coverage pages, or run contract tests a second time. A new language adapter can
+support HTML by honoring the same optional `coverage_html_directory` request
+field; the runner's language-neutral protocol does not need another language
+specific renderer. Machine-readable coverage JSON, metrics, entities, and
+thresholds remain separate and unchanged. The CLI prints adapter HTML rendering
+time separately, without claiming that this makes test execution or coverage
+collection faster.
 
 Every manifest loaded for execution by `run-manifest`, including nested
 manifests, must have a filename whose stem contains an exact dot-delimited

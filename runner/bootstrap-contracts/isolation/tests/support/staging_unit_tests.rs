@@ -7,7 +7,12 @@ pub(crate) fn exercise_copy_error_paths() -> Result<(), String> {
 fn exercise_copy_error_paths_inner() -> Result<(), String> {
     let package = tempfile::tempdir().map_err(|error| error.to_string())?;
     let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-    for relative in ["Cargo.toml", "src/lib.rs", "src/backend.rs", "support/helper.py"] {
+    for relative in [
+        "Cargo.toml",
+        "src/lib.rs",
+        "src/backend.rs",
+        "support/helper.py",
+    ] {
         let destination = package.path().join(relative);
         fs::create_dir_all(destination.parent().unwrap()).map_err(|error| error.to_string())?;
         fs::copy(source.join(relative), destination).map_err(|error| error.to_string())?;
@@ -23,8 +28,8 @@ fn exercise_copy_error_paths_inner() -> Result<(), String> {
         "version: '1'\nname: isolation-bootstrap\nminimum_coverage_percent: 100\ndatasets: [dataset.json]\ncoverage_sources: [src/lib.rs, src/backend.rs]\nfilesystem:\n  read: [dataset.json, src/lib.rs, src/backend.rs, Cargo.toml, support]\n  write: [reports, reports/result.json, reports/nested/result.json]\n",
     )
     .map_err(|error| error.to_string())?;
-    let staging_plan = runner_manifest::ManifestPlan::load(manifest)
-        .map_err(|error| error.to_string())?;
+    let staging_plan =
+        runner_manifest::ManifestPlan::load(manifest).map_err(|error| error.to_string())?;
     let mut existing_write_plan = staging_plan.clone();
     existing_write_plan
         .manifest

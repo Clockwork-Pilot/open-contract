@@ -28,6 +28,7 @@ pub(super) fn run(
         working_directory,
         read,
         write,
+        &[],
         plan,
         input,
         tempdir_mode,
@@ -73,6 +74,7 @@ fn probe_isolated_command(
             package.path(),
             &[],
             &[],
+            &[],
             &plan.command,
             &[],
             &plan.runtime,
@@ -82,6 +84,7 @@ fn probe_isolated_command(
         ProbeBackend::Landlock => run_landlock(
             package.path(),
             package.path(),
+            &[],
             &[],
             &[],
             &plan.command,
@@ -108,6 +111,7 @@ pub(super) fn run_prepared(
     working_directory: &Path,
     read: &[String],
     write: &[String],
+    additional_write_paths: &[PathBuf],
     plan: CommandPlan,
     input: &[u8],
     tempdir_mode: bool,
@@ -134,6 +138,7 @@ pub(super) fn run_prepared(
             working_directory,
             read,
             write,
+            additional_write_paths,
             &argv,
             input,
             &runtime,
@@ -145,6 +150,7 @@ pub(super) fn run_prepared(
             working_directory,
             read,
             write,
+            additional_write_paths,
             &argv,
             input,
             &runtime,
@@ -247,29 +253,44 @@ struct LanguageAdapterRuntimeManifest {
 
 fn add_language_adapter_runtime(runtime: &mut Runtime, manifest_path: &Path) -> Result<(), String> {
     let manifest_path = manifest_path.canonicalize().map_err(|error| {
-        format!("cannot resolve language adapter runtime manifest {}: {error}", manifest_path.display())
+        format!(
+            "cannot resolve language adapter runtime manifest {}: {error}",
+            manifest_path.display()
+        )
     })?;
-    let package_root = manifest_path
-        .parent()
-        .unwrap_or(manifest_path.as_path());
+    let package_root = manifest_path.parent().unwrap_or(manifest_path.as_path());
     let bytes = fs::read(&manifest_path).map_err(|error| {
-        format!("cannot read language adapter runtime manifest {}: {error}", manifest_path.display())
+        format!(
+            "cannot read language adapter runtime manifest {}: {error}",
+            manifest_path.display()
+        )
     })?;
-    let manifest: LanguageAdapterRuntimeManifest = serde_yaml::from_slice(&bytes).map_err(|error| {
-        format!("invalid language adapter runtime manifest {}: {error}", manifest_path.display())
-    })?;
+    let manifest: LanguageAdapterRuntimeManifest =
+        serde_yaml::from_slice(&bytes).map_err(|error| {
+            format!(
+                "invalid language adapter runtime manifest {}: {error}",
+                manifest_path.display()
+            )
+        })?;
     if manifest.version != 1 {
-        return Err(format!("unsupported language adapter runtime manifest version {}", manifest.version));
+        return Err(format!(
+            "unsupported language adapter runtime manifest version {}",
+            manifest.version
+        ));
     }
     if manifest.files.is_empty() {
         return Err("language adapter runtime manifest declares no files".into());
     }
-    let resources = manifest.files.iter()
+    let resources = manifest
+        .files
+        .iter()
         .map(|path| checked_adapter_path(package_root, path))
         .collect::<Result<Vec<_>, _>>()?;
     let entrypoint = checked_adapter_path(package_root, &manifest.entrypoint)?;
     if !entrypoint.is_file() || !resources.iter().any(|root| entrypoint.starts_with(root)) {
-        return Err("language adapter entrypoint must be a file included in its declared files".into());
+        return Err(
+            "language adapter entrypoint must be a file included in its declared files".into(),
+        );
     }
     runtime.environment.insert(
         "OPEN_CONTRACT_LANGUAGE_ENTRYPOINT".into(),
@@ -278,9 +299,14 @@ fn add_language_adapter_runtime(runtime: &mut Runtime, manifest_path: &Path) -> 
     for (key, value) in manifest.environment_paths {
         let path = checked_adapter_path(package_root, &value)?;
         if !resources.iter().any(|root| path.starts_with(root)) {
-            return Err(format!("language adapter environment path {} is outside declared files", value.display()));
+            return Err(format!(
+                "language adapter environment path {} is outside declared files",
+                value.display()
+            ));
         }
-        runtime.environment.insert(key, path.to_string_lossy().into_owned());
+        runtime
+            .environment
+            .insert(key, path.to_string_lossy().into_owned());
     }
     runtime.environment.extend(manifest.environment);
     runtime.roots.extend(resources);
@@ -288,14 +314,27 @@ fn add_language_adapter_runtime(runtime: &mut Runtime, manifest_path: &Path) -> 
 }
 
 fn checked_adapter_path(package_root: &Path, path: &Path) -> Result<PathBuf, String> {
-    if path.is_absolute() || path.components().any(|component| matches!(component, std::path::Component::ParentDir)) {
-        return Err(format!("language adapter runtime paths must stay inside the runtime manifest directory: {}", path.display()));
+    if path.is_absolute()
+        || path
+            .components()
+            .any(|component| matches!(component, std::path::Component::ParentDir))
+    {
+        return Err(format!(
+            "language adapter runtime paths must stay inside the runtime manifest directory: {}",
+            path.display()
+        ));
     }
     let resolved = package_root.join(path).canonicalize().map_err(|error| {
-        format!("language adapter runtime path {} is unavailable: {error}", path.display())
+        format!(
+            "language adapter runtime path {} is unavailable: {error}",
+            path.display()
+        )
     })?;
     if !resolved.starts_with(package_root) {
-        return Err(format!("language adapter runtime path escapes its package: {}", path.display()));
+        return Err(format!(
+            "language adapter runtime path escapes its package: {}",
+            path.display()
+        ));
     }
     Ok(resolved)
 }
@@ -484,6 +523,7 @@ fn run_bubblewrap(
     working_directory: &Path,
     read: &[String],
     write: &[String],
+    additional_write_paths: &[PathBuf],
     argv: &[String],
     input: &[u8],
     runtime: &Runtime,
@@ -552,6 +592,10 @@ fn run_bubblewrap(
     for (source, destination) in write_sources.iter().zip(guest_writes) {
         bind_writable(&mut args, &source.host, &destination, &mut created);
     }
+    for path in additional_write_paths {
+        let path = checked_external_write_path(path)?;
+        bind_writable(&mut args, &path, &path, &mut created);
+    }
 
     let mut child = Command::new(bwrap);
     child.args(args).arg("--chdir").arg(guest_cwd);
@@ -578,6 +622,7 @@ fn run_landlock(
     working_directory: &Path,
     read: &[String],
     write: &[String],
+    additional_write_paths: &[PathBuf],
     argv: &[String],
     input: &[u8],
     runtime: &Runtime,
@@ -594,6 +639,9 @@ fn run_landlock(
     for path in write {
         allowed.push((checked_path(&root, path)?.host, true));
     }
+    for path in additional_write_paths {
+        allowed.push((checked_external_write_path(path)?, true));
+    }
     for path in &runtime.roots {
         allowed.push((path.clone(), false));
     }
@@ -607,6 +655,28 @@ fn run_landlock(
         child.pre_exec(landlock_pre_exec(ruleset, install_landlock));
     }
     collect_output(&mut child, input)
+}
+
+fn checked_external_write_path(path: &Path) -> Result<PathBuf, String> {
+    if !path.is_absolute() {
+        return Err(format!(
+            "additional writable path must be absolute: {}",
+            path.display()
+        ));
+    }
+    let resolved = path.canonicalize().map_err(|error| {
+        format!(
+            "additional writable path {} is unavailable: {error}",
+            path.display()
+        )
+    })?;
+    if !resolved.is_dir() {
+        return Err(format!(
+            "additional writable path is not a directory: {}",
+            resolved.display()
+        ));
+    }
+    Ok(resolved)
 }
 
 pub(super) fn landlock_pre_exec(

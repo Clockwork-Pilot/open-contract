@@ -15,29 +15,56 @@ use tempfile::tempdir;
 
 pub(crate) fn execute_dataset() -> Result<usize, String> {
     let package = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let mut datasets = fs::read_dir(&package)
+        .map_err(|error| format!("cannot read bootstrap datasets: {error}"))?
+        .map(|entry| {
+            entry
+                .map(|entry| entry.path())
+                .map_err(|error| format!("cannot read bootstrap dataset entry: {error}"))
+        })
+        .collect::<Result<Vec<_>, _>>()?
+        .into_iter()
+        .filter(|path| {
+            path.file_name()
+                .and_then(|name| name.to_str())
+                .is_some_and(|name| name.starts_with("dataset.") && name.ends_with(".json"))
+        })
+        .collect::<Vec<_>>();
+    datasets.sort();
     #[cfg(coverage)]
     let capture_path = std::env::var_os("OPEN_CONTRACT_BOOTSTRAP_COVERAGE_SNAPSHOTS");
     #[cfg(coverage)]
     let mut snapshots = Vec::new();
-    let result = run_dataset(package.join("dataset.json"), |_, entry| {
+    let mut total_cases = 0;
+    for dataset in datasets {
         #[cfg(coverage)]
-        if capture_path.is_some() {
-            unsafe { profile::reset_counters() };
-        }
-        validate_dataset_entry(entry)?;
-        #[cfg(coverage)]
-        if capture_path.is_some() {
-            snapshots.push((entry.id.clone(), profile::snapshot()?));
-        }
-        Ok(())
-    });
+        let dataset_name = dataset
+            .file_name()
+            .and_then(|name| name.to_str())
+            .unwrap_or("dataset");
+        total_cases += run_dataset(dataset, |_, entry| {
+            #[cfg(coverage)]
+            if capture_path.is_some() {
+                unsafe { profile::reset_counters() };
+            }
+            validate_dataset_entry(entry)?;
+            #[cfg(coverage)]
+            if capture_path.is_some() {
+                snapshots.push((
+                    format!("{dataset_name}::{}", entry.id),
+                    profile::snapshot()?,
+                ));
+            }
+            Ok(())
+        })?;
+    }
     #[cfg(coverage)]
     if let Some(path) = capture_path {
         profile::restore_aggregate(&snapshots)?;
         profile::write_snapshots(Path::new(&path), &snapshots)
             .map_err(|error| format!("cannot write coverage snapshots: {error}"))?;
     }
-    result
+    Ok(total_cases)
 }
 
 #[cfg(coverage)]

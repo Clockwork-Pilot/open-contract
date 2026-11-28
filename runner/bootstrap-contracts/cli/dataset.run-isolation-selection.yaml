@@ -20,7 +20,7 @@ cases:
 
       '
   predicate: 'contains(.stdout, ''Isolation auto selected: bwrap'')'
-  coverage_fingerprint: 64039218e71eea5e1ea0b7d64368ba99
+  coverage_fingerprint: 388ca12378aa77eafba627dc05215df1
 - id: run-manifest-explicitly-selects-landlock
   input:
     args:
@@ -37,7 +37,7 @@ cases:
       2)
 
       '
-  coverage_fingerprint: a0ec41bebb88aa6f4cee511a2aef0148
+  coverage_fingerprint: 3b23ba21e6c2b57ccaea96fbd2740628
 - id: run-manifest-auto-prefers-bwrap
   setup: run-manifest-auto-prefers-bwrap
   input:
@@ -60,7 +60,7 @@ cases:
 
       '
   predicate: 'contains(.stdout, ''Isolation auto selected: bwrap'')'
-  coverage_fingerprint: 5221f70f3ab2f44b9b907a980f3768b3
+  coverage_fingerprint: 4ffc0749c8dffad9c88b64ca5997672f
 - id: run-manifest-auto-falls-back-to-tempdir
   input:
     args:
@@ -77,7 +77,7 @@ cases:
 
       '
   predicate: 'contains(.stdout, ''Isolation auto selected: tempdir'')'
-  coverage_fingerprint: 1c9b0eb1b8f74cc2ee9ae45df5408c45
+  coverage_fingerprint: 346aa5c146d23578f34c1fa64328a565
 - id: run-manifest-auto-falls-back-to-none
   setup: run-manifest-auto-falls-back-to-none
   input:
@@ -98,7 +98,7 @@ cases:
 
       '
   predicate: 'contains(.stdout, ''Isolation auto selected: none'')'
-  coverage_fingerprint: b880310bf5829ac83f544214a4f5fab1
+  coverage_fingerprint: eddf441a342edf3581f63988fe9bc5d6
 - id: run-manifest-uses-isolation-environment
   setup: run-manifest-uses-isolation-environment
   input:
@@ -116,7 +116,7 @@ cases:
       2)
 
       '
-  coverage_fingerprint: 5359c756a768f4de71b2943e6538ffe8
+  coverage_fingerprint: 5a4d76ef3f6ded2ce3e1ea3f012eec74
 - id: run-manifest-rejects-invalid-isolation-environment
   setup: run-manifest-rejects-invalid-isolation-environment
   input:
@@ -196,4 +196,4 @@ cases:
       contracts:
       - contract: cli-root-only
         status: passed
-  coverage_fingerprint: ef787ed10d3a560799ba9c4b495e5820
+  coverage_fingerprint: c28f72a1f23b1727bdcf386694ffe6b0

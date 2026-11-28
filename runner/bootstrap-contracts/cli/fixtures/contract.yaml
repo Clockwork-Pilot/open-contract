@@ -1,5 +1,5 @@
 version: "1"
-name: cli-smoke-fixture
+name: cli.smoke-fixture
 minimum_coverage_percent: 0
 datasets: [dataset.json]
 coverage_sources: [validator.py]

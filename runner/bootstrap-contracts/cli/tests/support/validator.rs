@@ -128,6 +128,7 @@ fn validate(case: &DatasetCase) -> Result<(), String> {
                 line_coverage: Vec::new(),
                 additional_test_coverage: Value::Null,
                 additional_line_coverage: Vec::new(),
+                coverage_html_seconds: None,
             }],
         };
         let actual = match crate::write_adapter_coverage_reports(
@@ -222,7 +223,8 @@ fn validate(case: &DatasetCase) -> Result<(), String> {
         .filter(|line| line.starts_with("    Coverage metrics:"))
         .collect::<Vec<_>>()
         .join("\n");
-    let normalized_stdout = without_coverage_metric_summary(&actual.stdout);
+    let normalized_stdout =
+        without_coverage_html_timing(&without_coverage_metric_summary(&actual.stdout));
     let mut actual_value = json!({
         "exit_code": actual.exit_code,
         "stdout": normalized_stdout,
@@ -243,43 +245,13 @@ fn validate(case: &DatasetCase) -> Result<(), String> {
     if let Some(stdout) = expected
         .as_object_mut()
         .and_then(|expected| expected.get_mut("stdout"))
-        .and_then(|value| value.as_str().map(without_coverage_metric_summary))
+        .and_then(|value| {
+            value.as_str().map(|stdout| {
+                without_coverage_html_timing(&without_coverage_metric_summary(stdout))
+            })
+        })
     {
         expected["stdout"] = Value::String(stdout);
-    }
-    if let Some(required_text) = expected
-        .as_object_mut()
-        .and_then(|expected| expected.remove("coverage_html_index_contains"))
-    {
-        let html_arg = arguments
-            .windows(2)
-            .find(|pair| pair[0] == "--coverage-html")
-            .map(|pair| pair[1].as_str())
-            .ok_or("coverage_html_index_contains requires --coverage-html")?;
-        let html_path = temporary
-            .as_ref()
-            .map_or_else(
-                || PathBuf::from(html_arg),
-                |directory| directory.path().join(html_arg),
-            )
-            .join("index.html");
-        let html = fs::read_to_string(&html_path).map_err(|error| {
-            format!(
-                "cannot read HTML coverage index {}: {error}",
-                html_path.display()
-            )
-        })?;
-        for required in required_text
-            .as_array()
-            .ok_or("coverage_html_index_contains must be an array")?
-        {
-            let required = required
-                .as_str()
-                .ok_or("HTML index checks must be strings")?;
-            if !html.contains(required) {
-                return Err(format!("HTML coverage index does not contain {required:?}"));
-            }
-        }
     }
     if expected.get("coverage_report").is_some() {
         let report_arg = arguments
@@ -341,6 +313,18 @@ fn without_coverage_metric_summary(output: &str) -> String {
     let mut normalized = output
         .lines()
         .filter(|line| !line.starts_with("    Coverage metrics:"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    if output.ends_with('\n') {
+        normalized.push('\n');
+    }
+    normalized
+}
+
+fn without_coverage_html_timing(output: &str) -> String {
+    let mut normalized = output
+        .lines()
+        .filter(|line| !line.starts_with("Adapter HTML generation:"))
         .collect::<Vec<_>>()
         .join("\n");
     if output.ends_with('\n') {

@@ -3,10 +3,14 @@ import inspector from 'node:inspector';
 import { readdir, realpath, stat } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
+import { performance } from 'node:perf_hooks';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const v8ToIstanbul = require('v8-to-istanbul');
+const istanbulCoverage = require('istanbul-lib-coverage');
+const istanbulReport = require('istanbul-lib-report');
+const istanbulReports = require('istanbul-reports');
 
 export async function runDataset(request, validatorLoader = null) {
 const root = process.cwd();
@@ -195,6 +199,23 @@ const coverage = {
 const coverageDetails = await normalizedCoverageMetrics(
 	coverageSnapshots, packageRoot, request.coverage_sources ?? [], coverageLines,
 );
+let coverageHtmlSeconds = null;
+if (request.coverage_html_directory != null) {
+	const htmlDirectory = path.resolve(request.coverage_html_directory);
+	if (!path.isAbsolute(request.coverage_html_directory) || !(await stat(htmlDirectory)).isDirectory()) {
+		throw new Error('coverage_html_directory must be an existing absolute directory');
+	}
+	const htmlStarted = performance.now();
+	await istanbulReports.create('html', { subdir: '.' }).execute(istanbulReport.createContext({
+		dir: htmlDirectory,
+		coverageMap: coverageDetails.htmlCoverageMap,
+		defaultSummarizer: 'nested',
+	}));
+	if (!(await stat(path.join(htmlDirectory, 'index.html'))).isFile()) {
+		throw new Error('Istanbul HTML report did not create index.html');
+	}
+	coverageHtmlSeconds = (performance.now() - htmlStarted) / 1000;
+}
 const scopes = request.coverage_fingerprints === false
 	? []
 	: requests.map((item) => coverageScopes.get(JSON.stringify(item.key)) ?? ({ key: item.key, files: [] }));
@@ -210,11 +231,13 @@ return {
 	coverage_entities: coverageDetails.entities,
 	additional_test_coverage: additionalTestCoverage,
 	additional_coverage_lines: additionalCoverageLines,
+	coverage_html_seconds: coverageHtmlSeconds,
 };
 }
 
 async function normalizedCoverageMetrics(snapshots, sourceRoot, declaredSources, coverageLines) {
 	const profiles = new Map();
+	const htmlCoverageMap = istanbulCoverage.createCoverageMap({});
 	for (const snapshot of snapshots) {
 		const snapshotProfiles = new Map();
 		for (const script of snapshot.result ?? []) {
@@ -265,6 +288,12 @@ async function normalizedCoverageMetrics(snapshots, sourceRoot, declaredSources,
 			await converter.load();
 			converter.applyCoverage(profile);
 			const converted = converter.toIstanbul();
+			for (const record of Object.values(converted)) {
+				htmlCoverageMap.addFileCoverage({
+					...record,
+					path: path.relative(sourceRoot, record.path).split(path.sep).join('/'),
+				});
+			}
 			const record = converted[filename] ?? Object.values(converted)[0];
 			if (!record) continue;
 			for (const [id, location] of Object.entries(record.statementMap ?? {})) {
@@ -348,6 +377,7 @@ async function normalizedCoverageMetrics(snapshots, sourceRoot, declaredSources,
 		}
 	}
 	return {
+		htmlCoverageMap,
 		metrics: Object.fromEntries([...metrics.entries()].map(([name, metric]) => [
 			name,
 			{ ...metric, files: metric.files.sort((left, right) => left.path.localeCompare(right.path)) },

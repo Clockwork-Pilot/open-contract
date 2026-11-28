@@ -1473,7 +1473,10 @@ impl FixtureAdapter {
                 key: ExecutionKey {
                     case_id: "unexpected".into(),
                     step_id: None,
-                    dataset_id: batch.requests.first().and_then(|request| request.key.dataset_id.clone()),
+                    dataset_id: batch
+                        .requests
+                        .first()
+                        .and_then(|request| request.key.dataset_id.clone()),
                 },
                 output: Some(Value::Null),
                 error: None,
@@ -1522,12 +1525,12 @@ impl FixtureAdapter {
                             path: batch.manifest.manifest.coverage_sources[0].clone(),
                             lines: vec![1],
                         })
-                        .chain(batch.manifest.manifest.coverage_sources.iter().skip(1).map(|path| {
-                            CoverageFile {
+                        .chain(batch.manifest.manifest.coverage_sources.iter().skip(1).map(
+                            |path| CoverageFile {
                                 path: path.clone(),
                                 lines: vec![1, 2],
-                            }
-                        }))
+                            },
+                        ))
                         .collect(),
                         _ => vec![CoverageFile {
                             path: batch.manifest.manifest.coverage_sources[0].clone(),

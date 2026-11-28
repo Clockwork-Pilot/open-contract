@@ -93,7 +93,7 @@
           "id": "coverage-reporting",
           "path": "dataset.coverage-reporting.yaml",
           "schema": null,
-          "case_ids_sha256": "afe2ad3b06f76449c32fc75556e53cf248cf7dd91335e4a326f17c2f6a6b7223"
+          "case_ids_sha256": "46d7871bd8c7f28af160448f35516351ca7474a08789db15835f7a154d68955f"
         },
         {
           "id": "fingerprint-management",

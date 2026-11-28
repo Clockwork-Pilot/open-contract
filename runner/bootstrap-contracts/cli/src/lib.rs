@@ -1,5 +1,6 @@
 use runner_batch::{
-    has_open_contract_filename, run_contract_tree_with_fingerprint_mode_and_nested_contracts,
+    has_open_contract_filename,
+    run_contract_tree_with_fingerprint_mode_and_nested_contracts_and_coverage_html,
     show_isolation_plan, BatchReport, FingerprintMode, ManifestBatchAdapter,
 };
 use runner_errors::ContractError;
@@ -7,8 +8,6 @@ use runner_isolation::{auto_backend, Backend};
 use serde_json::{json, Value};
 use std::fs;
 use std::path::PathBuf;
-
-mod coverage_html;
 
 #[derive(Debug, Eq, PartialEq)]
 pub struct CliOutput {
@@ -134,23 +133,51 @@ fn run(mut args: impl Iterator<Item = String>, stdout: &mut String) -> Result<()
         )
             .into());
     }
-    let report_root = manifest
-        .parent()
-        .filter(|parent| !parent.as_os_str().is_empty())
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("."));
-    let report = run_contract_tree_with_fingerprint_mode_and_nested_contracts(
+    let coverage_html_output = coverage_html.clone();
+    let coverage_html = coverage_html
+        .map(|directory| {
+            fs::create_dir_all(&directory).map_err(|error| {
+                ContractError::from((
+                    2,
+                    format!(
+                        "cannot create coverage HTML directory {}: {error}",
+                        directory.display()
+                    ),
+                ))
+            })?;
+            // Keep a relative path if the process cannot resolve its working directory;
+            // isolation rejects it with an explicit absolute-path error before execution.
+            let working_directory = std::env::current_dir().unwrap_or_default();
+            Ok::<PathBuf, ContractError>(working_directory.join(directory))
+        })
+        .transpose()?;
+    let report = run_contract_tree_with_fingerprint_mode_and_nested_contracts_and_coverage_html(
         manifest,
         backend,
         isolation_runtime,
         fingerprint_mode,
         include_nested_contracts,
+        coverage_html.as_deref(),
         &ManifestBatchAdapter,
     )
     .map_err(|error| ContractError::from((2, error)).context("contract execution"))?;
     write_adapter_coverage_reports(&coverage_report, &report)?;
-    if let Some(directory) = coverage_html {
-        coverage_html::write_report(&directory, &report_root, &report)?;
+    if let Some(directory) = &coverage_html_output {
+        for contract in &report.coverage {
+            stdout.push_str(&format!(
+                "Coverage HTML report for {}: {}/index.html\n",
+                contract.contract,
+                directory
+                    .join(safe_report_directory_name(&contract.contract))
+                    .display()
+            ));
+        }
+        let html_seconds = report
+            .coverage
+            .iter()
+            .filter_map(|contract| contract.coverage_html_seconds)
+            .sum::<f64>();
+        stdout.push_str(&format!("Adapter HTML generation: {html_seconds:.3}s\n"));
     }
     if update_fingerprints
         && report_passed(&report) == report_total(&report)
@@ -234,6 +261,19 @@ fn show_plan(mut args: impl Iterator<Item = String>) -> Result<String, ContractE
         .map_err(|error| ContractError::from((2, error)).context("isolation plan"))?;
     write_auto_selection(&mut output, backend, auto_attempts.as_deref());
     Ok(output)
+}
+
+fn safe_report_directory_name(name: &str) -> String {
+    let mut encoded = String::from("contract-");
+    for byte in name.bytes() {
+        if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_') {
+            encoded.push(byte as char);
+        } else {
+            use std::fmt::Write as _;
+            let _ = write!(encoded, "~{byte:02x}");
+        }
+    }
+    encoded
 }
 
 fn write_auto_selection(output: &mut String, backend: Backend, attempts: Option<&[String]>) {
@@ -443,132 +483,133 @@ fn merge_coverage_files(
 fn update_dataset_fingerprints(report: &BatchReport) -> Result<String, ContractError> {
     let mut output = String::new();
     for coverage in &report.coverage {
-      for dataset_path in &coverage.dataset_paths {
-        let mut pins = Vec::new();
-        for result in report
-            .results
-            .iter()
-            .filter(|result| result.contract == coverage.contract && result.dataset_path == *dataset_path)
-        {
-            if result.steps.is_empty() {
-                pins.extend(result.coverage.as_ref().map(|fingerprint| {
-                    (
-                        result.case_id.as_str(),
-                        None,
-                        fingerprint.fingerprint.as_str(),
-                        fingerprint.files.clone(),
-                    )
+        for dataset_path in &coverage.dataset_paths {
+            let mut pins = Vec::new();
+            for result in report.results.iter().filter(|result| {
+                result.contract == coverage.contract && result.dataset_path == *dataset_path
+            }) {
+                if result.steps.is_empty() {
+                    pins.extend(result.coverage.as_ref().map(|fingerprint| {
+                        (
+                            result.case_id.as_str(),
+                            None,
+                            fingerprint.fingerprint.as_str(),
+                            fingerprint.files.clone(),
+                        )
+                    }));
+                }
+                pins.extend(result.steps.iter().filter_map(|step| {
+                    step.coverage.as_ref().map(|fingerprint| {
+                        (
+                            result.case_id.as_str(),
+                            Some(step.id.as_str()),
+                            fingerprint.fingerprint.as_str(),
+                            fingerprint.files.clone(),
+                        )
+                    })
                 }));
             }
-            pins.extend(result.steps.iter().filter_map(|step| {
-                step.coverage.as_ref().map(|fingerprint| {
-                    (
-                        result.case_id.as_str(),
-                        Some(step.id.as_str()),
-                        fingerprint.fingerprint.as_str(),
-                        fingerprint.files.clone(),
-                    )
-                })
-            }));
-        }
-        let source = fs::read(dataset_path).map_err(|error| {
-            ContractError::from((
-                2,
-                format!("cannot read dataset {}: {error}", dataset_path.display()),
-            ))
-        })?;
-        let mut dataset: serde_yaml::Value =
-            serde_yaml::from_slice(&source).map_err(yaml_dataset_error)?;
-        let cases = dataset
-            .as_mapping_mut()
-            .and_then(|root| root.get_mut(serde_yaml::Value::String("cases".into())))
-            .and_then(serde_yaml::Value::as_sequence_mut)
-            .ok_or_else(|| {
+            let source = fs::read(dataset_path).map_err(|error| {
                 ContractError::from((
                     2,
-                    format!("dataset has no cases array: {}", dataset_path.display()),
+                    format!("cannot read dataset {}: {error}", dataset_path.display()),
                 ))
             })?;
-        let mut changed = Vec::new();
-        for (case_id, step_id, observed, files) in pins {
-            let case = cases
-                .iter_mut()
-                .find(|case| mapping_string(case, "id") == Some(case_id))
+            let mut dataset: serde_yaml::Value =
+                serde_yaml::from_slice(&source).map_err(yaml_dataset_error)?;
+            let cases = dataset
+                .as_mapping_mut()
+                .and_then(|root| root.get_mut(serde_yaml::Value::String("cases".into())))
+                .and_then(serde_yaml::Value::as_sequence_mut)
                 .ok_or_else(|| {
                     ContractError::from((
                         2,
-                        format!("case {case_id} not found in {}", dataset_path.display()),
+                        format!("dataset has no cases array: {}", dataset_path.display()),
                     ))
                 })?;
-            let target = if let Some(step_id) = step_id {
-                case.as_mapping_mut()
-                    .and_then(|mapping| mapping.get_mut(serde_yaml::Value::String("steps".into())))
-                    .and_then(serde_yaml::Value::as_sequence_mut)
-                    .and_then(|steps| {
-                        steps
-                            .iter_mut()
-                            .find(|step| mapping_string(step, "id") == Some(step_id))
-                    })
+            let mut changed = Vec::new();
+            for (case_id, step_id, observed, files) in pins {
+                let case = cases
+                    .iter_mut()
+                    .find(|case| mapping_string(case, "id") == Some(case_id))
                     .ok_or_else(|| {
                         ContractError::from((
                             2,
-                            format!(
-                                "step {case_id}/{step_id} not found in {}",
-                                dataset_path.display()
-                            ),
+                            format!("case {case_id} not found in {}", dataset_path.display()),
                         ))
-                    })?
-            } else {
-                case
-            };
-            // The target was located by its string `id` above, so it is a mapping.
-            let old = target["coverage_fingerprint"]
-                .as_str()
-                .unwrap_or("<missing>")
-                .to_owned();
-            if old != observed {
-                target["coverage_fingerprint"] = serde_yaml::Value::String(observed.to_owned());
-                changed.push((
-                    case_id.to_owned(),
-                    step_id.map(str::to_owned),
-                    old,
-                    observed.to_owned(),
-                    files,
-                ));
+                    })?;
+                let target = if let Some(step_id) = step_id {
+                    case.as_mapping_mut()
+                        .and_then(|mapping| {
+                            mapping.get_mut(serde_yaml::Value::String("steps".into()))
+                        })
+                        .and_then(serde_yaml::Value::as_sequence_mut)
+                        .and_then(|steps| {
+                            steps
+                                .iter_mut()
+                                .find(|step| mapping_string(step, "id") == Some(step_id))
+                        })
+                        .ok_or_else(|| {
+                            ContractError::from((
+                                2,
+                                format!(
+                                    "step {case_id}/{step_id} not found in {}",
+                                    dataset_path.display()
+                                ),
+                            ))
+                        })?
+                } else {
+                    case
+                };
+                // The target was located by its string `id` above, so it is a mapping.
+                let old = target["coverage_fingerprint"]
+                    .as_str()
+                    .unwrap_or("<missing>")
+                    .to_owned();
+                if old != observed {
+                    target["coverage_fingerprint"] = serde_yaml::Value::String(observed.to_owned());
+                    changed.push((
+                        case_id.to_owned(),
+                        step_id.map(str::to_owned),
+                        old,
+                        observed.to_owned(),
+                        files,
+                    ));
+                }
             }
-        }
-        if changed.is_empty() {
-            continue;
-        }
-        // JSON is also valid YAML, so one serializer preserves parseability for
-        // both supported dataset extensions while keeping refresh output stable.
-        let serialized = serde_json::to_string_pretty(&dataset).map_err(json_dataset_error)? + "\n";
-        fs::write(dataset_path, serialized).map_err(|error| {
-            ContractError::from((
-                2,
-                format!("cannot update dataset {}: {error}", dataset_path.display()),
-            ))
-        })?;
-        for (case_id, step_id, old, observed, files) in &changed {
-            let subject = step_id
-                .as_ref()
-                .map(|step| format!("{case_id}/{step}"))
-                .unwrap_or_else(|| case_id.clone());
+            if changed.is_empty() {
+                continue;
+            }
+            // JSON is also valid YAML, so one serializer preserves parseability for
+            // both supported dataset extensions while keeping refresh output stable.
+            let serialized =
+                serde_json::to_string_pretty(&dataset).map_err(json_dataset_error)? + "\n";
+            fs::write(dataset_path, serialized).map_err(|error| {
+                ContractError::from((
+                    2,
+                    format!("cannot update dataset {}: {error}", dataset_path.display()),
+                ))
+            })?;
+            for (case_id, step_id, old, observed, files) in &changed {
+                let subject = step_id
+                    .as_ref()
+                    .map(|step| format!("{case_id}/{step}"))
+                    .unwrap_or_else(|| case_id.clone());
+                output.push_str(&format!(
+                    "Updated {}/{} fingerprint: {} -> {}\n",
+                    coverage.contract, subject, old, observed
+                ));
+                output.push_str(&format!("  covered: {}\n", format_covered_lines(files)));
+            }
             output.push_str(&format!(
-                "Updated {}/{} fingerprint: {} -> {}\n",
-                coverage.contract, subject, old, observed
+                "Updated {} fingerprint(s) in {}\n",
+                changed.len(),
+                dataset_path
+                    .file_name()
+                    .and_then(|name| name.to_str())
+                    .unwrap_or("dataset")
             ));
-            output.push_str(&format!("  covered: {}\n", format_covered_lines(files)));
         }
-        output.push_str(&format!(
-            "Updated {} fingerprint(s) in {}\n",
-            changed.len(),
-            dataset_path
-                .file_name()
-                .and_then(|name| name.to_str())
-                .unwrap_or("dataset")
-        ));
-      }
     }
     if output.is_empty() {
         output.push_str("Fingerprints already match; no dataset changes made\n");

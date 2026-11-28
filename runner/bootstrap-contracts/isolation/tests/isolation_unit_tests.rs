@@ -18,7 +18,8 @@ fn package(temp: &Path, name: &str, filesystem: &str, files: &str) -> ManifestPl
 
 #[test]
 fn isolation_contract_dataset_is_staged_under_a_fresh_root() {
-    let dataset: serde_json::Value = serde_json::from_str(include_str!("../dataset.json")).unwrap();
+    let dataset: serde_json::Value =
+        serde_json::from_str(include_str!("../dataset.filesystem-staging.json")).unwrap();
     let temp = tempfile::tempdir().unwrap();
     std::fs::write(temp.path().join("dataset.json"), dataset.to_string()).unwrap();
     std::fs::write(
@@ -37,10 +38,7 @@ fn isolation_contract_dataset_is_staged_under_a_fresh_root() {
     assert_ne!(first.root, second.root);
     let staged: serde_json::Value =
         serde_json::from_slice(&std::fs::read(first.root.join("dataset.json")).unwrap()).unwrap();
-    assert_eq!(
-        staged["cases"][0]["input"]["value"],
-        dataset["cases"][0]["input"]["value"]
-    );
+    assert_eq!(staged["cases"][0]["input"], dataset["cases"][0]["input"]);
     assert_eq!(Backend::None.runtime_manifest_name(), None);
     assert_eq!(Backend::Bubblewrap.runtime_manifest_name(), Some("bwrap"));
     assert_eq!(Backend::Landlock.runtime_manifest_name(), Some("landlock"));
@@ -57,8 +55,16 @@ fn manifest_selected_language_adapter_runtime_is_available_without_filesystem_mo
         "version: 1\nentrypoint: src/adapter.py\nfiles: [src]\nenvironment_paths: {ADAPTER_RUNTIME_ROOT: src}\n",
     )
     .unwrap();
-    std::fs::write(temp.path().join("dataset.json"), "{\"version\":1,\"cases\":[]}").unwrap();
-    std::fs::write(temp.path().join("validator.py"), "def validate(value): return value\n").unwrap();
+    std::fs::write(
+        temp.path().join("dataset.json"),
+        "{\"version\":1,\"cases\":[]}",
+    )
+    .unwrap();
+    std::fs::write(
+        temp.path().join("validator.py"),
+        "def validate(value): return value\n",
+    )
+    .unwrap();
     std::fs::write(
         temp.path().join("contract.yaml"),
         "version: '1'\nname: adapter-runtime-fixture\ndatasets: [dataset.json]\ncoverage_sources: [validator.py]\nlanguage_adapter: adapter/runtime.yaml\nexecution: {command: [python3, -c, 'import os,pathlib; print(pathlib.Path(os.environ[\"ADAPTER_RUNTIME_ROOT\"], \"adapter.py\").read_text())']}\nfilesystem: {read: [dataset.json, validator.py], write: []}\n",
@@ -74,8 +80,15 @@ fn manifest_selected_language_adapter_runtime_is_available_without_filesystem_mo
             b"",
         )
         .unwrap();
-    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
-    assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), "adapter-runtime-ok");
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout).trim(),
+        "adapter-runtime-ok"
+    );
     assert!(!tree.read.iter().any(|path| path.contains("adapter/src")));
 }
 
@@ -146,9 +159,6 @@ fn isolation_rejects_nested_cycles_and_package_escape_symlinks() {
         let plan = ManifestPlan::load(temp.path().join("contract.yaml")).unwrap();
         std::fs::remove_dir_all(temp.path().join("escape")).unwrap();
         std::os::unix::fs::symlink(outside.path(), temp.path().join("escape")).unwrap();
-        assert!(StagedTree::create(&plan)
-            .err()
-            .unwrap()
-            .contains("symlink"));
+        assert!(StagedTree::create(&plan).err().unwrap().contains("symlink"));
     }
 }

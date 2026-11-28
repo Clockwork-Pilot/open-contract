@@ -48,6 +48,17 @@ pub fn run_dataset(
                 .collect()
         })
         .unwrap_or_default();
+    #[cfg(not(coverage))]
+    if request.get("coverage_html_directory").is_some() {
+        return Err(
+            "Rust adapter coverage HTML requires -Cinstrument-coverage and --cfg coverage".into(),
+        );
+    }
+    #[cfg(coverage)]
+    let coverage_html_directory = request
+        .get("coverage_html_directory")
+        .and_then(Value::as_str)
+        .map(PathBuf::from);
 
     let mut results = Vec::with_capacity(requests.len());
     let collect_fingerprints = request
@@ -130,6 +141,7 @@ pub fn run_dataset(
         &package_root,
         &coverage_sources,
         collect_fingerprints,
+        coverage_html_directory.as_deref(),
     )?;
     #[cfg(not(coverage))]
     let _ = (&package_root, &coverage_sources, collect_fingerprints);
@@ -143,6 +155,7 @@ pub fn run_dataset(
         "coverage_lines": coverage.lines,
         "coverage_metrics": coverage.metrics,
         "coverage_entities": coverage.entities,
+        "coverage_html_seconds": coverage.coverage_html_seconds,
     }))
 }
 
@@ -175,6 +188,7 @@ fn unavailable_coverage(sources: &[String]) -> CoverageReport {
         lines: Vec::new(),
         metrics: json!({}),
         entities: Vec::new(),
+        coverage_html_seconds: None,
     }
 }
 
@@ -184,6 +198,7 @@ struct CoverageReport {
     lines: Vec<Value>,
     metrics: Value,
     entities: Vec<Value>,
+    coverage_html_seconds: Option<f64>,
 }
 
 #[cfg(coverage)]
@@ -201,6 +216,7 @@ mod llvm_coverage {
         package_root: &Path,
         declared_sources: &[String],
         collect_fingerprints: bool,
+        html_directory: Option<&Path>,
     ) -> Result<CoverageReport, String> {
         if snapshots.is_empty() {
             return Err("Rust adapter received an empty request batch".into());
@@ -270,30 +286,37 @@ mod llvm_coverage {
             &temp.path,
             snapshots.len(),
         )?;
+        let coverage_html_seconds = if let Some(directory) = html_directory {
+            let started = std::time::Instant::now();
+            render_html(
+                &llvm_cov,
+                &temp
+                    .path
+                    .join(format!("profile-{}.profdata", snapshots.len())),
+                &binary,
+                &source_paths,
+                directory,
+            )?;
+            Some(started.elapsed().as_secs_f64())
+        } else {
+            None
+        };
         filter_export_to_declared_sources(&mut aggregate_report, package_root, declared_sources);
         let lines = coverage_line_files(&aggregate_report, package_root, declared_sources);
         let sources = lines
             .iter()
             .filter_map(|item| item.get("path").and_then(Value::as_str))
             .collect::<Vec<_>>();
-        let metrics = normalized_coverage_metrics(
-            &aggregate_report,
-            package_root,
-            declared_sources,
-            &lines,
-        );
-        let entities = coverage_entities(
-            &aggregate_report,
-            package_root,
-            declared_sources,
-            &lines,
-        );
+        let metrics =
+            normalized_coverage_metrics(&aggregate_report, package_root, declared_sources, &lines);
+        let entities = coverage_entities(&aggregate_report, package_root, declared_sources, &lines);
         Ok(CoverageReport {
             native_report: json!({ "format": "llvm-cov-export", "sources": sources, "report": aggregate_report }),
             scopes: coverage_scopes,
             lines,
             metrics,
             entities,
+            coverage_html_seconds,
         })
     }
 
@@ -430,7 +453,12 @@ mod llvm_coverage {
             .and_then(Value::as_array)
             .into_iter()
             .flatten()
-            .flat_map(|data| data.get("functions").and_then(Value::as_array).into_iter().flatten());
+            .flat_map(|data| {
+                data.get("functions")
+                    .and_then(Value::as_array)
+                    .into_iter()
+                    .flatten()
+            });
         for function in functions {
             let Some(filename) = function
                 .get("filenames")
@@ -485,7 +513,11 @@ mod llvm_coverage {
                 entities.push(entity(
                     &path,
                     "region",
-                    Some(&format!("{} region {}", name.unwrap_or("function"), index + 1)),
+                    Some(&format!(
+                        "{} region {}",
+                        name.unwrap_or("function"),
+                        index + 1
+                    )),
                     start_line,
                     start_column,
                     end_line,
@@ -501,7 +533,11 @@ mod llvm_coverage {
                 .as_str()
                 .cmp(&right["path"].as_str())
                 .then_with(|| left["metric"].as_str().cmp(&right["metric"].as_str()))
-                .then_with(|| left["location"]["start_line"].as_u64().cmp(&right["location"]["start_line"].as_u64()))
+                .then_with(|| {
+                    left["location"]["start_line"]
+                        .as_u64()
+                        .cmp(&right["location"]["start_line"].as_u64())
+                })
                 .then_with(|| left["name"].as_str().cmp(&right["name"].as_str()))
         });
         entities
@@ -509,18 +545,42 @@ mod llvm_coverage {
 
     fn region_location(
         values: Option<&Vec<Value>>,
-    ) -> (Option<u32>, Option<u32>, Option<u32>, Option<u32>, &'static str) {
+    ) -> (
+        Option<u32>,
+        Option<u32>,
+        Option<u32>,
+        Option<u32>,
+        &'static str,
+    ) {
         let Some(values) = values.filter(|values| values.len() >= 4) else {
             return (None, None, None, None, "unavailable");
         };
-        let start_line = values[0].as_u64().and_then(|value| u32::try_from(value).ok());
-        let start_column = values[1].as_u64().and_then(|value| u32::try_from(value).ok());
-        let end_line = values[2].as_u64().and_then(|value| u32::try_from(value).ok());
-        let end_column = values[3].as_u64().and_then(|value| u32::try_from(value).ok());
-        if start_line.is_some() && start_column.is_some() && end_line.is_some() && end_column.is_some() {
+        let start_line = values[0]
+            .as_u64()
+            .and_then(|value| u32::try_from(value).ok());
+        let start_column = values[1]
+            .as_u64()
+            .and_then(|value| u32::try_from(value).ok());
+        let end_line = values[2]
+            .as_u64()
+            .and_then(|value| u32::try_from(value).ok());
+        let end_column = values[3]
+            .as_u64()
+            .and_then(|value| u32::try_from(value).ok());
+        if start_line.is_some()
+            && start_column.is_some()
+            && end_line.is_some()
+            && end_column.is_some()
+        {
             (start_line, start_column, end_line, end_column, "region")
         } else {
-            (start_line, start_column, end_line, end_column, "unavailable")
+            (
+                start_line,
+                start_column,
+                end_line,
+                end_column,
+                "unavailable",
+            )
         }
     }
 
@@ -561,6 +621,37 @@ mod llvm_coverage {
         } else {
             package_root.join(path)
         }
+    }
+
+    fn render_html(
+        llvm_cov: &Path,
+        profile: &Path,
+        binary: &Path,
+        sources: &[PathBuf],
+        directory: &Path,
+    ) -> Result<(), String> {
+        if !directory.is_absolute() || !directory.is_dir() {
+            return Err("coverage_html_directory must be an existing absolute directory".into());
+        }
+        let output = Command::new(llvm_cov)
+            .arg("show")
+            .arg("--format=html")
+            .arg(format!("--output-dir={}", directory.display()))
+            .arg(format!("-instr-profile={}", profile.display()))
+            .arg(binary)
+            .args(sources)
+            .output()
+            .map_err(|error| format!("cannot start llvm-cov HTML report: {error}"))?;
+        if !output.status.success() {
+            return Err(format!(
+                "llvm-cov HTML report failed: {}",
+                String::from_utf8_lossy(&output.stderr).trim()
+            ));
+        }
+        if !directory.join("index.html").is_file() {
+            return Err("llvm-cov HTML report did not create index.html".into());
+        }
+        Ok(())
     }
 
     fn export(
@@ -917,12 +1008,8 @@ mod llvm_coverage {
                 "executable_lines": [1, 2],
                 "covered_lines": [1],
             })];
-            let metrics = normalized_coverage_metrics(
-                &report,
-                &root,
-                &["src/public.rs".into()],
-                &line_files,
-            );
+            let metrics =
+                normalized_coverage_metrics(&report, &root, &["src/public.rs".into()], &line_files);
             for (name, covered, total) in [
                 ("line", 1, 2),
                 ("function", 2, 3),
@@ -965,11 +1052,14 @@ mod tests {
             .as_array()
             .expect("coverage_entities is an array");
         #[cfg(coverage)]
-        assert!(entities.iter().any(|entity| {
-            entity["metric"] == "function"
-                && entity["path"] == "src/lib.rs"
-                && entity["location"]["start_line"].is_number()
-        }), "LLVM function locations should reach the adapter entity payload");
+        assert!(
+            entities.iter().any(|entity| {
+                entity["metric"] == "function"
+                    && entity["path"] == "src/lib.rs"
+                    && entity["location"]["start_line"].is_number()
+            }),
+            "LLVM function locations should reach the adapter entity payload"
+        );
         #[cfg(not(coverage))]
         assert!(entities.is_empty());
         for file in lines {
@@ -1062,5 +1152,39 @@ mod tests {
 
         assert_eq!(report["results"][0]["error"], "invalid input");
         assert_eq!(report["results"][1]["output"], Value::Null);
+    }
+
+    #[cfg(coverage)]
+    #[test]
+    fn adapter_generates_llvm_html_for_the_collected_profile() {
+        let report_directory = std::env::temp_dir().join(format!(
+            "open-contract-rust-html-test-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&report_directory);
+        std::fs::create_dir_all(&report_directory).unwrap();
+        let request = json!({
+            "package": ".",
+            "coverage_sources": ["src/lib.rs"],
+            "coverage_html_directory": report_directory,
+            "requests": [{"key": {"case_id": "one", "step_id": null}, "input": {}}]
+        });
+        let result = run_dataset(&request, |_, _| Ok(json!({"ok": true})))
+            .expect("instrumented Rust adapter should generate native HTML");
+        assert_eq!(result["results"][0]["output"]["ok"], true);
+        assert!(result["coverage_html_seconds"]
+            .as_f64()
+            .is_some_and(|value| value >= 0.0));
+        let index =
+            std::fs::read_to_string(report_directory.join("index.html")).expect("llvm-cov index");
+        assert!(index.contains("lib.rs"));
+        let source_link = index
+            .split("href='")
+            .filter_map(|item| item.split_once('\'').map(|(link, _)| link))
+            .find(|link| link.starts_with("coverage/") && link.ends_with(".html"))
+            .expect("llvm-cov source-page link");
+        let source = std::fs::read_to_string(report_directory.join(source_link)).unwrap();
+        assert!(source.contains("run_dataset"));
+        std::fs::remove_dir_all(report_directory).unwrap();
     }
 }

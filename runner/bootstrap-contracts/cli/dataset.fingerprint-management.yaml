@@ -18,7 +18,7 @@ cases:
       2)
 
       '
-  coverage_fingerprint: c58e2c5fdbe3b1305aa947671e92b70b
+  coverage_fingerprint: ab6145de9ef9f0e9a26de4ad5bacfbfe
 - id: rejects-invalid-fingerprint-environment
   setup: rejects-invalid-fingerprint-environment
   input:
@@ -38,7 +38,7 @@ cases:
 
       '
   coverage_fingerprint: 18afdd2ff36401e2d98993b19d3912ea
-- coverage_fingerprint: 20e8b8d1ef357b2ff0199408335200c3
+- coverage_fingerprint: f8d1df0c7d073d007c16b345a8d71108
   expected:
     coverage_report:
       version: 1
@@ -128,7 +128,7 @@ cases:
       tests/check.py: "def run():\n    return True\n"
       validator.py: "def validate(value):\n    return value\n"
   setup: update-fingerprints-already-current
-- coverage_fingerprint: f89b4f89ba358042d9836382b8df7765
+- coverage_fingerprint: b9ee92b3a1440a6d8f088adb61e8dfb7
   expected: {}
   id: update-fingerprints-skips-failed-case
   input:
@@ -245,7 +245,7 @@ cases:
         :[1],\"covered_lines\":[1]}]}))\n"
   expected: {}
   predicate: .exit_code == 2 AND contains(.stderr, 'cannot read dataset')
-  coverage_fingerprint: a158c05305f7ad768a0dd8ebb4f27680
+  coverage_fingerprint: 3a3567b34337e075181aa0edd230578f
 - id: update-fingerprints-requires-valid-dataset
   setup: update-fingerprints-requires-valid-dataset
   input:
@@ -285,7 +285,7 @@ cases:
         :[1],\"covered_lines\":[1]}]}))\n"
   expected: {}
   predicate: .exit_code == 2 AND contains(.stderr, 'YAML dataset error')
-  coverage_fingerprint: 78ec9ce04127d4c1b7d58ecd771a3e52
+  coverage_fingerprint: 29bfb64dc634aa7f3d8196d306dc843a
 - id: update-fingerprints-requires-cases-list
   setup: update-fingerprints-requires-cases-list
   input:
@@ -325,7 +325,7 @@ cases:
         :[1],\"covered_lines\":[1]}]}))\n"
   expected: {}
   predicate: .exit_code == 2 AND contains(.stderr, 'dataset has no cases array')
-  coverage_fingerprint: 696e413902055f3129eeea8f2bb9353f
+  coverage_fingerprint: 62ae43f07172b0e3f917d4a5263a2498
 - id: update-fingerprints-requires-case-id
   setup: update-fingerprints-requires-case-id
   input:
@@ -365,7 +365,7 @@ cases:
         :[1],\"covered_lines\":[1]}]}))\n"
   expected: {}
   predicate: .exit_code == 2 AND contains(.stderr, 'case one not found')
-  coverage_fingerprint: d2ad270b51eb28c0126cabdfd386d0d7
+  coverage_fingerprint: 2567720e5b304563f3cf9cc6a8e62fdb
 - id: update-fingerprints-requires-step-id
   setup: update-fingerprints-requires-step-id
   input:
@@ -406,7 +406,7 @@ cases:
         :[1],\"covered_lines\":[1]}]}))\n"
   expected: {}
   predicate: .exit_code == 2 AND contains(.stderr, 'step one/step not found')
-  coverage_fingerprint: f8bba5fd8008acdbb1e0d2d751033ae5
+  coverage_fingerprint: 098659f0eadd7f9b51c0b8f2c91268de
 - id: update-fingerprints-requires-writable-dataset
   setup: update-fingerprints-requires-writable-dataset
   input:
@@ -446,7 +446,7 @@ cases:
         :[1],\"covered_lines\":[1]}]}))\n"
   expected: {}
   predicate: .exit_code == 2 AND contains(.stderr, 'cannot update dataset')
-  coverage_fingerprint: 73a95097f6499ec65191d5c43f972c29
+  coverage_fingerprint: c32e04a49197efe6a280bc697ef36b0b
 - id: update-fingerprints-requires-json-serializable-dataset
   setup: update-fingerprints-requires-json-serializable-dataset
   input:
@@ -485,10 +485,10 @@ cases:
         :[1],\"covered_lines\":[1]}]}))\n"
   expected: {}
   predicate: .exit_code == 2 AND contains(.stderr, 'JSON dataset error')
-  coverage_fingerprint: a5e6079c710df9504124ad5e9a7d192f
+  coverage_fingerprint: 2f75e79ff6fc24892f28f8ed701c41f5
 - id: update-fingerprints-refreshes-json-dataset
   setup: update-fingerprints-refreshes-json-dataset
-  coverage_fingerprint: ffaa1af6359a9bbe5d34535ee600f156
+  coverage_fingerprint: bdc418a58cd0b3960457fcf5f1a858c0
   expected:
     coverage_report:
       version: 1
@@ -612,7 +612,7 @@ cases:
         :[{\"path\":\"validator.py\",\"executable_lines\":[1],\"covered_lines\":[1]}]}))\n"
   expected: {}
   predicate: .exit_code == 2 AND contains(.stderr, 'case one not found')
-  coverage_fingerprint: 69c20fb9ead4a99666662aa95bffa126
+  coverage_fingerprint: 651b13a28fc2a27c022f3c4db1eb467b
 - id: update-fingerprints-requires-string-case-id
   setup: update-fingerprints-requires-string-case-id
   input:
@@ -655,9 +655,9 @@ cases:
         :[{\"path\":\"validator.py\",\"executable_lines\":[1],\"covered_lines\":[1]}]}))\n"
   expected: {}
   predicate: .exit_code == 2 AND contains(.stderr, 'case one not found')
-  coverage_fingerprint: 0870066ebbb2030a3da04c3f020f78cc
+  coverage_fingerprint: d7579e14d4696a61938b7b1bf0aab3b4
 - id: update-fingerprints-requires-case-id-field
-  coverage_fingerprint: ebbcb95e2230c13b69f1b5fd97154811
+  coverage_fingerprint: 2e04bdb9c897321df1b349a48e2c5d8a
   expected: {}
   setup: update-fingerprints-requires-case-id-field
   input:
