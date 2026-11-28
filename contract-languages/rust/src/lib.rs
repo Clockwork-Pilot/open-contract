@@ -295,6 +295,9 @@ mod llvm_coverage {
                     .join(format!("profile-{}.profdata", snapshots.len())),
                 &binary,
                 &source_paths,
+                &aggregate_report,
+                package_root,
+                declared_sources,
                 directory,
             )?;
             Some(started.elapsed().as_secs_f64())
@@ -628,16 +631,21 @@ mod llvm_coverage {
         profile: &Path,
         binary: &Path,
         sources: &[PathBuf],
+        coverage_report: &Value,
+        package_root: &Path,
+        declared_sources: &[String],
         directory: &Path,
     ) -> Result<(), String> {
         if !directory.is_absolute() || !directory.is_dir() {
             return Err("coverage_html_directory must be an existing absolute directory".into());
         }
-        let output = Command::new(llvm_cov)
+        let mut command = Command::new(llvm_cov);
+        command
             .arg("show")
             .arg("--format=html")
             .arg(format!("--output-dir={}", directory.display()))
-            .arg(format!("-instr-profile={}", profile.display()))
+            .arg(format!("-instr-profile={}", profile.display()));
+        let output = command
             .arg(binary)
             .args(sources)
             .output()
@@ -651,7 +659,105 @@ mod llvm_coverage {
         if !directory.join("index.html").is_file() {
             return Err("llvm-cov HTML report did not create index.html".into());
         }
-        Ok(())
+        normalize_html_paths(directory, coverage_report, package_root, declared_sources)
+    }
+
+    fn normalize_html_paths(
+        directory: &Path,
+        report: &Value,
+        package_root: &Path,
+        declared_sources: &[String],
+    ) -> Result<(), String> {
+        let mut paths = Vec::new();
+        for file in files(report) {
+            let Some(filename) = file.get("filename").and_then(Value::as_str) else {
+                continue;
+            };
+            let Some(relative) = package_relative(filename, package_root, declared_sources) else {
+                continue;
+            };
+            let llvm_path = Path::new(filename)
+                .strip_prefix(Path::new("/"))
+                .unwrap_or_else(|_| Path::new(filename))
+                .to_string_lossy()
+                .replace('\\', "/");
+            paths.push((llvm_path, relative));
+        }
+        if paths.is_empty() {
+            return Err("LLVM coverage HTML contains no declared Rust source paths".into());
+        }
+
+        let index_path = directory.join("index.html");
+        let mut index = fs::read_to_string(&index_path)
+            .map_err(|error| format!("cannot read llvm-cov HTML index: {error}"))?;
+        for (llvm_path, relative) in paths {
+            let old_page = format!("coverage/{llvm_path}.html");
+            let new_page = format!("coverage/{relative}.html");
+            let old_file = directory.join(&old_page);
+            let new_file = directory.join(&new_page);
+            if let Some(parent) = new_file.parent() {
+                fs::create_dir_all(parent).map_err(|error| {
+                    format!("cannot create relative coverage source directory: {error}")
+                })?;
+            }
+            let mut source = fs::read_to_string(&old_file).map_err(|error| {
+                format!(
+                    "cannot read llvm-cov source page {}: {error}",
+                    old_file.display()
+                )
+            })?;
+            let depth = Path::new(&relative).components().count();
+            let asset_prefix = "../".repeat(depth);
+            source = rewrite_html_asset(&source, "href", "style.css", &asset_prefix);
+            source = rewrite_html_asset(&source, "src", "control.js", &asset_prefix);
+            source = source.replace(
+                &format!("<pre>/{llvm_path}</pre>"),
+                &format!("<pre>{relative}</pre>"),
+            );
+            fs::write(&new_file, source).map_err(|error| {
+                format!(
+                    "cannot write relative coverage source page {}: {error}",
+                    new_file.display()
+                )
+            })?;
+            if old_file != new_file {
+                fs::remove_file(&old_file).map_err(|error| {
+                    format!(
+                        "cannot remove old llvm-cov source page {}: {error}",
+                        old_file.display()
+                    )
+                })?;
+            }
+            index = index.replace(&format!("href='{old_page}'"), &format!("href='{new_page}'"));
+            index = index.replace(&llvm_path, &relative);
+        }
+        fs::write(index_path, index)
+            .map_err(|error| format!("cannot write normalized llvm-cov HTML index: {error}"))
+    }
+
+    fn rewrite_html_asset(html: &str, attribute: &str, filename: &str, prefix: &str) -> String {
+        let marker = format!("{attribute}='");
+        let mut result = html.to_owned();
+        let mut search_from = 0;
+        while let Some(start) = result[search_from..]
+            .find(&marker)
+            .map(|offset| search_from + offset)
+        {
+            let value_start = start + marker.len();
+            let Some(value_end) = result[value_start..]
+                .find('\'')
+                .map(|offset| value_start + offset)
+            else {
+                break;
+            };
+            if result[value_start..value_end].ends_with(filename) {
+                result.replace_range(value_start..value_end, &format!("{prefix}{filename}"));
+                search_from = value_start + prefix.len() + filename.len();
+            } else {
+                search_from = value_end + 1;
+            }
+        }
+        result
     }
 
     fn export(
@@ -1178,6 +1284,8 @@ mod tests {
         let index =
             std::fs::read_to_string(report_directory.join("index.html")).expect("llvm-cov index");
         assert!(index.contains("lib.rs"));
+        assert!(index.contains("coverage/src/lib.rs.html"));
+        assert!(!index.contains("workspace/contract-license-server/open-contract"));
         let source_link = index
             .split("href='")
             .filter_map(|item| item.split_once('\'').map(|(link, _)| link))
