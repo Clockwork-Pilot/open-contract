@@ -25,7 +25,7 @@ make check-cli-contract
 ```
 
 Generate an offline HTML coverage report from the language adapters' coverage
-entities with:
+data with:
 
 ```sh
 cargo run --manifest-path runner/rust/Cargo.toml -- run-manifest \
@@ -33,13 +33,20 @@ cargo run --manifest-path runner/rust/Cargo.toml -- run-manifest \
   --coverage-html .coverage/cli-html
 ```
 
-The report contains an index for contracts and their declared datasets, then
-source pages with line tables and per-entity locations, status, and adapter
-reported counts. Dataset links point to their contract's coverage union because
-the adapter executes all datasets for a contract in one batch. Metric details
-that an adapter does not provide are labeled unavailable. This command does not
-invoke LLVM to generate HTML; it renders the entity data returned by the
-JavaScript, Python, or Rust adapter.
+Open `.coverage/cli-html/index.html` in a browser. The index groups contracts
+and links each declared source file to an annotated source page. File pages
+show line status and per-file line, statement, function, branch, region, and
+instantiation summaries when the adapter supplies them. They also show
+normalized entity locations and counts, plus expandable native adapter data
+for that file (`v8-inspector`, `coverage.py`, or `llvm-cov-export`). For other
+native formats, the complete raw adapter payload is shown as unfiltered detail;
+the normalized source and entity view remains file-specific. The runner uses
+the coverage returned by the existing adapter call; it does not invoke an
+adapter a second time or ask an adapter to generate HTML. Metrics the adapter
+does not provide are labeled unavailable. Declared files without coverage
+remain visible with unavailable coverage. Since an adapter runs a contract's
+datasets as one batch, coverage is labeled as the contract-wide union and is
+not attributed to individual datasets.
 
 Every manifest loaded for execution by `run-manifest`, including nested
 manifests, must have a filename whose stem contains an exact dot-delimited

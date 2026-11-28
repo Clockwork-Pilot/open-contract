@@ -20,27 +20,33 @@ cases:
         \  write: []\nexecution:\n  command:\n  - python3\n  - adapter.py\ndatasets:\n\
         - dataset.json\ncoverage_sources:\n- validator.py\n"
       dataset.json: '{"version":1,"cases":[{"id":"without-coverage","input":{"value":8},"expected":{"value":8},"coverage_fingerprint":"867714e81b27e269f9a7f3b13bdc37ae"}]}'
-      validator.py: "def validate(value):\n    return value\n"
-      adapter.py: "import json\nimport sys\nrequest = json.load(sys.stdin)\nresults\
-        \ = []\nscopes = []\nfor item in request[\"requests\"]:\n    results.append({\"\
-        key\": item[\"key\"], \"output\": item[\"input\"]})\n    scopes.append({\"\
-        key\": item[\"key\"], \"files\": [{\"path\": \"validator.py\", \"lines\":\
-        \ [1]}]})\nprint(json.dumps({\n    \"results\": results,\n    \"coverage\"\
-        : {\"sources\": []},\n    \"coverage_scopes\": scopes,\n    \"coverage_lines\"\
-        : [],\n    \"coverage_entities\": [{\"path\": \"validator.py\", \"metric\"\
-        : \"function\", \"name\": \"validate\", \"location\": {\"precision\": \"line\"\
-        , \"start_line\": 1, \"start_column\": None, \"end_line\": 1, \"end_column\"\
-        : None}, \"status\": \"covered\", \"count\": None}, {\"path\": \"validator.py\"\
-        , \"metric\": \"branch\", \"name\": \"branch 1.1\", \"location\": {\"precision\"\
-        : \"column\", \"start_line\": 1, \"start_column\": 0, \"end_line\": 2, \"\
-        end_column\": 3}, \"status\": \"uncovered\", \"count\": 1}, {\"path\": \"\
-        validator.py\", \"metric\": \"region\", \"name\": None, \"location\": {\"\
-        precision\": \"unavailable\", \"start_line\": None, \"start_column\": None,\
-        \ \"end_line\": None, \"end_column\": None}, \"status\": \"unavailable\",\
-        \ \"count\": None}, {\"path\": \"validator.py\", \"metric\": \"instantiation\"\
-        , \"name\": None, \"location\": {\"precision\": \"region\", \"start_line\"\
-        : None, \"start_column\": None, \"end_line\": None, \"end_column\": None},\
-        \ \"status\": \"unavailable\", \"count\": None}],\n}))\n"
+      validator.py: ''
+      adapter.py: 'import json, sys
+
+        request = json.load(sys.stdin)
+
+        results = [{"key": item["key"], "output": item["input"]} for item in request["requests"]]
+
+        scopes = [{"key": item["key"], "files": [{"path": "validator.py", "lines":
+        [1]}]} for item in request["requests"]]
+
+        coverage = {"format": "v8-inspector", "sources": [], "result": [{"url": "validator.py",
+        "functions": [{"functionName": "validate", "ranges": [{"startOffset": 0, "endOffset":
+        20, "count": 1}]}]}, {"url": "other.py", "functions": []}]}
+
+        response = {"results": results, "coverage": coverage, "coverage_scopes": scopes,
+        "coverage_entities": [{"path": "validator.py", "metric": "line", "name": "line
+        1", "location": {"precision": "line", "start_line": 1, "start_column": None,
+        "end_line": 1, "end_column": None}, "status": "covered", "count": 4}, {"path":
+        "validator.py", "metric": "function", "name": "validate", "location": {"precision":
+        "line", "start_line": 1, "start_column": None, "end_line": 1, "end_column":
+        None}, "status": "covered", "count": 1}], "coverage_metrics": {"function":
+        {"covered": 1, "total": 1, "files": [{"path": "validator.py", "covered": 1,
+        "total": 1}]}}, "coverage_lines": []}
+
+        print(json.dumps(response))
+
+        '
   expected:
     exit_code: 1
     coverage_html_index_contains:
@@ -66,7 +72,7 @@ cases:
       report
 
       '
-  coverage_fingerprint: 5b3bf00f1e55d65d6d4fec7df5189050
+  coverage_fingerprint: e2e49902dd58e3f4f108ce9a8fe91cf2
 - id: reports-coverage-write-failure
   setup: reports-coverage-write-failure
   input:
@@ -108,6 +114,49 @@ cases:
 
       '
   coverage_fingerprint: 3e10234d902164e00df3edb7aa899998
+- id: reports-html-source-page-write-failure
+  setup: reports-html-source-page-write-failure
+  input:
+    args:
+    - run-manifest
+    - open-contract.yaml
+    - --isolation
+    - none
+    - --coverage-report
+    - coverage.json
+    - --coverage-html
+    - coverage-html
+    files:
+      open-contract.yaml: "version: '1'\nname: cli-smoke-fixture\nminimum_coverage_percent:\
+        \ 0\nfilesystem:\n  read:\n  - dataset.json\n  - validator.py\n  - adapter.py\n\
+        \  - tests/check.py\n  write: []\nexecution:\n  command:\n  - python3\n  -\
+        \ adapter.py\ndatasets:\n- dataset.json\ncoverage_sources:\n- validator.py\n\
+        supplemental_tests:\n- tests/check.py\n"
+      dataset.json: '{"version":1,"cases":[{"id":"echo","input":{"value":7},"expected":{"value":7},"coverage_fingerprint":"867714e81b27e269f9a7f3b13bdc37ae"},{"id":"echo-text","input":{"value":"text"},"expected":{"value":"text"},"coverage_fingerprint":"867714e81b27e269f9a7f3b13bdc37ae"},{"id":"sequence","steps":[{"id":"first","input":{"value":1},"expected":{"value":1},"coverage_fingerprint":"867714e81b27e269f9a7f3b13bdc37ae"},{"id":"second","input":{"value":2},"expected":{"value":2},"coverage_fingerprint":"867714e81b27e269f9a7f3b13bdc37ae"}]}]}'
+      validator.py: "def validate(value):\n    return value\n"
+      adapter.py: "import json\nimport sys\nrequest = json.load(sys.stdin)\nresults\
+        \ = []\nscopes = []\nfor item in request[\"requests\"]:\n    results.append({\"\
+        key\": item[\"key\"], \"output\": item[\"input\"]})\n    scopes.append({\"\
+        key\": item[\"key\"], \"files\": [{\"path\": \"validator.py\", \"lines\":\
+        \ [1]}]})\nprint(json.dumps({\n    \"results\": results,\n    \"coverage\"\
+        : {\"sources\": [\"validator.py\"]},\n    \"coverage_scopes\": scopes,\n \
+        \   \"coverage_lines\": [{\"path\": \"validator.py\", \"executable_lines\"\
+        : [1], \"covered_lines\": [1]}],\n    \"additional_test_coverage\": {\"executed\"\
+        : True, \"passed\": True, \"native_report\": {\"format\": \"fixture\"}},\n\
+        \    \"additional_coverage_lines\": [{\"path\": \"validator.py\", \"executable_lines\"\
+        : [1], \"covered_lines\": [1]}]\n}))\n"
+      tests/check.py: "def run():\n    return True\n"
+      coverage-html/contract-000-file-000.html/child: block source report
+  expected:
+    exit_code: 2
+    stdout: 'Isolation mode: none
+
+      '
+    stderr: 'contract-runner: cannot write HTML coverage source page for validator.py:
+      Is a directory (os error 21)
+
+      '
+  coverage_fingerprint: bb1b46918b41c14a69b76c3e25d62bc8
 - id: reports-contract-execution-failure
   setup: reports-contract-execution-failure
   input:
@@ -168,31 +217,51 @@ cases:
         supplemental_tests:\n- tests/check.py\n"
       dataset.json: '{"version":1,"cases":[{"id":"echo","input":7,"expected":99,"coverage_fingerprint":"867714e81b27e269f9a7f3b13bdc37ae"},{"id":"echo-text","input":{"value":"text"},"expected":{"value":"text"},"coverage_fingerprint":"867714e81b27e269f9a7f3b13bdc37ae"},{"id":"sequence","steps":[{"id":"first","input":{"value":1},"expected":{"value":1},"coverage_fingerprint":"867714e81b27e269f9a7f3b13bdc37ae"},{"id":"second","input":{"value":2},"expected":{"value":2},"coverage_fingerprint":"867714e81b27e269f9a7f3b13bdc37ae"}]}]}'
       validator.py: "def validate(value):\n    return value\n"
-      adapter.py: "import json\nimport sys\nrequest = json.load(sys.stdin)\nresults\
-        \ = []\nscopes = []\nfor item in request[\"requests\"]:\n    results.append({\"\
-        key\": item[\"key\"], \"output\": item[\"input\"]})\n    scopes.append({\"\
-        key\": item[\"key\"], \"files\": [{\"path\": \"validator.py\", \"lines\":\
-        \ [1]}]})\nprint(json.dumps({\n    \"results\": results,\n    \"coverage\"\
-        : {\"sources\": [\"validator.py\"]},\n    \"coverage_scopes\": scopes,\n \
-        \   \"coverage_lines\": [{\"path\": \"validator.py\", \"executable_lines\"\
-        : [1], \"covered_lines\": [1]}],\n    \"additional_test_coverage\": {\"executed\"\
-        : True, \"passed\": True, \"native_report\": {\"format\": \"fixture\"}},\n\
-        \    \"additional_coverage_lines\": [{\"path\": \"validator.py\", \"executable_lines\"\
-        : [1], \"covered_lines\": [1]}]\n}))\n"
       tests/check.py: "def run():\n    return True\n"
+      adapter.py: 'import json, sys
+
+        request = json.load(sys.stdin)
+
+        results = [{"key": item["key"], "output": item["input"]} for item in request["requests"]]
+
+        scopes = [{"key": item["key"], "files": [{"path": "validator.py", "lines":
+        [1]}]} for item in request["requests"]]
+
+        coverage = {''format'': ''coverage.py'', ''sources'': [''validator.py''],
+        ''files'': {''validator.py'': {''lines'': [1], ''arcs'': [[1, 2], [2, -1]]}}}
+
+        response = {"results": results, "coverage": coverage, "coverage_scopes": scopes,
+        "coverage_entities": [{''path'': ''validator.py'', ''metric'': ''branch'',
+        ''name'': ''branch 1 → 2'', ''location'': {''precision'': ''line'', ''start_line'':
+        1, ''start_column'': None, ''end_line'': 2, ''end_column'': None}, ''status'':
+        ''covered'', ''count'': None}, {''path'': ''validator.py'', ''metric'': ''branch'',
+        ''name'': ''branch 1 → 3'', ''location'': {''precision'': ''region'', ''start_line'':
+        None, ''start_column'': None, ''end_line'': None, ''end_column'': None}, ''status'':
+        ''uncovered'', ''count'': None}], "coverage_metrics": {''branch'': {''covered'':
+        1, ''total'': 2, ''files'': [{''path'': ''validator.py'', ''covered'': 1,
+        ''total'': 2}]}}, "coverage_lines": [{''path'': ''validator.py'', ''executable_lines'':
+        [1], ''covered_lines'': [1]}]}
+
+        response["additional_test_coverage"] = {"executed": True, "passed": True,
+        "native_report": {"format": "fixture"}}
+
+        response["additional_coverage_lines"] = [{"path": "validator.py", "executable_lines":
+        [1], "covered_lines": [1]}]
+
+        coverage["files"] = {}
+
+        print(json.dumps(response))
+
+        '
   expected:
     exit_code: 1
-    coverage_html_index_contains:
-    - cli-smoke-fixture
-    - dataset.json
-    - contract-000.html
     stdout: "Isolation mode: none\nContracts executed:\n  cli-smoke-fixture: 2/3 cases\
       \ passed\nDataset cases: 2/3 passed across 1 contract(s)\n  FAIL cli-smoke-fixture/echo:\
       \ output did not match expected subset\n    actual: 7\nCoverage report: coverage.json\n"
     stderr: 'contract-runner: 2/3 dataset cases passed across 1 contract(s)
 
       '
-  coverage_fingerprint: 43025d2b2b0ad39205f38598d7cd4f70
+  coverage_fingerprint: c6e8702c07f6974d4a228ea10543da34
 - id: reports-supplemental-test-failure
   setup: reports-supplemental-test-failure
   input:
@@ -454,14 +523,28 @@ cases:
         - dataset.json\ncoverage_sources:\n- validator.py\n"
       dataset.json: '{"version":1,"cases":[{"id":"echo","input":{"value":7},"expected":{"value":7},"coverage_fingerprint":"867714e81b27e269f9a7f3b13bdc37ae"},{"id":"echo-text","input":{"value":"text"},"expected":{"value":"text"},"coverage_fingerprint":"867714e81b27e269f9a7f3b13bdc37ae"},{"id":"sequence","steps":[{"id":"first","input":{"value":1},"expected":{"value":1},"coverage_fingerprint":"867714e81b27e269f9a7f3b13bdc37ae"},{"id":"second","input":{"value":2},"expected":{"value":2},"coverage_fingerprint":"867714e81b27e269f9a7f3b13bdc37ae"}]}]}'
       validator.py: "def validate(value):\n    return value\n"
-      adapter.py: "import json\nimport sys\nrequest = json.load(sys.stdin)\nresults\
-        \ = []\nscopes = []\nfor item in request[\"requests\"]:\n    results.append({\"\
-        key\": item[\"key\"], \"output\": item[\"input\"]})\n    scopes.append({\"\
-        key\": item[\"key\"], \"files\": [{\"path\": \"validator.py\", \"lines\":\
-        \ [1]}]})\nprint(json.dumps({\n    \"results\": results,\n    \"coverage\"\
-        : {\"sources\": [\"validator.py\"]},\n    \"coverage_scopes\": scopes,\n \
-        \   \"coverage_lines\": [{\"path\": \"validator.py\", \"executable_lines\"\
-        : [1, 2], \"covered_lines\": [1]}]\n}))\n"
+      adapter.py: "import json, sys\nrequest = json.load(sys.stdin)\nresults = [{\"\
+        key\": item[\"key\"], \"output\": item[\"input\"]} for item in request[\"\
+        requests\"]]\nscopes = [{\"key\": item[\"key\"], \"files\": [{\"path\": \"\
+        validator.py\", \"lines\": [1]}]} for item in request[\"requests\"]]\ncoverage\
+        \ = {'format': 'llvm-cov-export', 'sources': ['validator.py'], 'report': {'data':\
+        \ [{'files': [{'filename': 'validator.py', 'segments': [[1, 1, 2, True, True,\
+        \ False]], 'regions': [], 'branches': []}]}]}}\nresponse = {\"results\": results,\
+        \ \"coverage\": coverage, \"coverage_scopes\": scopes, \"coverage_entities\"\
+        : [{'path': 'validator.py', 'metric': 'function', 'name': 'validate', 'location':\
+        \ {'precision': 'line', 'start_line': 1, 'start_column': 0, 'end_line': 1,\
+        \ 'end_column': None}, 'status': 'covered', 'count': 2}, {'path': 'validator.py',\
+        \ 'metric': 'region', 'name': 'region', 'location': {'precision': 'unavailable',\
+        \ 'start_line': None, 'start_column': None, 'end_line': None, 'end_column':\
+        \ None}, 'status': 'unavailable', 'count': None}], \"coverage_metrics\": {'function':\
+        \ {'covered': 1, 'total': 1, 'files': [{'path': 'validator.py', 'covered':\
+        \ 1, 'total': 1}]}, 'region': {'covered': 0, 'total': 0, 'files': [{'path':\
+        \ 'validator.py', 'covered': 0, 'total': 0}]}}, \"coverage_lines\": [{'path':\
+        \ 'validator.py', 'executable_lines': [1, 2], 'covered_lines': [1]}]}\ncoverage[\"\
+        report\"][\"data\"][0][\"files\"].extend([\n    {\"filename\": \"src/validator.py\"\
+        , \"segments\": [], \"regions\": [], \"branches\": []},\n    {\"filename\"\
+        : \"other.rs\", \"segments\": [], \"regions\": [], \"branches\": []},\n])\n\
+        response[\"coverage_entities\"] = []\nprint(json.dumps(response))\n"
   expected:
     exit_code: 1
     coverage_html_index_contains:
@@ -499,7 +582,7 @@ cases:
       report
 
       '
-  coverage_fingerprint: 1ca3042537fd1fab7ca3a7e64b976202
+  coverage_fingerprint: 43cc03acd16c5fa0036497f5d5b81222
 - id: resolves-relative-coverage-scope-path
   setup: resolves-relative-coverage-scope-path
   input:
