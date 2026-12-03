@@ -21,7 +21,7 @@
       },
       "expected": {},
       "predicate": "exists(.error)",
-      "coverage_fingerprint": "4213e21bc2cad210409b990e00b070df"
+      "coverage_fingerprint": "055ce846f039581a861bb579495c1c9c"
     }
   ]
 }

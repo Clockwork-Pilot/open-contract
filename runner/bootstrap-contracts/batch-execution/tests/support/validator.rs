@@ -30,6 +30,17 @@ pub(crate) fn execute_dataset() -> Result<usize, String> {
                 .is_some_and(|name| name.starts_with("dataset.") && name.ends_with(".json"))
         })
         .collect::<Vec<_>>();
+    let selected_dataset =
+        std::env::var_os("OPEN_CONTRACT_BOOTSTRAP_DATASET_PATH").map(PathBuf::from);
+    if let Some(selected_dataset) = &selected_dataset {
+        datasets.retain(|path| path == selected_dataset);
+        if datasets.len() != 1 {
+            return Err(format!(
+                "bootstrap dataset path does not name one batch-execution dataset: {}",
+                selected_dataset.display()
+            ));
+        }
+    }
     datasets.sort();
     #[cfg(coverage)]
     let capture_path = std::env::var_os("OPEN_CONTRACT_BOOTSTRAP_COVERAGE_SNAPSHOTS");
@@ -37,11 +48,6 @@ pub(crate) fn execute_dataset() -> Result<usize, String> {
     let mut snapshots = Vec::new();
     let mut total_cases = 0;
     for dataset in datasets {
-        #[cfg(coverage)]
-        let dataset_name = dataset
-            .file_name()
-            .and_then(|name| name.to_str())
-            .unwrap_or("dataset");
         total_cases += run_dataset(dataset, |_, entry| {
             #[cfg(coverage)]
             if capture_path.is_some() {
@@ -50,10 +56,7 @@ pub(crate) fn execute_dataset() -> Result<usize, String> {
             validate_dataset_entry(entry)?;
             #[cfg(coverage)]
             if capture_path.is_some() {
-                snapshots.push((
-                    format!("{dataset_name}::{}", entry.id),
-                    profile::snapshot()?,
-                ));
+                snapshots.push((entry.id.clone(), profile::snapshot()?));
             }
             Ok(())
         })?;
@@ -216,7 +219,10 @@ fn validate_dataset_entry_with_adapter(
         )?;
     }
 
-    let name = format!("batch-case-{id}");
+    let name = input["contract_name"]
+        .as_str()
+        .map(str::to_owned)
+        .unwrap_or_else(|| format!("batch-case-{id}"));
     let mut manifest = json!({
         "version": "1",
         "name": name,
@@ -261,6 +267,16 @@ fn validate_dataset_entry_with_adapter(
     }
     if let Some(minimum_coverage_percent) = input.get("minimum_coverage_percent") {
         manifest["minimum_coverage_percent"] = minimum_coverage_percent.clone();
+    }
+    if input["operation"].as_str() == Some("coverage-html-report") {
+        write(
+            package.join("coverage_adapter.py"),
+            "import json, os, sys\nrequest=json.load(sys.stdin)\ndirectory=request.get('coverage_html_directory')\nif directory:\n os.makedirs(directory, exist_ok=True)\n open(os.path.join(directory, 'index.html'), 'w').write('fixture coverage report')\nresults=[{'key': item['key'], 'output': item['input'], 'error': None} for item in request['requests']]\nscopes=[{'key': item['key'], 'files': [{'path': 'validator.py', 'lines': [1]}]} for item in request['requests']]\nprint(json.dumps({'results': results, 'coverage': {'format': 'fixture', 'sources': ['validator.py']}, 'coverage_scopes': scopes}))\n",
+        )?;
+        manifest["filesystem"]["read"]
+            .as_array_mut()
+            .ok_or_else(|| "fixture read list must be an array".to_string())?
+            .push(json!("coverage_adapter.py"));
     }
     if let Some(external_read_path) = input["external_read_path"].as_str() {
         manifest["filesystem"]["read"]
@@ -307,6 +323,66 @@ fn validate_dataset_entry_with_adapter(
         |source| Ok(source.to_owned()),
     )?;
     write(manifest_path.clone(), &manifest_source)?;
+
+    if input["operation"].as_str() == Some("coverage-html-report") {
+        let html_root = package.join("coverage-html");
+        let result = runner_batch::run_contract_tree_with_fingerprint_mode_and_nested_contracts_and_coverage_html(
+            &manifest_path,
+            Backend::None,
+            None,
+            FingerprintMode::Disabled,
+            false,
+            Some(&html_root),
+            adapter,
+        );
+        let blocked_root = package.join("blocked-html-root");
+        write(blocked_root.clone(), "not a directory")?;
+        let blocked_result = runner_batch::run_contract_tree_with_fingerprint_mode_and_nested_contracts_and_coverage_html(
+            &manifest_path,
+            Backend::None,
+            None,
+            FingerprintMode::Disabled,
+            false,
+            Some(&blocked_root),
+            adapter,
+        );
+        let blocked_error = blocked_result
+            .err()
+            .is_some_and(|error| error.contains("cannot create adapter coverage HTML directory"));
+        let report_written = fs::read_dir(&html_root)
+            .map(|entries| {
+                entries.flatten().any(|entry| {
+                    entry.file_type().is_ok_and(|kind| kind.is_dir())
+                        && entry.path().join("index.html").is_file()
+                })
+            })
+            .unwrap_or(false);
+        write(
+            package.join("coverage_adapter.py"),
+            "import json, sys\nrequest=json.load(sys.stdin)\nresults=[{'key': item['key'], 'output': item['input'], 'error': None} for item in request['requests']]\nscopes=[{'key': item['key'], 'files': [{'path': 'validator.py', 'lines': [1]}]} for item in request['requests']]\nprint(json.dumps({'results': results, 'coverage': {'format': 'fixture', 'sources': ['validator.py']}, 'coverage_scopes': scopes}))\n",
+        )?;
+        let missing_index_root = package.join("missing-index-html");
+        let missing_index_result = runner_batch::run_contract_tree_with_fingerprint_mode_and_nested_contracts_and_coverage_html(
+            &manifest_path,
+            Backend::None,
+            None,
+            FingerprintMode::Disabled,
+            false,
+            Some(&missing_index_root),
+            adapter,
+        );
+        let missing_index_rejected = missing_index_result.err().is_some_and(|error| {
+            error.contains("did not create its requested HTML coverage index")
+        });
+        let actual = json!({
+            "executed": result.is_ok(),
+            "report_written": report_written,
+            "blocked_root_rejected": blocked_error,
+            "missing_index_rejected": missing_index_rejected,
+            "error": result.err(),
+        });
+        return check_public_output(&actual, expected, entry.predicate.as_deref());
+    }
 
     if input["operation"].as_str() == Some("show-isolation-plan") {
         let backend = match input["backend"].as_str() {

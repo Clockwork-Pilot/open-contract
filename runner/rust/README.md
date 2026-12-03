@@ -7,13 +7,14 @@ share a temporary staged workspace; in other modes they execute from their
 source locations under the selected filesystem policy. Results remain grouped
 by contract, while coverage is combined in the root report.
 
-The runner invokes each contract's declared `execution.command` once with the
-complete flattened batch for that contract. The command receives one
+The runner reads every manifest-declared dataset before creating the isolated
+command, flattens cases and sequence steps, and invokes each contract's
+`execution.command` once with the complete batch. It sends one
 contract-local JSON document on stdin, with case and step identities,
 optional setup IDs, and no expected outputs or predicates:
 
 ```json
-{"contract":"example","package":".","validator":"src/validator.py","coverage_sources":["src/validator.py"],"requests":[{"key":{"case_id":"case-1","step_id":null},"input":{"value":1},"setup":null,"parallel":false}]}
+{"contract":"example","package":".","validator":"src/validator.py","coverage_sources":["src/validator.py"],"requests":[{"key":{"case_id":"case-1","step_id":null,"dataset_id":"0"},"input":{"value":1},"setup":null,"parallel":false}]}
 ```
 
 The contract-owned command imports its language support package and validator,
@@ -78,8 +79,8 @@ contract's `filesystem.read`, which remains responsible for contract-owned
 inputs. Runtime paths are relative to the directory containing `runtime.yaml`.
 
 Each manifest `datasets` entry may be a legacy path string or a mapping with a
-`path` and optional `schema` reference. The YAML schema file groups top-level
-`input` and `expected` definitions and must be included in `filesystem.read`.
+`path` and optional `schema` reference. The runner reads the YAML schema file
+along with its dataset before isolation.
 The Rust runner validates every call input and each present expected value,
 including sequence steps, before it invokes the adapter. The schema dialect is documented in
 [`schemas/README.md`](../../schemas/README.md#per-dataset-value-schemas).
@@ -92,9 +93,9 @@ execution:
   command: [python3, contract_command.py]
 language_adapter: ../../adapters/python/runtime.yaml
 coverage_sources:
-  - src/public_api.py
+  - src/
 filesystem:
-  read: [dataset.yaml, contract_command.py, src/public_api.py]
+  read: [contract_command.py, src]
   write: []
 ```
 
@@ -207,6 +208,13 @@ scopes. The runner then skips fingerprint presence, format, and match checks;
 aggregate dataset line coverage and expected-output checks remain active. No
 dataset fields need to be changed. The environment value accepts `1`, `true`,
 `yes`, or `on` to disable, and `0`, `false`, `no`, or `off` to leave checks on.
+
+Bootstrap contract checks default to aggregate-only coverage: `make
+check-bootstrap-contracts` skips the per-case LLVM exports and fingerprint
+comparisons while still running each dataset's cases and enforcing aggregate
+coverage. Use `make check-bootstrap-contracts-with-fingerprints` to enable those
+per-case checks. This Makefile choice applies only to bootstrap checks and does
+not alter `run-manifest` behavior.
 
 Adapters return the normalized per-case line data with the batch; the runner
 does not parse language-specific native report formats. The artifact is written

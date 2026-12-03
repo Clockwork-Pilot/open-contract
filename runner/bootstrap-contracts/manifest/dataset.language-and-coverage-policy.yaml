@@ -1,7 +1,7 @@
 version: 1
 cases:
 - id: invalid-line-coverage-threshold
-  coverage_fingerprint: cdbd9ee497fa93cd52c921793c6ea61a
+  coverage_fingerprint: d92511ddd9ab878543ddf71af2eeb359
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nminimum_coverage_percent: 101\nfilesystem:\n\
@@ -10,7 +10,7 @@ cases:
   expected:
     valid: false
 - id: accepts-contract-with-explicit-public-source
-  coverage_fingerprint: afea99575b712d8c55af36c47392d61a
+  coverage_fingerprint: 1628d9c96e3006385db2f20d8187804d
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nexecution:\n  command:\n  - python3\n  - contract_entry.py\n\
@@ -19,7 +19,7 @@ cases:
   expected:
     valid: true
 - id: language-adapter-runtime-path-is-accepted
-  coverage_fingerprint: 331114d5115af4354c5cb566f7adf2c8
+  coverage_fingerprint: 8eb3a4ffaf44ae46924e9d5881b02cc4
   input:
     operation: manifest
     yaml: 'version: ''1''
@@ -38,7 +38,7 @@ cases:
   expected:
     valid: true
 - id: language-adapter-directory-is-rejected
-  coverage_fingerprint: f3b92de7faa27379b6dbd3d691042989
+  coverage_fingerprint: 8e3c51985e8002a1e5ad84ffe3354599
   input:
     operation: manifest
     yaml: 'version: ''1''
@@ -57,7 +57,7 @@ cases:
   expected:
     valid: false
 - id: language-adapter-missing-runtime-is-rejected
-  coverage_fingerprint: f53e35e90bb9660c0c9ccd3a5dedd3dd
+  coverage_fingerprint: 33a5098ac63d1a9868b3a68882d08958
   input:
     operation: manifest
     yaml: 'version: ''1''
@@ -93,7 +93,7 @@ cases:
       '
   expected:
     valid: true
-  coverage_fingerprint: dfb6ce332802174a4c1196dd3111aeba
+  coverage_fingerprint: 6cfab47d841f51115a86c7f50ee98263
 - id: coverage-minimum-over-100
   input:
     operation: manifest
@@ -112,7 +112,7 @@ cases:
       '
   expected:
     valid: false
-  coverage_fingerprint: cdbd9ee497fa93cd52c921793c6ea61a
+  coverage_fingerprint: d92511ddd9ab878543ddf71af2eeb359
 - id: coverage-minimum-below-0
   input:
     operation: manifest
@@ -131,7 +131,7 @@ cases:
       '
   expected:
     valid: false
-  coverage_fingerprint: cdbd9ee497fa93cd52c921793c6ea61a
+  coverage_fingerprint: d92511ddd9ab878543ddf71af2eeb359
 - id: coverage-minimum-not-finite
   input:
     operation: manifest
@@ -150,4 +150,4 @@ cases:
       '
   expected:
     valid: false
-  coverage_fingerprint: 8da8a2124f5dee20578f5e0a1f0bb8b9
+  coverage_fingerprint: 2929d8b2a34425894f3f90867925bc00

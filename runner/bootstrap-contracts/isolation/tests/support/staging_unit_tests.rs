@@ -35,12 +35,12 @@ fn exercise_copy_error_paths_inner() -> Result<(), String> {
         .manifest
         .filesystem
         .write
-        .push("dataset.json".into());
+        .push("Cargo.toml".into());
     let existing_tree = super::StagedTree::create(&existing_write_plan)
         .map_err(|error| format!("existing-write staging fixture: {error}"))?;
     let staged_dataset =
-        fs::read(existing_tree.root.join("dataset.json")).map_err(|error| error.to_string())?;
-    let source_dataset = fs::read(staging_plan.package_root.join("dataset.json"))
+        fs::read(existing_tree.root.join("Cargo.toml")).map_err(|error| error.to_string())?;
+    let source_dataset = fs::read(staging_plan.package_root.join("Cargo.toml"))
         .map_err(|error| error.to_string())?;
     if staged_dataset != source_dataset {
         return Err("declared read/write file was unexpectedly overwritten".into());

@@ -5,7 +5,7 @@ edition = "2021"
 
 [[bin]]
 name = "contract-command"
-path = "src/main.rs"
+path = "contract_command.rs"
 
 [dependencies]
 open-contract-language-rust.workspace = true

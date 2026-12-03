@@ -1,13 +1,22 @@
-version: 1
-cases:
-  - id: greets-a-named-person
-    input:
-      name: Ada
-    expected:
-      greeting: "hello, Ada"
-    coverage_fingerprint: "6f4bb2c22b81a7550de9bb2363f0497f"
-  - id: rejects-a-missing-name
-    input: {}
-    expected: {}
-    predicate: "contains(.error, 'TypeError: name must be a string')"
-    coverage_fingerprint: "aad606ce213b02851c0f486863f32fcc"
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "greets-a-named-person",
+      "input": {
+        "name": "Ada"
+      },
+      "expected": {
+        "greeting": "hello, Ada"
+      },
+      "coverage_fingerprint": "1d4adb56aec1496f905904ada4c8cf78"
+    },
+    {
+      "id": "rejects-a-missing-name",
+      "input": {},
+      "expected": {},
+      "predicate": "contains(.error, 'TypeError: name must be a string')",
+      "coverage_fingerprint": "2b3c302759d847bf3de63d73646fc27a"
+    }
+  ]
+}

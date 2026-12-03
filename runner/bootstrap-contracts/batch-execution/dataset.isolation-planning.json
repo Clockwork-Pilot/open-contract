@@ -10,7 +10,7 @@
       },
       "expected": {},
       "coverage_fingerprint": "3413eb37ea61c1ee7e0c727ca734e494",
-      "predicate": "contains(.plan, 'Isolation: none') AND contains(.plan, 'Filesystem enforcement: none (host access is unrestricted)') AND contains(.plan, 'dataset.json (file)') AND contains(.plan, 'reports/result.json (file)')"
+      "predicate": "contains(.plan, 'Isolation: none') AND contains(.plan, 'Filesystem enforcement: none (host access is unrestricted)') AND NOT contains(.plan, 'dataset.json') AND contains(.plan, 'reports/result.json (file)')"
     },
     {
       "id": "show-isolation-plan-tempdir",
@@ -51,7 +51,7 @@
         "operation": "show-isolation-plan",
         "backend": "tempdir",
         "external_read_path": "/etc/ssl/certs/ca-certificates.crt",
-        "duplicate_read_path": "dataset.json",
+        "duplicate_read_path": "validator.py",
         "command": [
           "/bin/true"
         ]
@@ -199,6 +199,25 @@
       "expected": {},
       "coverage_fingerprint": "f5a21c852d153e8e8d8797f51cb07acc",
       "predicate": "contains(.plan, 'Contract read-only paths:') AND contains(.plan, 'staging source escapes package') AND contains(.plan, 'Plan diagnostics')"
+    },
+    {
+      "id": "manifest-adapter-coverage-html-report",
+      "input": {
+        "operation": "coverage-html-report",
+        "contract_name": "html report",
+        "command": [
+          "/usr/bin/env",
+          "python3",
+          "coverage_adapter.py"
+        ]
+      },
+      "expected": {
+        "executed": true,
+        "report_written": true,
+        "blocked_root_rejected": true,
+        "missing_index_rejected": true
+      },
+      "coverage_fingerprint": "4166aa00e2d3c2151cfdb354e11b6463"
     }
   ]
 }

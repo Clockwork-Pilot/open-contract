@@ -2,15 +2,12 @@ version: "1"
 name: python-predicate-example
 minimum_coverage_percent: 100
 datasets: [dataset.json]
-coverage_sources: [predicate.py]
+coverage_sources: [src]
 execution:
   command: [python3, contract_command.py]
 language_adapter: ../../../contract-languages/python/runtime.yaml
 filesystem:
   read:
-    - .
-    - dataset.json
     - contract_command.py
-    - validator.py
-    - predicate.py
+    - src
   write: []

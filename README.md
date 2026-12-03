@@ -75,15 +75,19 @@ cargo run --manifest-path runner/rust/Cargo.toml -- \
   --isolation landlock
 ```
 
-The manifest declares `datasets`, public implementation files in
+The manifest declares `datasets`, public implementation directories in
 `coverage_sources`, optional `supplemental_tests`, and optional
 `nested_contracts` directly at the top level. File paths are resolved from the
 manifest's package directory; relative paths may use `..` to reach parent
 directories. Resolved files must also be readable under `filesystem.read`.
-Coverage sources may use glob patterns; the runner expands only declared
-patterns and passes that exact resolved list to the language adapter. It does
-not infer or append source files. Keep test harnesses, validators, and helpers
-out of `coverage_sources`.
+Coverage sources should name implementation directories, such as `src/`. The
+runner recursively expands each directory in sorted order and passes the
+resolved file list to the language adapter, so new implementation files under
+that directory are covered automatically. Literal files and globs remain
+available for compatibility. Keep test harnesses, validators, and helpers out
+of implementation directories used for coverage. A coverage source directory
+and its contents must not contain symlinks; the runner rejects them rather than
+following their targets.
 
 Use `directories` to define named directory roots relative to the package and
 refer to them as `@name/path` in path fields. Roots may use `..` to reach parent
@@ -94,15 +98,23 @@ directories:
   source: src
   tests: tests
 datasets: ["@tests/cases.yaml"]
-coverage_sources: ["@source/**/*.rs"]
+coverage_sources: ["@source"]
 filesystem:
-  read: ["@tests", "@source"]
+  read: ["@source"]
   write: []
 ```
 
 Aliases resolve from the contract package, in declaration order independent of
 their YAML key order. Unknown aliases fail manifest loading. Aliases abbreviate
 paths only; they do not grant filesystem permissions by themselves.
+
+The Rust runner reads declared dataset and value-schema files before starting
+the isolated command, then sends the complete request batch to that command as
+JSON on standard input. Dataset files are runner inputs and are not available
+to the command: exact dataset entries are removed from its filesystem policy,
+and broader read or write paths that would include a dataset are rejected.
+This keeps the command from rereading or changing the dataset while preserving
+runner-side execution.
 
 `filesystem.read` and `filesystem.write` entries are host paths: relative
 entries resolve from the contract directory, and absolute entries are

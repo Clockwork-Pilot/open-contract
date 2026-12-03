@@ -211,6 +211,64 @@ mod llvm_coverage {
 
     static NEXT_TEMP: AtomicU64 = AtomicU64::new(0);
 
+    fn coverage_worker_count() -> Result<usize, String> {
+        if let Some(value) = std::env::var_os("OPEN_CONTRACT_COVERAGE_WORKERS") {
+            let workers = value
+                .to_string_lossy()
+                .parse::<usize>()
+                .map_err(|_| "OPEN_CONTRACT_COVERAGE_WORKERS must be a positive integer")?;
+            if workers == 0 {
+                return Err("OPEN_CONTRACT_COVERAGE_WORKERS must be a positive integer".into());
+            }
+            return Ok(workers);
+        }
+        Ok(std::thread::available_parallelism()
+            .map(usize::from)
+            .unwrap_or(1)
+            .min(4))
+    }
+
+    fn parallel_map_ordered<T, R>(
+        items: &[T],
+        workers: usize,
+        operation: impl Fn(usize, &T) -> Result<R, String> + Sync,
+    ) -> Result<Vec<R>, String>
+    where
+        T: Sync,
+        R: Send,
+    {
+        if items.is_empty() {
+            return Ok(Vec::new());
+        }
+        let workers = workers.max(1).min(items.len());
+        let chunk_size = items.len().div_ceil(workers);
+        std::thread::scope(|scope| {
+            let handles = items
+                .chunks(chunk_size)
+                .enumerate()
+                .map(|(chunk_index, chunk)| {
+                    let start = chunk_index * chunk_size;
+                    let operation = &operation;
+                    scope.spawn(move || {
+                        chunk
+                            .iter()
+                            .enumerate()
+                            .map(|(offset, item)| operation(start + offset, item))
+                            .collect::<Result<Vec<_>, _>>()
+                    })
+                })
+                .collect::<Vec<_>>();
+            let mut results = Vec::with_capacity(items.len());
+            for handle in handles {
+                let mut chunk_results = handle
+                    .join()
+                    .map_err(|_| "parallel coverage export worker panicked".to_string())??;
+                results.append(&mut chunk_results);
+            }
+            Ok(results)
+        })
+    }
+
     pub(super) fn report(
         snapshots: &[(String, Vec<u8>)],
         package_root: &Path,
@@ -248,24 +306,30 @@ mod llvm_coverage {
             0
         });
         if collect_fingerprints {
-            for (index, (key, bytes)) in snapshots.iter().enumerate() {
-                let profile = temp.path.join(format!("case-{index}.profraw"));
-                fs::write(&profile, bytes)
-                    .map_err(|error| format!("cannot write Rust case profile: {error}"))?;
-                let report = export(
-                    &llvm_profdata,
-                    &llvm_cov,
-                    &profile,
-                    &binary,
-                    &source_paths,
-                    &temp.path,
-                    index,
-                )?;
-                let files = coverage_files(&report, package_root, declared_sources);
-                let key: Value = serde_json::from_str(key)
-                    .map_err(|error| format!("cannot decode saved request key: {error}"))?;
-                coverage_scopes.push(json!({ "key": key, "files": files }));
-            }
+            coverage_scopes = parallel_map_ordered(
+                snapshots,
+                coverage_worker_count()?,
+                |index, (key, bytes)| {
+                    let profile = temp.path.join(format!("case-{index}.profraw"));
+                    fs::write(&profile, bytes)
+                        .map_err(|error| format!("cannot write Rust case profile: {error}"))?;
+                    let report = export(
+                        &llvm_profdata,
+                        &llvm_cov,
+                        &profile,
+                        &binary,
+                        package_root,
+                        &source_paths,
+                        &temp.path,
+                        index,
+                        true,
+                    )?;
+                    let files = coverage_files(&report, package_root, declared_sources);
+                    let key: Value = serde_json::from_str(key)
+                        .map_err(|error| format!("cannot decode saved request key: {error}"))?;
+                    Ok(json!({ "key": key, "files": files }))
+                },
+            )?;
         }
 
         let aggregate = temp.path.join("aggregate.profraw");
@@ -282,9 +346,11 @@ mod llvm_coverage {
             &llvm_cov,
             &aggregate,
             &binary,
+            package_root,
             &source_paths,
             &temp.path,
             snapshots.len(),
+            false,
         )?;
         let coverage_html_seconds = if let Some(directory) = html_directory {
             let started = std::time::Instant::now();
@@ -644,7 +710,8 @@ mod llvm_coverage {
             .arg("show")
             .arg("--format=html")
             .arg(format!("--output-dir={}", directory.display()))
-            .arg(format!("-instr-profile={}", profile.display()));
+            .arg(format!("-instr-profile={}", profile.display()))
+            .arg(format!("-path-equivalence=.,{}", package_root.display()));
         let output = command
             .arg(binary)
             .args(sources)
@@ -765,9 +832,11 @@ mod llvm_coverage {
         llvm_cov: &Path,
         profile: &Path,
         binary: &Path,
+        package_root: &Path,
         sources: &[PathBuf],
         temporary: &Path,
         index: usize,
+        skip_functions_and_expansions: bool,
     ) -> Result<Value, String> {
         let indexed = temporary.join(format!("profile-{index}.profdata"));
         let merge = Command::new(llvm_profdata)
@@ -792,7 +861,11 @@ mod llvm_coverage {
         command
             .arg("export")
             .arg(format!("-instr-profile={}", indexed.display()))
-            .arg(binary);
+            .arg(format!("-path-equivalence=.,{}", package_root.display()));
+        if skip_functions_and_expansions {
+            command.args(["--skip-functions", "--skip-expansions"]);
+        }
+        command.arg(binary);
         command.args(sources);
         let output = command.output().map_err(|error| {
             format!(
@@ -1048,7 +1121,9 @@ mod llvm_coverage {
 
     #[cfg(test)]
     mod tests {
-        use super::{filter_export_to_declared_sources, normalized_coverage_metrics};
+        use super::{
+            filter_export_to_declared_sources, normalized_coverage_metrics, parallel_map_ordered,
+        };
         use serde_json::json;
         use std::fs;
 
@@ -1128,6 +1203,19 @@ mod llvm_coverage {
                 assert_eq!(metrics[name]["files"][0]["path"], "src/public.rs");
             }
             fs::remove_dir_all(root).ok();
+        }
+
+        #[test]
+        fn parallel_case_results_keep_snapshot_order() {
+            let barrier = std::sync::Barrier::new(2);
+            let snapshots = ["first", "second", "third", "fourth"];
+            let results = parallel_map_ordered(&snapshots, 2, |index, snapshot| {
+                barrier.wait();
+                Ok(format!("{index}:{snapshot}"))
+            })
+            .expect("parallel coverage results should be collected");
+
+            assert_eq!(results, ["0:first", "1:second", "2:third", "3:fourth"]);
         }
     }
 }

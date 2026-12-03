@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from predicate import evaluate_predicate
+from src.predicate import evaluate_predicate
 
 
 def validate(value: dict[str, object], _context: dict[str, object]) -> bool:

@@ -79,6 +79,16 @@ fn validate_case(package: &PathBuf, case: &DatasetCase) -> Result<(), String> {
             is_allowed(path, &allowed)
         }
         "manifest" => run_manifest_case(input, setup_case)?,
+        "coverage-glob-error" | "coverage-directory-error" => {
+            #[cfg(coverage)]
+            {
+                run_coverage_fixture(operation == "coverage-directory-error")?
+            }
+            #[cfg(not(coverage))]
+            {
+                true
+            }
+        }
         "missing-manifest" => {
             let path = input["path"]
                 .as_str()
@@ -109,6 +119,41 @@ fn validate_case(package: &PathBuf, case: &DatasetCase) -> Result<(), String> {
     match_output(&actual, case.expected.as_ref(), case.predicate.as_deref()).map(|_| ())
 }
 
+#[cfg(coverage)]
+fn run_coverage_fixture(expect_directory_error: bool) -> Result<bool, String> {
+    let temp = tempfile::tempdir().map_err(|error| error.to_string())?;
+    let root = temp.path().join("package");
+    let nested = root.join("support/nested");
+    std::fs::create_dir_all(&nested).map_err(|error| error.to_string())?;
+    std::fs::write(
+        root.join("support/helper.py"),
+        "def helper(): return True\n",
+    )
+    .map_err(|error| error.to_string())?;
+    std::fs::write(
+        nested.join("implementation.py"),
+        "def implementation(): return True\n",
+    )
+    .map_err(|error| error.to_string())?;
+    #[cfg(unix)]
+    std::os::unix::net::UnixListener::bind(nested.join("ignored.sock"))
+        .map_err(|error| error.to_string())?;
+    if expect_directory_error {
+        let outside = temp.path().join("outside");
+        std::fs::create_dir(&outside).map_err(|error| error.to_string())?;
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(&outside, nested.join("escape-dir"))
+            .map_err(|error| error.to_string())?;
+        #[cfg(windows)]
+        std::os::windows::fs::symlink_dir(&outside, nested.join("escape-dir"))
+            .map_err(|error| error.to_string())?;
+    }
+    Ok(runner_manifest::coverage_error_paths_are_rejected(
+        &root,
+        expect_directory_error,
+    ))
+}
+
 fn manifest_setup_case<'a>(
     case_id: &str,
     setup: Option<&'a str>,
@@ -117,9 +162,16 @@ fn manifest_setup_case<'a>(
         case_id,
         "read-path-symlink-escape"
             | "declared-file-symlink-escape"
+            | "dataset-path-symlink-escape"
             | "write-path-symlink-escape"
             | "directory-alias-symlink-escape"
+            | "coverage-source-directory-filters-python-bytecode"
             | "coverage-source-symlink-escape"
+            | "coverage-source-internal-symlink"
+            | "coverage-source-directory-symlink-escape"
+            | "coverage-directory-walk-error-is-rejected"
+            | "coverage-source-directory-root-symlink-escape"
+            | "coverage-source-directory-outside-package"
             | "coverage-glob-dangling-match-is-rejected"
             | "write-path-dangling-symlink"
             | "write-path-inaccessible-ancestor"
@@ -166,6 +218,14 @@ fn run_manifest_case(input: &Value, setup_case: Option<&str>) -> Result<bool, St
     )
     .map_err(|error| error.to_string())?;
     std::fs::create_dir_all(root.join("support/nested")).map_err(|error| error.to_string())?;
+    std::fs::write(
+        root.join("support/nested/implementation.py"),
+        "def implementation(): return True\n",
+    )
+    .map_err(|error| error.to_string())?;
+    #[cfg(unix)]
+    std::os::unix::net::UnixListener::bind(root.join("support/nested/ignored.sock"))
+        .map_err(|error| error.to_string())?;
     std::fs::create_dir_all(root.join("tests")).map_err(|error| error.to_string())?;
     std::fs::create_dir_all(root.join("schemas")).map_err(|error| error.to_string())?;
     std::fs::write(
@@ -189,8 +249,8 @@ fn run_manifest_case(input: &Value, setup_case: Option<&str>) -> Result<bool, St
     match setup_case {
         Some(
             "read-path-symlink-escape"
-            | "declared-file-symlink-escape"
             | "dataset-schema-symlink-escape"
+            | "dataset-path-symlink-escape"
             | "directory-alias-symlink-escape",
         ) => {
             let outside = temp.path().join("outside.json");
@@ -200,6 +260,17 @@ fn run_manifest_case(input: &Value, setup_case: Option<&str>) -> Result<bool, St
                 .map_err(|error| error.to_string())?;
             #[cfg(windows)]
             std::os::windows::fs::symlink_file(&outside, root.join("escape"))
+                .map_err(|error| error.to_string())?;
+        }
+        Some("declared-file-symlink-escape") => {
+            let outside = temp.path().join("outside.py");
+            std::fs::write(&outside, "def external(): return True\n")
+                .map_err(|error| error.to_string())?;
+            #[cfg(unix)]
+            std::os::unix::fs::symlink(&outside, root.join("support/escape.py"))
+                .map_err(|error| error.to_string())?;
+            #[cfg(windows)]
+            std::os::windows::fs::symlink_file(&outside, root.join("support/escape.py"))
                 .map_err(|error| error.to_string())?;
         }
         Some("write-path-symlink-escape") => {
@@ -223,6 +294,62 @@ fn run_manifest_case(input: &Value, setup_case: Option<&str>) -> Result<bool, St
             std::os::windows::fs::symlink_file(&outside, root.join("support/escape.py"))
                 .map_err(|error| error.to_string())?;
         }
+        Some("coverage-source-directory-filters-python-bytecode") => {
+            let bytecode = root.join("support/__pycache__/helper.cpython-311.pyc");
+            std::fs::create_dir_all(bytecode.parent().unwrap())
+                .map_err(|error| error.to_string())?;
+            std::fs::write(&bytecode, b"compiled python bytecode")
+                .map_err(|error| error.to_string())?;
+            std::fs::write(root.join("support/standalone.pyc"), b"compiled bytecode")
+                .map_err(|error| error.to_string())?;
+            std::fs::write(root.join("support/standalone.pyo"), b"optimized bytecode")
+                .map_err(|error| error.to_string())?;
+        }
+        Some("coverage-source-internal-symlink") => {
+            #[cfg(unix)]
+            std::os::unix::fs::symlink(
+                root.join("support/helper.py"),
+                root.join("support/linked.py"),
+            )
+            .map_err(|error| error.to_string())?;
+            #[cfg(windows)]
+            std::os::windows::fs::symlink_file(
+                root.join("support/helper.py"),
+                root.join("support/linked.py"),
+            )
+            .map_err(|error| error.to_string())?;
+        }
+        Some(
+            "coverage-source-directory-symlink-escape"
+            | "coverage-directory-walk-error-is-rejected",
+        ) => {
+            let outside = temp.path().join("outside-source");
+            std::fs::create_dir(&outside).map_err(|error| error.to_string())?;
+            #[cfg(unix)]
+            std::os::unix::fs::symlink(&outside, root.join("support/nested/escape-dir"))
+                .map_err(|error| error.to_string())?;
+            #[cfg(windows)]
+            std::os::windows::fs::symlink_dir(&outside, root.join("support/nested/escape-dir"))
+                .map_err(|error| error.to_string())?;
+        }
+        Some("coverage-source-directory-root-symlink-escape") => {
+            let outside = temp.path().join("outside-source-root");
+            std::fs::create_dir(&outside).map_err(|error| error.to_string())?;
+            std::fs::write(outside.join("api.py"), "def api(): return True\n")
+                .map_err(|error| error.to_string())?;
+            #[cfg(unix)]
+            std::os::unix::fs::symlink(&outside, root.join("source-escape"))
+                .map_err(|error| error.to_string())?;
+            #[cfg(windows)]
+            std::os::windows::fs::symlink_dir(&outside, root.join("source-escape"))
+                .map_err(|error| error.to_string())?;
+        }
+        Some("coverage-source-directory-outside-package") => {
+            let outside = temp.path().join("outside-source");
+            std::fs::create_dir(&outside).map_err(|error| error.to_string())?;
+            std::fs::write(outside.join("api.py"), "def api(): return True\n")
+                .map_err(|error| error.to_string())?;
+        }
         Some("coverage-glob-dangling-match-is-rejected") => {
             #[cfg(unix)]
             std::os::unix::fs::symlink(
@@ -244,15 +371,18 @@ fn run_manifest_case(input: &Value, setup_case: Option<&str>) -> Result<bool, St
                 let outside = temp.path().join("private");
                 std::fs::create_dir(&outside).map_err(|error| error.to_string())?;
                 let permissions = std::fs::Permissions::from_mode(0o000);
-                std::fs::set_permissions(&outside, permissions)
+                std::fs::set_permissions(&outside, permissions.clone())
                     .map_err(|error| error.to_string())?;
-                let link = if setup_case == Some("coverage-glob-inaccessible-directory") {
-                    root.join("support/blocked")
+                if setup_case == Some("coverage-glob-inaccessible-directory") {
+                    std::fs::create_dir(root.join("support/blocked"))
+                        .map_err(|error| error.to_string())?;
+                    std::fs::set_permissions(root.join("support/blocked"), permissions)
+                        .map_err(|error| error.to_string())?;
+                    permission_restore = Some(root.join("support/blocked"));
                 } else {
-                    root.join("blocked")
-                };
-                symlink(&outside, link).map_err(|error| error.to_string())?;
-                permission_restore = Some(outside);
+                    symlink(&outside, root.join("blocked")).map_err(|error| error.to_string())?;
+                    permission_restore = Some(outside);
+                }
             }
         }
         Some("write-path-dangling-symlink") => {
@@ -335,6 +465,19 @@ fn run_manifest_case(input: &Value, setup_case: Option<&str>) -> Result<bool, St
     std::fs::write(manifest_root.join("contract.yaml"), manifest)
         .map_err(|error| error.to_string())?;
     let result = ManifestPlan::load(&manifest_root.join("contract.yaml"));
+    if setup_case == Some("coverage-source-directory-filters-python-bytecode") {
+        let plan = result
+            .as_ref()
+            .map_err(|error| format!("bytecode fixture manifest failed to load: {error}"))?;
+        if plan.manifest.coverage_sources
+            != ["support/helper.py", "support/nested/implementation.py"]
+        {
+            return Err(format!(
+                "coverage directory included non-source files: {:?}",
+                plan.manifest.coverage_sources
+            ));
+        }
+    }
     if setup_case == Some("nested-contract-missing-manifest-rejected") {
         let error = result
             .as_ref()

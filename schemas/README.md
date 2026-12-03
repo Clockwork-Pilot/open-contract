@@ -40,8 +40,9 @@ datasets:
     schema: schemas/create.yaml
 ```
 
-Schema references are package-relative paths (or declared directory aliases)
-and must also be readable through `filesystem.read`. Each schema is one YAML
+Schema references are package-relative paths (or declared directory aliases).
+The Rust runner reads schemas with their datasets before isolation; they do not
+need to be available to the isolated command. Each schema is one YAML
 document with top-level `input` and/or `expected` definitions. The Rust runner
 applies each definition to every matching value in standalone cases and
 sequence steps. A missing `expected` is not validated; the dataset's normal

@@ -27,7 +27,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "e8258e3415e9b79f26aead0c11ff097a"
+      "coverage_fingerprint": "4c02c41945d96043fc32b105204d1033"
     },
     {
       "id": "dataset-adapter-unexpected-error",
@@ -56,7 +56,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "b36d3dd2b3c7c01609855e9d1a557868",
+      "coverage_fingerprint": "e9578baea2877a965f2c67fda3394d19",
       "predicate": "contains(.results.0.error, 'output did not match expected subset')"
     },
     {
@@ -86,7 +86,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "799e130fa00d4bdcc241a49e2634bb2a",
+      "coverage_fingerprint": "279a5ed64ff9f85c8cc4280f727552e5",
       "predicate": "contains(.results.0.error, 'neither output nor error')"
     },
     {
@@ -110,7 +110,7 @@
         }
       },
       "expected": {},
-      "coverage_fingerprint": "3221841ad28f611221206f47a75d910e",
+      "coverage_fingerprint": "d412f1a58fcb041ae3cf35864e443743",
       "predicate": "contains(.error, 'adapter omitted result')"
     },
     {
@@ -140,7 +140,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "5b24c782a1736a9afd22adfed73c2017",
+      "coverage_fingerprint": "2c61176b533f052a0a0fcbcde8e19306",
       "predicate": "contains(.results.0.error, 'coverage fingerprint unavailable')"
     },
     {
@@ -164,7 +164,7 @@
         }
       },
       "expected": {},
-      "coverage_fingerprint": "d00e05c0521efee99c97ec9f603723d8",
+      "coverage_fingerprint": "b77e50f2378625c5d8911f6be43cb9b2",
       "predicate": "contains(.error, 'duplicate result keys')"
     },
     {
@@ -188,7 +188,7 @@
         }
       },
       "expected": {},
-      "coverage_fingerprint": "dd8ce0e5fcd1da2e5fc53b6b329500ea",
+      "coverage_fingerprint": "af79c045bd2cab311ecd72ffc61c3507",
       "predicate": "contains(.error, 'results that were not requested')"
     },
     {
@@ -212,7 +212,7 @@
         }
       },
       "expected": {},
-      "coverage_fingerprint": "7ca9a4cabb2ede7a2c74402097c999c4",
+      "coverage_fingerprint": "941d433556b6e634f975a694af20d5e7",
       "predicate": "contains(.error, 'must stay within the package')"
     },
     {
@@ -236,7 +236,7 @@
         }
       },
       "expected": {},
-      "coverage_fingerprint": "254dbe5782ae48de4f3e6a5289b8bf5d",
+      "coverage_fingerprint": "1b3bc53c36e137766da36661be56548f",
       "predicate": "contains(.error, 'unrequested execution key')"
     },
     {
@@ -260,7 +260,7 @@
         }
       },
       "expected": {},
-      "coverage_fingerprint": "48afd4d0047e0b944f8cf2d7100c81ad",
+      "coverage_fingerprint": "f6e43ad960cdb5a81f3fb17b7dc5037c",
       "predicate": "contains(.error, 'duplicate coverage scope')"
     },
     {
@@ -284,7 +284,7 @@
         }
       },
       "expected": {},
-      "coverage_fingerprint": "e300e9e69f89c7c1b6cfe768da647dd1",
+      "coverage_fingerprint": "118a14fe6044cc9548425fcb89282a90",
       "predicate": "contains(.error, 'line numbers must be positive')"
     },
     {
@@ -313,7 +313,7 @@
         }
       },
       "expected": {},
-      "coverage_fingerprint": "0661c24c113b218195bcbecfb45617e8",
+      "coverage_fingerprint": "bc251e04d5422be12f043bf1ac912b34",
       "predicate": "contains(.error, 'adapter omitted result')"
     },
     {
@@ -337,7 +337,7 @@
         }
       },
       "expected": {},
-      "coverage_fingerprint": "ff80382c4f4f92e4c4a598e4d3628fb5",
+      "coverage_fingerprint": "e542ab78cdf20d779b25da739ff410cf",
       "predicate": "contains(.error, 'fixture adapter failure')"
     },
     {
@@ -361,7 +361,7 @@
         }
       },
       "expected": {},
-      "coverage_fingerprint": "823d14d877cc288ebfb6126f3a615f67",
+      "coverage_fingerprint": "d60748dde8d1b1f58d422b2504af43cf",
       "predicate": "contains(.error, 'adapter returned 0 contract batches')"
     },
     {
@@ -386,7 +386,7 @@
       },
       "expected": {},
       "predicate": "contains(.error, 'every covered line must be executable')",
-      "coverage_fingerprint": "6ce7dac1dc90febeec19ce3e22be101d"
+      "coverage_fingerprint": "1ac97e8e1e222fe61ea354c2f35dcaa7"
     },
     {
       "id": "dataset-adapter-no-line-coverage",
@@ -415,7 +415,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "9d9b5b3116b51fa8c44c33a428cb86ee"
+      "coverage_fingerprint": "90b4307bdcaedfcc2dabe1290a521dce"
     },
     {
       "id": "dataset-adapter-empty-coverage-scope",
@@ -444,7 +444,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "4edef21541ae79f157cae901fedb1801",
+      "coverage_fingerprint": "fe8b21471d32ea8d42edaec96d06dee5",
       "predicate": "contains(.results.0.error, 'zero covered lines')"
     },
     {
@@ -475,7 +475,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "b36d3dd2b3c7c01609855e9d1a557868",
+      "coverage_fingerprint": "e9578baea2877a965f2c67fda3394d19",
       "predicate": "contains(.results.0.error, 'output did not match expected subset')"
     },
     {
@@ -510,7 +510,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "4a026a3d78bdefee43f83202aeff6bf9",
+      "coverage_fingerprint": "ba23989e061986d80de9aebf632f4f0b",
       "predicate": "contains(.results.0.error, 'coverage fingerprint unavailable')"
     },
     {
@@ -547,7 +547,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "4d3281a3411863c562f3e90a85df86e1"
+      "coverage_fingerprint": "e1cb2b7df5a9a12d0111c4d15c6a5a09"
     },
     {
       "id": "dataset-adapter-empty-coverage-files",
@@ -576,7 +576,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "868645dda4f5ccec6d8daa53d752adaf",
+      "coverage_fingerprint": "6d9b6662a2b22fbae936320801e4c003",
       "predicate": "contains(.results.0.error, 'zero covered lines')"
     },
     {
@@ -600,7 +600,7 @@
         }
       },
       "expected": {},
-      "coverage_fingerprint": "82a773e9328332a9afe2c758acdb0482",
+      "coverage_fingerprint": "81062146f5612427c3dbd45fb8cc73f1",
       "predicate": "contains(.error, 'undeclared contract source')"
     },
     {
@@ -630,7 +630,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "5c1cf9c33026b77529ebd6ed2c543890"
+      "coverage_fingerprint": "4759ecd5200641cc8f6f92c6b87e243d"
     },
     {
       "id": "dataset-adapter-escaped-coverage-path",
@@ -659,7 +659,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "7268f4a36a7bd7a7a61ac32e3bdd314c"
+      "coverage_fingerprint": "d35de2e8551a4e6a6e1f5aa7ae2cd70c"
     },
     {
       "id": "dataset-adapter-native-coverage-no-sources",
@@ -692,7 +692,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "a6dcd8b7bcb364bccabbae2598b0e8ad"
+      "coverage_fingerprint": "7bd89fabf625462bb796ccec742988de"
     },
     {
       "id": "dataset-adapter-native-coverage-non-string-source",
@@ -725,7 +725,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "37dab83a2c148b6f068577cabea42052"
+      "coverage_fingerprint": "50dfbb21678466fe95f9e9fcd8aa75a0"
     },
     {
       "id": "dataset-adapter-native-coverage-undeclared-source",
@@ -749,7 +749,7 @@
         }
       },
       "expected": {},
-      "coverage_fingerprint": "7a8e6dec02dcf6678667e640d1d805c9",
+      "coverage_fingerprint": "39e4a56b194c65b60897f76bfdfbe0f9",
       "predicate": "contains(.error, 'outside coverage_sources')"
     },
     {
@@ -780,7 +780,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "5c1cf9c33026b77529ebd6ed2c543890"
+      "coverage_fingerprint": "4759ecd5200641cc8f6f92c6b87e243d"
     },
     {
       "id": "dataset-adapter-preserves-input-and-context",
@@ -877,7 +877,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "5ae8b148d15d1cdf1ca633b0a0d25ca7"
+      "coverage_fingerprint": "95e2b83b74463987d1cdbbc822dbbbc9"
     },
     {
       "id": "dataset-adapter-union-coverage",
@@ -947,7 +947,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "49006deb5b41b727f9d7108e7e1ff13e"
+      "coverage_fingerprint": "fb4eb5c8d37d7be4126b7f466b11964f"
     },
     {
       "id": "dataset-adapter-missing-result-dataset-identity",
@@ -970,7 +970,7 @@
       },
       "expected": {},
       "predicate": "contains(.error, 'adapter result has no dataset identity')",
-      "coverage_fingerprint": "3046e806437e582a4bd1196d5367307e"
+      "coverage_fingerprint": "a6aa7a5e7c5b1eee72154b922eaf1e03"
     },
     {
       "id": "dataset-adapter-missing-scope-dataset-identity",
@@ -993,7 +993,7 @@
       },
       "expected": {},
       "predicate": "contains(.error, 'coverage scope has no dataset identity')",
-      "coverage_fingerprint": "48fc9aa13301b6aecd99064b9e2c5145"
+      "coverage_fingerprint": "396c1a6eabe0802a6d4ada614993d95b"
     },
     {
       "id": "dataset-adapter-invalid-result-dataset-identity",
@@ -1016,7 +1016,7 @@
       },
       "expected": {},
       "predicate": "contains(.error, 'adapter result has invalid dataset identity')",
-      "coverage_fingerprint": "da605028c946191372e805ec9c2a8a3c"
+      "coverage_fingerprint": "e7e0a09d2576495e3438b00b5cf7aa34"
     },
     {
       "id": "dataset-adapter-invalid-scope-dataset-identity",
@@ -1039,7 +1039,7 @@
       },
       "expected": {},
       "predicate": "contains(.error, 'coverage scope has invalid dataset identity')",
-      "coverage_fingerprint": "33fabc3cb9f5f6f4c098f62dac1a8f84"
+      "coverage_fingerprint": "184df4f7e247f0a29f557e1fc7ef09a2"
     },
     {
       "id": "dataset-adapter-entity-coverage-source-undeclared",
@@ -1079,7 +1079,7 @@
       },
       "expected": {},
       "predicate": "contains(.error, 'entity coverage for source outside coverage_sources')",
-      "coverage_fingerprint": "9613de77d50c9742d822213b74dbc2b5"
+      "coverage_fingerprint": "465294114278fbccea4d9b7696fa3798"
     }
   ]
 }

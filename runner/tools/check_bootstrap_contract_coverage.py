@@ -20,12 +20,32 @@ from pathlib import Path
 def main() -> int:
     arguments = sys.argv[1:]
     update_fingerprints = False
-    if arguments and arguments[0] == "--update-fingerprints":
-        update_fingerprints = True
-        arguments = arguments[1:]
+    disable_value = os.environ.get("BOOTSTRAP_CONTRACTS_DISABLE_FINGERPRINTS", "0").lower()
+    if disable_value in {"1", "true", "yes", "on"}:
+        disable_fingerprints = True
+    elif disable_value in {"0", "false", "no", "off"}:
+        disable_fingerprints = False
+    else:
+        print(
+            "BOOTSTRAP_CONTRACTS_DISABLE_FINGERPRINTS must be 0/1, true/false, yes/no, or on/off",
+            file=sys.stderr,
+        )
+        return 2
+    while arguments and arguments[0].startswith("--"):
+        option = arguments.pop(0)
+        if option == "--update-fingerprints":
+            update_fingerprints = True
+        elif option == "--disable-fingerprints":
+            disable_fingerprints = True
+        else:
+            print(f"unknown option: {option}", file=sys.stderr)
+            return 2
+    if update_fingerprints and disable_fingerprints:
+        print("--update-fingerprints cannot be combined with --disable-fingerprints", file=sys.stderr)
+        return 2
     if len(arguments) != 1:
         print(
-            "usage: check_bootstrap_contract_coverage.py [--update-fingerprints] <package>",
+            "usage: check_bootstrap_contract_coverage.py [--update-fingerprints | --disable-fingerprints] <package>",
             file=sys.stderr,
         )
         return 2
@@ -164,6 +184,9 @@ def main() -> int:
             dataset_environment["OPEN_CONTRACT_BOOTSTRAP_DATASET_SCHEMA"] = str(
                 (package / schema).resolve()
             )
+        # The harness uses case snapshots to build a correct aggregate profile.
+        # Disabling fingerprints skips their per-case LLVM exports, not this
+        # aggregation step.
         dataset_environment["OPEN_CONTRACT_BOOTSTRAP_COVERAGE_SNAPSHOTS"] = str(snapshots_path)
         dataset_environment["LLVM_PROFILE_FILE"] = str(aggregate_profile)
         dataset_started = time.perf_counter()
@@ -190,64 +213,65 @@ def main() -> int:
             if result.stderr:
                 print(result.stderr, file=sys.stderr, end="")
             return result.returncode
-        if not snapshots_path.is_file() or not aggregate_profile.is_file():
+        if (not disable_fingerprints and not snapshots_path.is_file()) or not aggregate_profile.is_file():
             schema = declaration["schema"] or "<none>"
             print(
                 f"{contract_id} dataset {declaration['id']} path {declaration['path']} "
-                f"schema {schema}: runner did not emit coverage profiles",
+                f"schema {schema}: runner did not emit required coverage profiles",
                 file=sys.stderr,
             )
             return 2
-        try:
-            snapshots = read_snapshots(snapshots_path)
-            case_ids = [case["id"] for case in dataset["cases"]]
-            if case_ids != [case_id for case_id, _ in snapshots]:
-                raise ValueError("coverage snapshots do not match dataset case order")
-            fingerprint_stages = {}
-            fingerprint_started = time.perf_counter()
-            fingerprints = calculate_case_fingerprints(
-                snapshots, binary, package, llvm_cov, llvm_profdata, source_files, artifacts,
-                stage_timings=fingerprint_stages,
-            )
-            fingerprint_seconds = time.perf_counter() - fingerprint_started
-            fingerprint_wall_seconds += fingerprint_seconds
-            print(
-                f"Timing {contract_id} dataset {declaration['id']}: "
-                f"per_case_fingerprint_wall={fingerprint_seconds:.3f}s, "
-                f"profdata_merge_cpu={fingerprint_stages['profile_merge_seconds']:.3f}s, "
-                f"llvm_cov_export_cpu={fingerprint_stages['coverage_export_seconds']:.3f}s",
-                flush=True,
-            )
-        except (OSError, ValueError, RuntimeError) as error:
-            schema = declaration["schema"] or "<none>"
-            print(
-                f"{contract_id} dataset {declaration['id']} path {declaration['path']} "
-                f"schema {schema}: {error}",
-                file=sys.stderr,
-            )
-            return 2
-        for case, (case_id, actual, inputs) in zip(dataset["cases"], fingerprints):
-            mismatch = fingerprint_mismatch(case, actual)
-            if case_id == debug_case or (debug_all_mismatches and mismatch):
+        if not disable_fingerprints:
+            try:
+                snapshots = read_snapshots(snapshots_path)
+                case_ids = [case["id"] for case in dataset["cases"]]
+                if case_ids != [case_id for case_id, _ in snapshots]:
+                    raise ValueError("coverage snapshots do not match dataset case order")
+                fingerprint_stages = {}
+                fingerprint_started = time.perf_counter()
+                fingerprints = calculate_case_fingerprints(
+                    snapshots, binary, package, llvm_cov, llvm_profdata, source_files, artifacts,
+                    stage_timings=fingerprint_stages,
+                )
+                fingerprint_seconds = time.perf_counter() - fingerprint_started
+                fingerprint_wall_seconds += fingerprint_seconds
                 print(
-                    f"Fingerprint inputs for {contract_id} dataset {declaration['id']} "
-                    f"case {case_id} (observed {actual}):"
+                    f"Timing {contract_id} dataset {declaration['id']}: "
+                    f"per_case_fingerprint_wall={fingerprint_seconds:.3f}s, "
+                    f"profdata_merge_cpu={fingerprint_stages['profile_merge_seconds']:.3f}s, "
+                    f"llvm_cov_export_cpu={fingerprint_stages['coverage_export_seconds']:.3f}s",
+                    flush=True,
                 )
-                print(json.dumps(inputs, separators=(",", ":")))
-            if mismatch:
+            except (OSError, ValueError, RuntimeError) as error:
                 schema = declaration["schema"] or "<none>"
-                mismatch_messages.append(
-                    f"{contract_id} dataset {declaration['id']} case {case_id} "
-                    f"schema {schema}: "
-                    f"expected {declared_fingerprint(case)}, observed {actual}"
+                print(
+                    f"{contract_id} dataset {declaration['id']} path {declaration['path']} "
+                    f"schema {schema}: {error}",
+                    file=sys.stderr,
                 )
+                return 2
+            for case, (case_id, actual, inputs) in zip(dataset["cases"], fingerprints):
+                mismatch = fingerprint_mismatch(case, actual)
+                if case_id == debug_case or (debug_all_mismatches and mismatch):
+                    print(
+                        f"Fingerprint inputs for {contract_id} dataset {declaration['id']} "
+                        f"case {case_id} (observed {actual}):"
+                    )
+                    print(json.dumps(inputs, separators=(",", ":")))
+                if mismatch:
+                    schema = declaration["schema"] or "<none>"
+                    mismatch_messages.append(
+                        f"{contract_id} dataset {declaration['id']} case {case_id} "
+                        f"schema {schema}: "
+                        f"expected {declared_fingerprint(case)}, observed {actual}"
+                    )
+                if update_fingerprints:
+                    old = declared_fingerprint(case)
+                    if old != actual:
+                        fingerprint_updates.append((declaration["id"], case_id, old, actual))
+                    case["coverage_fingerprint"] = actual
             if update_fingerprints:
-                old = declared_fingerprint(case)
-                if old != actual:
-                    fingerprint_updates.append((declaration["id"], case_id, old, actual))
-                case["coverage_fingerprint"] = actual
-        if update_fingerprints:
-            write_dataset(dataset_path, dataset)
+                write_dataset(dataset_path, dataset)
         aggregate_profiles.append(aggregate_profile)
 
     profile_merge_started = time.perf_counter()
@@ -264,6 +288,7 @@ def main() -> int:
         [
             llvm_cov,
             "export",
+            f"-path-equivalence=.,{package}",
             f"-instr-profile={indexed_profile}",
             str(binary),
             *source_files,
@@ -313,6 +338,8 @@ def main() -> int:
         + ", ".join(f"{name} {seconds:.3f}s" for name, seconds in dominant),
         flush=True,
     )
+    if disable_fingerprints:
+        print("Per-case coverage fingerprints disabled; aggregate coverage remains enforced")
     if update_fingerprints:
         print(f"Updated {len(fingerprint_updates)} coverage fingerprints across {len(datasets)} datasets")
         for dataset_id, case_id, old, actual in fingerprint_updates:
@@ -671,9 +698,10 @@ def calculate_case_fingerprints(
                     "export",
                     "--skip-functions",
                     "--skip-expansions",
+                    f"-path-equivalence=.,{package}",
                     f"-instr-profile={indexed_profile}",
                     str(binary),
-                    *source_files,
+                            *source_files,
                 ],
                 check=False, capture_output=True, text=True, cwd=package,
             )

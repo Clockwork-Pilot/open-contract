@@ -9,7 +9,7 @@
     "version": {"const": "1"},
     "name": {"type": "string", "minLength": 1},
     "datasets": {"type": "array", "minItems": 1, "items": {"oneOf": [{"$ref": "#/$defs/pathReference"}, {"$ref": "#/$defs/datasetDefinition"}]}, "uniqueItems": true},
-    "coverage_sources": {"type": "array", "items": {"$ref": "#/$defs/coverageSourceReference"}, "uniqueItems": true, "description": "Package-relative public API implementation files or glob patterns. The runner resolves only the declared patterns."},
+    "coverage_sources": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/coverageSourceReference"}, "uniqueItems": true, "description": "Package-relative public implementation directories, files, or glob patterns. Directories are recursively expanded by the runner; directory declarations are recommended so new implementation files are automatically measured."},
     "minimum_coverage_percent": {"type": "number", "minimum": 0, "maximum": 100, "default": 100},
     "metadata": {"type": "object", "description": "Optional consumer-owned data. Open Contract preserves it but does not interpret it or use it to plan or execute contracts.", "additionalProperties": true},
     "supplemental_tests": {"type": "array", "items": {"$ref": "#/$defs/pathReference"}, "uniqueItems": true},
@@ -79,7 +79,7 @@
       "type": "string",
       "minLength": 1,
       "pattern": "^(?:@[A-Za-z][A-Za-z0-9_-]*(?:/.*)?|[^/].*)$",
-      "description": "Package-relative source file, source glob, or @directory-alias/path reference."
+      "description": "Package-relative implementation directory, source file, source glob, or @directory-alias/path reference. Directories are recursively expanded by the runner."
     }
   }
 }

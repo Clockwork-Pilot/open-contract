@@ -11,9 +11,13 @@ predicates.
 With Rust coverage instrumentation enabled, the adapter snapshots LLVM
 counters around each validator call, then uses `llvm-profdata` and `llvm-cov`
 to return per-request line scopes, aggregate executable and covered lines, and
-the native LLVM export. The crate exposes the `OCOVCASE` raw-profile bundle
-format used by Rust dataset fingerprint tooling. The Rust runner hashes the
-returned case scopes against manifest fingerprints.
+the native LLVM export. Per-request profile merges and exports run in parallel
+with up to four workers by default; `OPEN_CONTRACT_COVERAGE_WORKERS` sets a
+positive worker limit. Results retain request order. The aggregate profile is
+still exported once after the per-request reports are collected. The crate
+exposes the `OCOVCASE` raw-profile bundle format used by Rust dataset
+fingerprint tooling. The Rust runner hashes the returned case scopes against
+manifest fingerprints.
 
 The adapter also normalizes supported entity data from the LLVM export: line,
 function, and region locations with hit counts. Branch and individual

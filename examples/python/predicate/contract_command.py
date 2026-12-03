@@ -10,7 +10,7 @@ from pathlib import Path
 
 def load_validator():
     # Imported after coverage starts so validator initialization is measured.
-    from validator import validate
+    from src.validator import validate
 
     return validate
 

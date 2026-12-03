@@ -16,7 +16,7 @@
       "expected": {
         "created": true
       },
-      "coverage_fingerprint": "4e8ec6e86ed641a851b8ea01df4c9319"
+      "coverage_fingerprint": "b2f6af59d31f6f01d085e097e6e611cc"
     },
     {
       "id": "stage-backend-tempdir-allows-relative-read-path",
@@ -169,7 +169,7 @@
         "success": true
       },
       "predicate": "contains(.stdout, 'runner/bootstrap-contracts/isolation')",
-      "coverage_fingerprint": "740b0f0b21e37058d8c23d198d74cd6c"
+      "coverage_fingerprint": "a50bdb714091b32ad506b8748fb37e3d"
     },
     {
       "id": "stage-backend-bwrap-reports-missing-root",
@@ -190,7 +190,7 @@
       },
       "expected": {},
       "predicate": "exists(.error)",
-      "coverage_fingerprint": "9461a4657a58e61ba9a00e98f5981a9b"
+      "coverage_fingerprint": "202e25509ad6b2d193a6027486589290"
     },
     {
       "id": "stage-backend-rejects-malformed-runtime",
@@ -310,7 +310,7 @@
       "expected": {
         "error_contains": "Not a directory"
       },
-      "coverage_fingerprint": "be7ef3983340b6037c6a165831f80799"
+      "coverage_fingerprint": "66ecb7a6780e813d50a0c861147f2219"
     },
     {
       "id": "staged-tree-rejects-missing-read-source",
@@ -328,7 +328,7 @@
         "error": "cannot resolve filesystem path \"missing-source\": No such file or directory (os error 2)"
       },
       "predicate": "contains(.error, 'No such file')",
-      "coverage_fingerprint": "7a13d4a2f7c8584624da9ed412c46392"
+      "coverage_fingerprint": "ab241996f2e7713ed6328b5e587da8b0"
     },
     {
       "id": "staged-tree-rejects-write-file-under-file",
@@ -345,7 +345,7 @@
       "expected": {
         "error_contains": "Not a directory"
       },
-      "coverage_fingerprint": "61c63d824784a85f249dee858e49032f"
+      "coverage_fingerprint": "90ee242eeb84061fcbc531867acbdaa1"
     },
     {
       "id": "staged-tree-rejects-write-directory-under-file",
@@ -362,7 +362,7 @@
       "expected": {
         "error_contains": "Not a directory"
       },
-      "coverage_fingerprint": "61c63d824784a85f249dee858e49032f"
+      "coverage_fingerprint": "90ee242eeb84061fcbc531867acbdaa1"
     },
     {
       "id": "staged-tree-rejects-invalid-nested-manifest",
@@ -377,7 +377,7 @@
       "expected": {
         "error_contains": "not a regular file"
       },
-      "coverage_fingerprint": "e5d37cf953d5aa79ad7fe6aff10baf66"
+      "coverage_fingerprint": "82d2a1e69818265b46c336443f11d0ea"
     },
     {
       "id": "stage-contract-package-tree",
@@ -393,7 +393,7 @@
         "stdout": "def identity(value):\n    return value\n",
         "success": true
       },
-      "coverage_fingerprint": "dcee51e536fd2f31ccc2544313f8eae5"
+      "coverage_fingerprint": "c38c5357ffbead5cd987f3e2eea7726d"
     },
     {
       "id": "staging-copy-error-paths",
@@ -408,7 +408,7 @@
       "expected": {
         "success": true
       },
-      "coverage_fingerprint": "15d8ad3e3537bb92a3bc820141799dde"
+      "coverage_fingerprint": "0664dbbff1e10315a4e4ae15fe64f3ca"
     }
   ]
 }

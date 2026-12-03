@@ -4,14 +4,13 @@ minimum_coverage_percent: 100
 datasets:
   - path: dataset.yaml
     schema: value-schema.yaml
-coverage_sources: [validator.mjs]
+coverage_sources: [src]
 execution:
   command: [node, run_contract.mjs]
 language_adapter: ../../contract-languages/javascript/runtime.yaml
 filesystem:
   read:
-    - dataset.yaml
-    - validator.mjs
+    - src
     - run_contract.mjs
     - value-schema.yaml
   write: []

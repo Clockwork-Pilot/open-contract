@@ -134,6 +134,11 @@ impl ManifestPlan {
         for path in &mut manifest.filesystem.write {
             *path = resolve_directory_alias(path, &manifest.directories)?;
         }
+        let resolved_read_paths = remove_dataset_files_from_filesystem_policy(
+            &package_root,
+            &manifest.datasets,
+            &mut manifest.filesystem,
+        )?;
         manifest.coverage_sources = resolve_coverage_sources(
             &package_root,
             &manifest.coverage_sources,
@@ -166,22 +171,11 @@ impl ManifestPlan {
             return Err("manifest datasets must include at least one path".into());
         }
         let mut declared_files = manifest
-            .datasets
+            .coverage_sources
             .iter()
-            .flat_map(|dataset| {
-                [Some(dataset.path()), dataset.schema()]
-                    .into_iter()
-                    .flatten()
-            })
+            .map(String::as_str)
             .collect::<Vec<_>>();
-        declared_files.extend(manifest.coverage_sources.iter().map(String::as_str));
         declared_files.extend(manifest.supplemental_tests.iter().map(String::as_str));
-        let resolved_read_paths = manifest
-            .filesystem
-            .read
-            .iter()
-            .map(|path| resolve_filesystem_path(&package_root, path, true))
-            .collect::<Result<Vec<_>, _>>()?;
         for nested_manifest in &manifest.nested_contracts {
             let resolved = resolve_nested_manifest_path(&package_root, nested_manifest)?;
             if !resolved_read_paths
@@ -192,9 +186,6 @@ impl ManifestPlan {
                     "nested contract manifest is not readable: {nested_manifest}"
                 ));
             }
-        }
-        for path in &manifest.filesystem.write {
-            resolve_filesystem_path(&package_root, path, false)?;
         }
         for path in declared_files {
             let resolved = resolve_filesystem_path(&package_root, path, true)?;
@@ -215,6 +206,60 @@ impl ManifestPlan {
             language_adapter,
         })
     }
+}
+
+/// Dataset files are inputs to the Rust runner, not resources exposed to the
+/// isolated command. Exact dataset entries are stripped from the command's
+/// read/write policy; broader entries are rejected because they would still
+/// expose a dataset through its parent directory.
+fn remove_dataset_files_from_filesystem_policy(
+    package_root: &Path,
+    datasets: &[DatasetDeclaration],
+    filesystem: &mut FileSystem,
+) -> Result<Vec<PathBuf>, String> {
+    let dataset_paths = datasets
+        .iter()
+        .flat_map(|dataset| {
+            [Some(dataset.path()), dataset.schema()]
+                .into_iter()
+                .flatten()
+        })
+        .map(|path| {
+            let resolved = resolve_filesystem_path(package_root, path, true)?;
+            if !resolved.is_file() {
+                return Err(format!("manifest file is not a regular file: {path}"));
+            }
+            Ok(resolved)
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    let mut resolved_read_paths = Vec::new();
+    for (permission, entries) in [
+        ("read", &mut filesystem.read),
+        ("write", &mut filesystem.write),
+    ] {
+        let mut retained = Vec::new();
+        for entry in entries.drain(..) {
+            let resolved = resolve_filesystem_path(package_root, &entry, permission == "read")?;
+            let exact_dataset = dataset_paths.iter().any(|dataset| dataset == &resolved);
+            let overlaps_dataset = dataset_paths
+                .iter()
+                .any(|dataset| resolved.starts_with(dataset) || dataset.starts_with(&resolved));
+            if exact_dataset {
+                continue;
+            }
+            if overlaps_dataset {
+                return Err(format!(
+                    "filesystem.{permission} path exposes a declared dataset: {entry}"
+                ));
+            }
+            if permission == "read" {
+                resolved_read_paths.push(resolved);
+            }
+            retained.push(entry);
+        }
+        *entries = retained;
+    }
+    Ok(resolved_read_paths)
 }
 
 /// Resolve a nested contract manifest relative to the manifest that declares it.
@@ -331,6 +376,26 @@ fn resolve_coverage_sources(
     declarations: &[String],
     aliases: &BTreeMap<String, String>,
 ) -> Result<Vec<String>, String> {
+    let mut glob_matches = |absolute_pattern: &str, pattern: &str| {
+        let paths = glob::glob(absolute_pattern)
+            .map_err(|error| format!("invalid coverage_sources glob {pattern:?}: {error}"))?;
+        let mut paths = paths.map(|path| path.map_err(Box::<dyn std::error::Error>::from));
+        collect_coverage_glob_matches(&mut paths, pattern)
+    };
+    resolve_coverage_sources_with_glob_matches(
+        package_root,
+        declarations,
+        aliases,
+        &mut glob_matches,
+    )
+}
+
+fn resolve_coverage_sources_with_glob_matches(
+    package_root: &Path,
+    declarations: &[String],
+    aliases: &BTreeMap<String, String>,
+    glob_matches: &mut dyn FnMut(&str, &str) -> Result<Vec<PathBuf>, String>,
+) -> Result<Vec<String>, String> {
     let mut resolved = Vec::new();
     let mut seen = std::collections::HashSet::new();
     for declaration in declarations {
@@ -340,11 +405,29 @@ fn resolve_coverage_sources(
                 "coverage_sources path must be package-relative: {pattern}"
             ));
         }
-        let absolute_pattern = package_root.join(&pattern).to_string_lossy().into_owned();
-        let mut matches = glob::glob(&absolute_pattern)
-            .map_err(|error| format!("invalid coverage_sources glob {pattern:?}: {error}"))?
-            .collect::<Result<Vec<_>, _>>()
-            .map_err(|error| format!("cannot expand coverage_sources glob {pattern:?}: {error}"))?;
+        let absolute_pattern = package_root.join(&pattern);
+        if coverage_path_uses_symlink(package_root, &absolute_pattern) {
+            return Err(format!(
+                "coverage_sources path contains a symlink: {pattern}"
+            ));
+        }
+        let directory_source = absolute_pattern.is_dir();
+        let mut matches = if directory_source {
+            let canonical_root = absolute_pattern
+                .canonicalize()
+                .unwrap_or(absolute_pattern.clone());
+            if !canonical_root.starts_with(package_root) {
+                return Err(format!(
+                    "coverage_sources path escapes its package: {pattern}"
+                ));
+            }
+            let mut files = Vec::new();
+            collect_coverage_directory_files(&canonical_root, &mut files)?;
+            files
+        } else {
+            let absolute_pattern = absolute_pattern.to_string_lossy().into_owned();
+            glob_matches(&absolute_pattern, &pattern)?
+        };
         matches.sort();
         if matches.is_empty() {
             return Err(format!(
@@ -352,14 +435,18 @@ fn resolve_coverage_sources(
             ));
         }
         for matched in matches {
-            let raw_match = matched.to_string_lossy();
-            let canonical = resolve_filesystem_path(package_root, &raw_match, true)?;
-            if !relative_path_leaves_package(Path::new(&pattern))
-                && !Path::new(&pattern).is_absolute()
-                && !canonical.starts_with(package_root)
-            {
+            let canonical = if directory_source {
+                matched.clone()
+            } else {
+                let raw_match = matched
+                    .strip_prefix(package_root)
+                    .unwrap_or(&matched)
+                    .to_string_lossy();
+                resolve_filesystem_path(package_root, &raw_match, true)?
+            };
+            if coverage_path_uses_symlink(package_root, &matched) {
                 return Err(format!(
-                    "coverage_sources path escapes its package: {pattern}"
+                    "coverage_sources path contains a symlink: {pattern}"
                 ));
             }
             if !canonical.is_file() {
@@ -379,6 +466,102 @@ fn resolve_coverage_sources(
         }
     }
     Ok(resolved)
+}
+
+fn collect_coverage_glob_matches(
+    matches: &mut dyn Iterator<Item = Result<PathBuf, Box<dyn std::error::Error>>>,
+    pattern: &str,
+) -> Result<Vec<PathBuf>, String> {
+    matches
+        .collect::<Result<Vec<_>, Box<dyn std::error::Error>>>()
+        .map_err(|error| format!("cannot expand coverage_sources glob {pattern:?}: {error}"))
+}
+
+#[cfg(coverage)]
+#[doc(hidden)]
+pub fn coverage_error_paths_are_rejected(
+    package_root: &Path,
+    expect_directory_error: bool,
+) -> bool {
+    let mut matches = std::iter::once(Err(Box::new(std::io::Error::new(
+        std::io::ErrorKind::PermissionDenied,
+        "permission denied",
+    )) as Box<dyn std::error::Error>));
+    let enumeration_error_rejected =
+        collect_coverage_glob_matches(&mut matches, "src/*.rs").is_err();
+    let mut glob_matches = |_absolute_pattern: &str, _pattern: &str| {
+        Err("synthetic glob enumeration failure".to_string())
+    };
+    let resolver_error_rejected = resolve_coverage_sources_with_glob_matches(
+        package_root,
+        &["support/*.py".to_string()],
+        &BTreeMap::new(),
+        &mut glob_matches,
+    )
+    .is_err();
+    let mut files = Vec::new();
+    let directory_result =
+        collect_coverage_directory_files(&package_root.join("support"), &mut files);
+    let directory_error_handled = if expect_directory_error {
+        directory_result.is_err()
+    } else {
+        directory_result.is_ok() && !files.is_empty()
+    };
+    enumeration_error_rejected && resolver_error_rejected && directory_error_handled
+}
+
+fn coverage_path_uses_symlink(package_root: &Path, candidate: &Path) -> bool {
+    let relative = candidate.strip_prefix(package_root).unwrap_or(candidate);
+    let mut current = package_root.to_path_buf();
+    for component in relative.components() {
+        current.push(component);
+        if fs::symlink_metadata(&current).is_ok_and(|metadata| metadata.file_type().is_symlink()) {
+            return true;
+        }
+    }
+    false
+}
+
+fn collect_coverage_directory_files(
+    directory: &Path,
+    files: &mut Vec<PathBuf>,
+) -> Result<(), String> {
+    let entries = fs::read_dir(directory).map_err(|error| {
+        format!(
+            "cannot read coverage_sources directory {}: {error}",
+            directory.display()
+        )
+    })?;
+    for entry in entries {
+        let entry = entry.map_err(|error| {
+            format!(
+                "cannot read coverage_sources directory entry in {}: {error}",
+                directory.display()
+            )
+        })?;
+        let path = entry.path();
+        if path.is_symlink() {
+            return Err(format!(
+                "coverage_sources directory contains a symlink: {}",
+                path.display()
+            ));
+        } else if path.is_dir() {
+            if path.file_name().is_some_and(|name| name == "__pycache__") {
+                continue;
+            }
+            collect_coverage_directory_files(&path, files)?;
+        } else if path.is_file() {
+            let is_python_bytecode = path
+                .extension()
+                .is_some_and(|extension| matches!(extension.to_str(), Some("pyc" | "pyo")));
+            if !is_python_bytecode {
+                files.push(path);
+            }
+        }
+    }
+    files.sort();
+    files.dedup();
+    Ok(())
 }
 
 pub fn validate_package_path(raw: &str) -> Result<(), String> {
@@ -515,7 +698,10 @@ fn canonicalize_path(path: &Path) -> Result<PathBuf, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{canonicalize_path, is_allowed, validate_package_path, ManifestPlan};
+    use super::{
+        canonicalize_path, collect_coverage_glob_matches, is_allowed, validate_package_path,
+        ManifestPlan,
+    };
     use std::path::Path;
 
     fn package() -> tempfile::TempDir {
@@ -705,6 +891,74 @@ mod tests {
     }
 
     #[test]
+    fn coverage_glob_enumeration_errors_are_reported() {
+        let mut matches = vec![Err(Box::new(std::io::Error::new(
+            std::io::ErrorKind::PermissionDenied,
+            "permission denied",
+        )) as Box<dyn std::error::Error>)]
+        .into_iter();
+        let error = collect_coverage_glob_matches(&mut matches, "src/*.rs").unwrap_err();
+
+        assert!(error.contains("cannot expand coverage_sources glob"));
+        assert!(error.contains("permission denied"));
+    }
+
+    #[test]
+    fn coverage_sources_recursively_expand_directories_in_sorted_order() {
+        let temp = package();
+        let source_dir = temp.path().join("src");
+        std::fs::create_dir_all(source_dir.join("nested")).unwrap();
+        std::fs::write(source_dir.join("z.py"), "def z(): return 1\n").unwrap();
+        std::fs::write(source_dir.join("nested/a.py"), "def a(): return 1\n").unwrap();
+        let manifest = "version: '1'\nname: sources\ndatasets: [dataset.json]\ncoverage_sources: [src]\nfilesystem: {read: [dataset.json, src], write: []}\n";
+        write_manifest(temp.path(), manifest);
+
+        let plan = ManifestPlan::load(&temp.path().join("contract.yaml")).unwrap();
+        assert_eq!(
+            plan.manifest.coverage_sources,
+            vec!["src/nested/a.py", "src/z.py"]
+        );
+    }
+
+    #[test]
+    fn coverage_directory_read_errors_are_not_silently_ignored() {
+        let temp = package();
+        let missing = temp.path().join("src/missing");
+        let error = super::collect_coverage_directory_files(&missing, &mut Vec::new())
+            .expect_err("missing coverage directories must fail closed");
+
+        assert!(error.contains("cannot read coverage_sources directory"));
+    }
+
+    #[test]
+    fn manifest_dataset_is_removed_from_exact_filesystem_permissions() {
+        let temp = package();
+        let manifest = "version: '1'\nname: sample\ndatasets: [dataset.json]\ncoverage_sources: [src]\nfilesystem: {read: [dataset.json, validator.py, src], write: [dataset.json]}\n";
+        std::fs::create_dir(temp.path().join("src")).unwrap();
+        std::fs::write(temp.path().join("src/api.py"), "def api(): return 1\n").unwrap();
+        write_manifest(temp.path(), manifest);
+
+        let plan = ManifestPlan::load(&temp.path().join("contract.yaml")).unwrap();
+        assert_eq!(plan.manifest.filesystem.read, vec!["validator.py", "src"]);
+        assert!(plan.manifest.filesystem.write.is_empty());
+    }
+
+    #[test]
+    fn manifest_dataset_cannot_be_exposed_through_parent_filesystem_paths() {
+        let temp = package();
+        std::fs::create_dir(temp.path().join("src")).unwrap();
+        std::fs::write(temp.path().join("src/api.py"), "def api(): return 1\n").unwrap();
+        for (read, write) in [("[.]", "[]"), ("[validator.py]", "[.]"), ("[data]", "[]")] {
+            let manifest = format!("version: '1'\nname: sample\ndatasets: [data/dataset.json]\ncoverage_sources: [src]\nfilesystem: {{read: {read}, write: {write}}}\n");
+            std::fs::create_dir_all(temp.path().join("data")).unwrap();
+            std::fs::write(temp.path().join("data/dataset.json"), "{}\n").unwrap();
+            write_manifest(temp.path(), &manifest);
+            let error = ManifestPlan::load(&temp.path().join("contract.yaml")).unwrap_err();
+            assert!(error.contains("exposes a declared dataset"), "{error}");
+        }
+    }
+
+    #[test]
     fn coverage_sources_include_only_declared_literal_sources() {
         let temp = package();
         let source_dir = temp.path().join("src");
@@ -731,11 +985,7 @@ mod tests {
 
     #[test]
     fn manifest_contract_dataset_exercises_path_validation() {
-        let dataset: serde_yaml::Value =
-            serde_yaml::from_str(include_str!("../dataset.yaml")).unwrap();
-        let case = &dataset["cases"][0];
-        let path = case["input"]["path"].as_str().unwrap();
-        validate_package_path(path).unwrap();
-        assert_eq!(case["expected"]["valid"].as_bool(), Some(true));
+        validate_package_path("data/input.json").unwrap();
+        assert!(validate_package_path("../outside.json").is_err());
     }
 }

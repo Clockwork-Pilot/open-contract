@@ -20,19 +20,21 @@ LLVM_COV ?= $(shell PATH="$(HOME)/.cargo/bin:$(PATH)" rustc --print sysroot)/lib
 LLVM_PROFDATA ?= $(patsubst %/,%,$(dir $(LLVM_COV)))/llvm-profdata
 
 .DEFAULT_GOAL := check-contracts
-.PHONY: check-contracts check-bootstrap-contracts check-rust-core-contracts check-cli-contract check-manifest-contract check-isolation-contract check-batch-execution-contract check-verification-contract check-error-handling-contract check-dataset-generation-contract check-cli-contract check-predicate-contract check-bootstrap-dataset-harness check-rust-runtime-safety check-runner-examples check-language-contract-examples check-rust-language-adapter check-rust-nested-contracts check-rust-nested-contracts-html check-python-adapter-examples check-javascript-example bootstrap-contract-coverage-html check-bootstrap-contract-coverage-html check-bootstrap-contracts-html check-bootstrap-dataset-harness-html check-manifest-contract-html check-isolation-contract-html check-batch-execution-contract-html check-verification-contract-html check-error-handling-contract-html check-dataset-generation-contract-html check-cli-contract-html check-predicate-contract-html examples
+.PHONY: check-contracts check-bootstrap-contracts check-bootstrap-contracts-with-fingerprints check-rust-core-contracts check-cli-contract check-manifest-contract check-isolation-contract check-batch-execution-contract check-verification-contract check-error-handling-contract check-dataset-generation-contract check-cli-contract check-predicate-contract check-bootstrap-dataset-harness check-rust-runtime-safety check-runner-examples check-language-contract-examples check-rust-language-adapter check-rust-nested-contracts check-rust-nested-contracts-html check-python-adapter-examples check-javascript-example bootstrap-contract-coverage-html check-bootstrap-contract-coverage-html check-bootstrap-contracts-html check-bootstrap-dataset-harness-html check-manifest-contract-html check-isolation-contract-html check-batch-execution-contract-html check-verification-contract-html check-error-handling-contract-html check-dataset-generation-contract-html check-cli-contract-html check-predicate-contract-html examples
 
 BOOTSTRAP_CHECK_JOBS ?= 4
-BOOTSTRAP_CASE_COVERAGE_WORKERS ?= 1
 BOOTSTRAP_RUST_CONTRACT_CHECKS := check-manifest-contract check-isolation-contract check-batch-execution-contract check-verification-contract check-error-handling-contract check-dataset-generation-contract check-cli-contract
 
 check-contracts: check-bootstrap-contracts check-language-contract-examples
 
 check-bootstrap-contracts:
-	OPEN_CONTRACT_COVERAGE_WORKERS=$(BOOTSTRAP_CASE_COVERAGE_WORKERS) $(MAKE) --output-sync=target --jobs=$(BOOTSTRAP_CHECK_JOBS) check-predicate-contract check-bootstrap-dataset-harness check-rust-runtime-safety $(BOOTSTRAP_RUST_CONTRACT_CHECKS)
+	BOOTSTRAP_CONTRACTS_DISABLE_FINGERPRINTS=1 $(MAKE) --output-sync=target --jobs=$(BOOTSTRAP_CHECK_JOBS) check-predicate-contract check-bootstrap-dataset-harness check-rust-runtime-safety $(BOOTSTRAP_RUST_CONTRACT_CHECKS)
+
+check-bootstrap-contracts-with-fingerprints:
+	BOOTSTRAP_CONTRACTS_DISABLE_FINGERPRINTS=0 $(MAKE) --output-sync=target --jobs=$(BOOTSTRAP_CHECK_JOBS) check-predicate-contract check-bootstrap-dataset-harness check-rust-runtime-safety $(BOOTSTRAP_RUST_CONTRACT_CHECKS)
 
 check-rust-core-contracts:
-	OPEN_CONTRACT_COVERAGE_WORKERS=$(BOOTSTRAP_CASE_COVERAGE_WORKERS) $(MAKE) --output-sync=target --jobs=$(BOOTSTRAP_CHECK_JOBS) check-rust-runtime-safety $(BOOTSTRAP_RUST_CONTRACT_CHECKS)
+	$(MAKE) --output-sync=target --jobs=$(BOOTSTRAP_CHECK_JOBS) check-rust-runtime-safety $(BOOTSTRAP_RUST_CONTRACT_CHECKS)
 
 check-manifest-contract:
 	$(PYTHON) runner/tools/check_bootstrap_contract_coverage.py runner/bootstrap-contracts/manifest

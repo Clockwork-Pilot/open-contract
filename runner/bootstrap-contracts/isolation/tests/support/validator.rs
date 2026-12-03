@@ -342,6 +342,7 @@ fn validate_case_with_tree(
         "isolation-runtime-manifest" => check_isolation_runtime_manifest(&tree, expected)?,
         "command-runtime-resolution" => check_command_runtime_resolution(&tree, input, expected)?,
         "bubblewrap-invalid-root" => check_bubblewrap_invalid_root(tree, expected)?,
+        "additional-write-path" => check_additional_write_path(&tree, expected)?,
         "deny-private-read" => check_private_read(&tree, package, expected)?,
         "bwrap-command" => check_bubblewrap_command(&tree, expected)?,
         "empty-command" => check_empty_command(&tree, input, expected)?,
@@ -990,6 +991,115 @@ fn check_bubblewrap_command(tree: &StagedTree, expected: &Value) -> Result<(), S
         );
     }
     ensure!(expected["attempted"] == true, "expected.attempted is false");
+    Ok(())
+}
+
+fn check_additional_write_path(tree: &StagedTree, expected: &Value) -> Result<(), String> {
+    let relative_error = tree
+        .run_command_at_with_writable_paths(
+            Backend::Bubblewrap,
+            &tree.root,
+            &["/bin/true".into()],
+            b"",
+            &[PathBuf::from("relative-output")],
+        )
+        .err()
+        .ok_or_else(|| "relative additional writable path was accepted".to_string())?;
+    ensure!(
+        relative_error.contains("additional writable path must be absolute"),
+        "unexpected relative writable path error: {relative_error}"
+    );
+    let landlock_relative_error = tree
+        .run_command_at_with_writable_paths(
+            Backend::Landlock,
+            &tree.root,
+            &["/bin/true".into()],
+            b"",
+            &[PathBuf::from("relative-output")],
+        )
+        .err()
+        .ok_or_else(|| "relative Landlock writable path was accepted".to_string())?;
+    ensure!(
+        landlock_relative_error.contains("additional writable path must be absolute"),
+        "unexpected Landlock writable path error: {landlock_relative_error}"
+    );
+
+    let missing = tree.root.join("missing-external-output");
+    let missing_error = tree
+        .run_command_at_with_writable_paths(
+            Backend::Bubblewrap,
+            &tree.root,
+            &["/bin/true".into()],
+            b"",
+            &[missing],
+        )
+        .err()
+        .ok_or_else(|| "missing additional writable path was accepted".to_string())?;
+    ensure!(
+        missing_error.contains("additional writable path")
+            && missing_error.contains("is unavailable"),
+        "unexpected missing writable path error: {missing_error}"
+    );
+
+    let file = tempfile::NamedTempFile::new().map_err(|error| error.to_string())?;
+    let file_error = tree
+        .run_command_at_with_writable_paths(
+            Backend::Bubblewrap,
+            &tree.root,
+            &["/bin/true".into()],
+            b"",
+            &[file.path().to_path_buf()],
+        )
+        .err()
+        .ok_or_else(|| "file additional writable path was accepted".to_string())?;
+    ensure!(
+        file_error.contains("additional writable path is not a directory"),
+        "unexpected file writable path error: {file_error}"
+    );
+
+    let external = tempfile::tempdir().map_err(|error| error.to_string())?;
+    let _landlock_result = tree.run_command_at_with_writable_paths(
+        Backend::Landlock,
+        &tree.root,
+        &["/bin/true".into()],
+        b"",
+        &[external.path().to_path_buf()],
+    );
+    let fake_bin = tempfile::tempdir().map_err(|error| error.to_string())?;
+    let launcher = fake_bin.path().join("bwrap");
+    std::fs::write(&launcher, "#!/bin/sh\nprintf '%s\\n' \"$@\"\n")
+        .map_err(|error| error.to_string())?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&launcher, std::fs::Permissions::from_mode(0o755))
+            .map_err(|error| error.to_string())?;
+    }
+    let old_path = std::env::var_os("PATH");
+    let path = match &old_path {
+        Some(path) => format!("{}:{}", fake_bin.path().display(), path.to_string_lossy()),
+        None => fake_bin.path().display().to_string(),
+    };
+    std::env::set_var("PATH", path);
+    let output = tree.run_command_at_with_writable_paths(
+        Backend::Bubblewrap,
+        &tree.root,
+        &["/bin/true".into()],
+        b"",
+        &[external.path().to_path_buf()],
+    );
+    if let Some(path) = old_path {
+        std::env::set_var("PATH", path);
+    } else {
+        std::env::remove_var("PATH");
+    }
+    let output = output?;
+    ensure!(output.status.success(), "fake Bubblewrap launcher failed");
+    ensure!(
+        String::from_utf8_lossy(&output.stdout).contains(&external.path().display().to_string()),
+        "external writable directory was not bound into Bubblewrap"
+    );
+    ensure!(expected["all_path_kinds_checked"] == true, "invalid expectation");
     Ok(())
 }
 

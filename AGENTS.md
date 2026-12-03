@@ -41,8 +41,18 @@ not consumer-specific contracts.
   not parse manifests, isolate processes, compare expected values, or evaluate
   predicates. Rust treats each command as opaque and performs verification
   after all batch commands finish.
-- Isolate each contract to its own data and source, plus the runner resources it
-  needs. Keep other access explicit.
+- Isolate each contract to its implementation source and runner resources. The
+  Rust runner reads declared datasets and value schemas before isolation and
+  sends all cases to the adapter command as JSON on stdin. Dataset files are
+  never readable or writable by the isolated command: strip exact dataset-file
+  grants and reject broader read/write paths that include a dataset.
+- Declare `coverage_sources` as implementation directories (for example,
+  `src/`). The manifest planner recursively expands each directory in sorted
+  order before sending the source allowlist to language adapters, so adding an
+  implementation file below that directory cannot silently omit it from
+  coverage. Keep adapters, validators, tests, and other harness files outside
+  those directories. Reject symlinks in declared directories, their contents,
+  and literal or glob coverage entries; coverage never follows symlink targets.
 - Keep manifests isolation-backend agnostic: describe logical read and write
   paths, while the runner selects the backend at runtime and maps those paths to
   fresh per-check locations.

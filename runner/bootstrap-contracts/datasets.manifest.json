@@ -33,7 +33,7 @@
           "id": "isolation-planning",
           "path": "dataset.isolation-planning.json",
           "schema": null,
-          "case_ids_sha256": "96c9e9c6aa3dfd875dca9ecd7fc01d7d8b0c558fd738bd3c59c0c60ad5f422ae"
+          "case_ids_sha256": "5a01d7307c6c032f03593af69b3a7b2d91f57dedb0110da6f54c442155b385e6"
         },
         {
           "id": "manifest-adapter-results",
@@ -213,7 +213,7 @@
           "id": "bubblewrap-execution",
           "path": "dataset.bubblewrap-execution.json",
           "schema": null,
-          "case_ids_sha256": "be2193bee00d689ae9e7d9c6834d6e12f896a7bcf9b746e07f4f4b5aa4ff2115"
+          "case_ids_sha256": "5fda9fe77f921f6c370efebe718c6ea503b9c4c93953b97e941e9abc29d7bdd5"
         },
         {
           "id": "command-execution",
@@ -255,19 +255,19 @@
           "id": "dataset-schema-declarations",
           "path": "dataset.dataset-schema-declarations.yaml",
           "schema": null,
-          "case_ids_sha256": "61cbefed55e54cbde4aa3b19a3ee92044f494aea35a4679a0830e69e960b6bd0"
+          "case_ids_sha256": "cc05ff3ef975e8121b1467e1e409d1d721e680d321a33e6d9ba223addbef4ca1"
         },
         {
           "id": "directory-and-coverage-sources",
           "path": "dataset.directory-and-coverage-sources.yaml",
           "schema": null,
-          "case_ids_sha256": "e88e784976fa8140da47001219bebcb04c8444231e2f4bd0795e26a51243e17f"
+          "case_ids_sha256": "b3d2486334db39fe06a86929cbb0d1edf2a070e7cddcc04964f0393fbc5ee226"
         },
         {
           "id": "filesystem-declarations",
           "path": "dataset.filesystem-declarations.yaml",
           "schema": null,
-          "case_ids_sha256": "4a9b556ba0c56542bc4da48db23b59770c885773f2ab3fe12fd3708fdaa4862f"
+          "case_ids_sha256": "9031f463149237949b33d06248bd37e70e0855455a98dc5095f8e3161e83e3f5"
         },
         {
           "id": "language-and-coverage-policy",

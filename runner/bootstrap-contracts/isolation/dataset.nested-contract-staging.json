@@ -54,7 +54,7 @@
         "success": true
       },
       "predicate": "contains(.stdout, 'parent-directory-grant')",
-      "coverage_fingerprint": "45b66b1c89d064f4243b8992fae20fff"
+      "coverage_fingerprint": "8b75d6d56ef7d755ef27481a5ee9f483"
     },
     {
       "id": "nested-child-reads-parent-directory-landlock",
@@ -83,7 +83,7 @@
         "success": true
       },
       "predicate": "contains(.stdout, 'parent-directory-grant')",
-      "coverage_fingerprint": "1f37409b8d05e6f568264952bb3a1fcb"
+      "coverage_fingerprint": "4e7a6f972619e340c94a70049f01ad60"
     },
     {
       "id": "nested-child-parent-directory-is-mounted-bwrap",
@@ -112,7 +112,7 @@
         "success": true
       },
       "predicate": "contains(.stdout, '--ro-bind') AND contains(.stdout, 'shared-data')",
-      "coverage_fingerprint": "252c81b814a2e605cbae057fafee7536"
+      "coverage_fingerprint": "cb64ecb179eaa73e0bd07d2b595ae4a5"
     },
     {
       "id": "nested-child-writes-parent-directory-tempdir",
@@ -144,7 +144,7 @@
         "success": true
       },
       "predicate": "contains(.stdout, 'nested-write-grant')",
-      "coverage_fingerprint": "3309ea52e6f69b21f242098dfe227570"
+      "coverage_fingerprint": "db1f6e57019c15cdec5467e4476c1d41"
     },
     {
       "id": "nested-child-writes-parent-directory-landlock",
@@ -176,7 +176,7 @@
         "success": true
       },
       "predicate": "contains(.stdout, 'nested-write-grant')",
-      "coverage_fingerprint": "19c4a5b54b70c19bd5a797aa63f420b6"
+      "coverage_fingerprint": "350a83ac044674851425ae672e768b9e"
     },
     {
       "id": "nested-child-parent-write-directory-is-mounted-bwrap",
@@ -208,7 +208,7 @@
         "success": true
       },
       "predicate": "contains(.stdout, '--bind') AND contains(.stdout, 'shared-output')",
-      "coverage_fingerprint": "28919f9c8a3fad59e5daf07a2e2d9310"
+      "coverage_fingerprint": "b6086b126916fe5ff153986dddcc6e91"
     },
     {
       "id": "nested-child-tempdir-rejects-absolute-read-outside-tree",
@@ -298,7 +298,7 @@
       "expected": {
         "error_contains": "cannot resolve nested contract manifest"
       },
-      "coverage_fingerprint": "e5d37cf953d5aa79ad7fe6aff10baf66"
+      "coverage_fingerprint": "82d2a1e69818265b46c336443f11d0ea"
     },
     {
       "id": "reject-nested-cycles-and-package-escape",
@@ -309,7 +309,7 @@
         "cycle_rejected": true,
         "package_escape_rejected": true
       },
-      "coverage_fingerprint": "a50860d13d986bdc082b35774b13d918"
+      "coverage_fingerprint": "1e541af4d49f70d2986e5e391b8513a2"
     }
   ]
 }

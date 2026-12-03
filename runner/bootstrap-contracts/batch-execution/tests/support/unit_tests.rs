@@ -1,6 +1,37 @@
 use super::*;
 
 #[test]
+fn declared_plan_paths_deduplicates_repeated_filesystem_entries() {
+    let plan = ManifestPlan {
+        manifest: Manifest {
+            version: "1".into(),
+            name: "duplicate-paths".into(),
+            datasets: Vec::new(),
+            coverage_sources: Vec::new(),
+            minimum_coverage_percent: 100.0,
+            metadata: None,
+            supplemental_tests: Vec::new(),
+            nested_contracts: Vec::new(),
+            directories: std::collections::BTreeMap::new(),
+            execution: None,
+            language_adapter: None,
+            filesystem: runner_manifest::FileSystem {
+                read: vec!["validator.py".into(), "validator.py".into()],
+                write: Vec::new(),
+            },
+        },
+        manifest_path: PathBuf::from("/package/open-contract.yaml"),
+        package_root: PathBuf::from("/package"),
+        language_adapter: None,
+    };
+
+    assert_eq!(
+        declared_plan_paths(&[(plan, PathBuf::new())]),
+        (vec!["validator.py".to_owned()], Vec::new())
+    );
+}
+
+#[test]
 fn adapter_coverage_schema_rejects_covered_lines_outside_executable_set() {
     let valid = json!({
         "coverage_lines": [{"path":"validator.py", "executable_lines":[1, 2], "covered_lines":[1]}]

@@ -2,7 +2,9 @@ use open_contract_language_rust::run_dataset;
 use serde_json::Value;
 use std::io::{self, Read};
 
+#[path = "src/validator.rs"]
 mod validator;
+#[path = "src/implementation.rs"]
 mod implementation;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
