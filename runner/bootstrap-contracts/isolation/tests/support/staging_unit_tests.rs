@@ -9,6 +9,7 @@ fn exercise_copy_error_paths_inner() -> Result<(), String> {
     let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     for relative in [
         "Cargo.toml",
+        "public-interface.json",
         "src/lib.rs",
         "src/backend.rs",
         "support/helper.py",
@@ -25,7 +26,7 @@ fn exercise_copy_error_paths_inner() -> Result<(), String> {
     let manifest = package.path().join("isolation-package.fixture.yaml");
     fs::write(
         &manifest,
-        "version: '1'\nname: isolation-bootstrap\nminimum_coverage_percent: 100\ndatasets: [dataset.json]\ncoverage_sources: [src/lib.rs, src/backend.rs]\nfilesystem:\n  read: [dataset.json, src/lib.rs, src/backend.rs, Cargo.toml, support]\n  write: [reports, reports/result.json, reports/nested/result.json]\n",
+        "version: '1'\nname: isolation-bootstrap\nminimum_coverage_percent: 100\ndatasets: [dataset.json]\nimplementation: {sources: [src], interface: [public-interface.json]}\nfilesystem:\n  read: [dataset.json, public-interface.json, src, Cargo.toml, support]\n  write: [reports, reports/result.json, reports/nested/result.json]\n",
     )
     .map_err(|error| error.to_string())?;
     let staging_plan =
@@ -245,12 +246,16 @@ fn exercise_copy_error_paths_inner() -> Result<(), String> {
         let external_child = tempfile::tempdir().map_err(|error| error.to_string())?;
         fs::write(
             external_child.path().join("contract.yaml"),
-            "version: \"1\"\nname: child\ndatasets: [dataset.json]\ncoverage_sources: []\nminimum_coverage_percent: 100\nfilesystem:\n  read: [dataset.json, validator.txt]\n  write: []\n",
+            "version: \"1\"\nname: child\ndatasets: [dataset.json]\nimplementation: {sources: [src], interface: [public-interface.json]}\nminimum_coverage_percent: 100\nfilesystem:\n  read: [dataset.json, public-interface.json, src]\n  write: []\n",
         )
         .map_err(|error| error.to_string())?;
         fs::write(external_child.path().join("dataset.json"), "{}")
             .map_err(|error| error.to_string())?;
-        fs::write(external_child.path().join("validator.txt"), "validator")
+        fs::create_dir_all(external_child.path().join("src"))
+            .map_err(|error| error.to_string())?;
+        fs::write(external_child.path().join("src/validator.txt"), "validator")
+            .map_err(|error| error.to_string())?;
+        fs::write(external_child.path().join("public-interface.json"), r#"{"interface":{"functions":{"validate":{"parameters":{"value":"any"},"returns":"any"}}}}"#)
             .map_err(|error| error.to_string())?;
         std::os::unix::fs::symlink(
             external_child.path().join("contract.yaml"),

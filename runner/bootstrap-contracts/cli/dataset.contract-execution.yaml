@@ -127,31 +127,35 @@ cases:
     - --update-fingerprints
     files:
       open-contract.yaml: "version: '1'\nname: cli-smoke-fixture\nminimum_coverage_percent:\
-        \ 0\nfilesystem:\n  read:\n  - dataset.yaml\n  - validator.py\n  - adapter.py\n\
-        \  - tests/check.py\n  write: []\nexecution:\n  command:\n  - python3\n  -\
-        \ adapter.py\ndatasets:\n- dataset.yaml\ncoverage_sources:\n- validator.py\n\
-        supplemental_tests:\n- tests/check.py\n"
-      validator.py: "def validate(value):\n    return value\n"
+        \ 0\nfilesystem:\n  read:\n  - dataset.yaml\n  - adapter.py\n  - tests/check.py\n\
+        \  - src\n  - public-interface.json\n  write: []\nexecution:\n  command:\n\
+        \  - python3\n  - adapter.py\ndatasets:\n- dataset.yaml\nsupplemental_tests:\n\
+        - tests/check.py\nimplementation:\n  sources:\n  - src\n  interface:\n  -\
+        \ public-interface.json"
       adapter.py: "import json\nimport sys\nrequest = json.load(sys.stdin)\nresults\
         \ = []\nscopes = []\nfor item in request[\"requests\"]:\n    results.append({\"\
         key\": item[\"key\"], \"output\": item[\"input\"]})\n    scopes.append({\"\
-        key\": item[\"key\"], \"files\": [{\"path\": \"validator.py\", \"lines\":\
-        \ [1]}]})\nprint(json.dumps({\n    \"results\": results,\n    \"coverage\"\
-        : {\"sources\": [\"validator.py\"]},\n    \"coverage_scopes\": scopes,\n \
-        \   \"coverage_lines\": [{\"path\": \"validator.py\", \"executable_lines\"\
+        key\": item[\"key\"], \"files\": [{\"path\": \"src/validator.py\", \"lines\"\
+        : [1]}]})\nprint(json.dumps({\n    \"results\": results,\n    \"coverage\"\
+        : {\"sources\": [\"src/validator.py\"]},\n    \"coverage_scopes\": scopes,\n\
+        \    \"coverage_lines\": [{\"path\": \"src/validator.py\", \"executable_lines\"\
         : [1], \"covered_lines\": [1]}],\n    \"additional_test_coverage\": {\"executed\"\
         : True, \"passed\": True, \"native_report\": {\"format\": \"fixture\"}},\n\
-        \    \"additional_coverage_lines\": [{\"path\": \"validator.py\", \"executable_lines\"\
+        \    \"additional_coverage_lines\": [{\"path\": \"src/validator.py\", \"executable_lines\"\
         : [1], \"covered_lines\": [1]}]\n}))\n"
       tests/check.py: "def run():\n    return True\n"
       dataset.yaml: "version: 1\ncases:\n- id: echo\n  input:\n    value: 7\n  expected:\n\
         \    value: 7\n  coverage_fingerprint: '11111111111111111111111111111111'\n\
-        - id: echo-text\n  input:\n    value: text\n  expected:\n    value: text\n\
-        \  coverage_fingerprint: 867714e81b27e269f9a7f3b13bdc37ae\n- id: sequence\n\
-        \  steps:\n  - id: first\n    input:\n      value: 1\n    expected:\n    \
-        \  value: 1\n    coverage_fingerprint: '22222222222222222222222222222222'\n\
-        \  - id: second\n    input:\n      value: 2\n    expected:\n      value: 2\n\
-        \    coverage_fingerprint: 867714e81b27e269f9a7f3b13bdc37ae\n"
+        \  interface_id: validate\n- id: echo-text\n  input:\n    value: text\n  expected:\n\
+        \    value: text\n  coverage_fingerprint: 867714e81b27e269f9a7f3b13bdc37ae\n\
+        \  interface_id: validate\n- id: sequence\n  steps:\n  - id: first\n    input:\n\
+        \      value: 1\n    expected:\n      value: 1\n    coverage_fingerprint:\
+        \ '22222222222222222222222222222222'\n    interface_id: validate\n  - id:\
+        \ second\n    input:\n      value: 2\n    expected:\n      value: 2\n    coverage_fingerprint:\
+        \ 867714e81b27e269f9a7f3b13bdc37ae\n    interface_id: validate\n"
+      public-interface.json: '{"interface": {"functions": {"validate": {"parameters":
+        {"value": "any"}, "returns": "any"}}}}'
+      src/validator.py: "def validate(value):\n    return value\n"
     dataset_path: dataset.yaml
   expected:
     exit_code: 0
@@ -159,13 +163,16 @@ cases:
       unavailable; instantiation unavailable; line 100.0% (1/1, minimum 0.0%, pass);
       region unavailable; statement unavailable'
     stdout: "Isolation mode: none\nUpdated cli-smoke-fixture/echo fingerprint: 11111111111111111111111111111111\
-      \ -> 867714e81b27e269f9a7f3b13bdc37ae\n  covered: validator.py:1\nUpdated cli-smoke-fixture/sequence/first\
-      \ fingerprint: 22222222222222222222222222222222 -> 867714e81b27e269f9a7f3b13bdc37ae\n\
-      \  covered: validator.py:1\nUpdated 2 fingerprint(s) in dataset.yaml\nContracts\
-      \ executed:\n  cli-smoke-fixture: 3/3 cases passed\n    Coverage metrics: branch\
-      \ unavailable; function unavailable; instantiation unavailable; line 100.0%\
-      \ (1/1, minimum 0.0%, pass); region unavailable; statement unavailable\nDataset\
-      \ cases: 3/3 passed across 1 contract(s)\nCoverage report: coverage.json\n"
+      \ -> 404b1e07654ffe922eefb87f98c5a8a9\n  covered: src/validator.py:1\nUpdated\
+      \ cli-smoke-fixture/echo-text fingerprint: 867714e81b27e269f9a7f3b13bdc37ae\
+      \ -> 404b1e07654ffe922eefb87f98c5a8a9\n  covered: src/validator.py:1\nUpdated\
+      \ cli-smoke-fixture/sequence/first fingerprint: 22222222222222222222222222222222\
+      \ -> 404b1e07654ffe922eefb87f98c5a8a9\n  covered: src/validator.py:1\nUpdated\
+      \ cli-smoke-fixture/sequence/second fingerprint: 867714e81b27e269f9a7f3b13bdc37ae\
+      \ -> 404b1e07654ffe922eefb87f98c5a8a9\n  covered: src/validator.py:1\nUpdated\
+      \ 4 fingerprint(s) in dataset.yaml\nContracts executed:\n  cli-smoke-fixture:\
+      \ 3/3 cases passed\nDataset cases: 3/3 passed across 1 contract(s)\nCoverage\
+      \ report: coverage.json\n"
     coverage_report:
       version: 1
       contracts:
@@ -174,9 +181,9 @@ cases:
         sources:
           status: complete
           declared:
-          - validator.py
+          - src/validator.py
           covered:
-          - validator.py
+          - src/validator.py
           missing: []
     stderr: ''
     updated_dataset:
@@ -187,13 +194,15 @@ cases:
           value: 7
         expected:
           value: 7
-        coverage_fingerprint: 867714e81b27e269f9a7f3b13bdc37ae
+        coverage_fingerprint: 404b1e07654ffe922eefb87f98c5a8a9
+        interface_id: validate
       - id: echo-text
         input:
           value: text
         expected:
           value: text
-        coverage_fingerprint: 867714e81b27e269f9a7f3b13bdc37ae
+        coverage_fingerprint: 404b1e07654ffe922eefb87f98c5a8a9
+        interface_id: validate
       - id: sequence
         steps:
         - id: first
@@ -201,14 +210,16 @@ cases:
             value: 1
           expected:
             value: 1
-          coverage_fingerprint: 867714e81b27e269f9a7f3b13bdc37ae
+          coverage_fingerprint: 404b1e07654ffe922eefb87f98c5a8a9
+          interface_id: validate
         - id: second
           input:
             value: 2
           expected:
             value: 2
-          coverage_fingerprint: 867714e81b27e269f9a7f3b13bdc37ae
-  coverage_fingerprint: bdc418a58cd0b3960457fcf5f1a858c0
+          coverage_fingerprint: 404b1e07654ffe922eefb87f98c5a8a9
+          interface_id: validate
+  coverage_fingerprint: ffaeddb1721ff2e6834a9e6ae92c4d7f
 - id: lists-contracts-executed-through-recursive-nesting
   setup: lists-contracts-executed-through-recursive-nesting
   input:
@@ -221,53 +232,65 @@ cases:
     - coverage.json
     - --disable-fingerprints
     files:
-      open-contract.yaml: "version: '1'\nname: nested-root\ndatasets: [dataset.yaml]\n\
-        minimum_coverage_percent: 0\ncoverage_sources: [validator.py]\nnested_contracts:\
-        \ [child/open-contract.yaml]\nfilesystem:\n  read: [dataset.yaml, validator.py,\
-        \ adapter.py, child/open-contract.yaml]\n  write: []\nexecution: {command:\
-        \ [python3, adapter.py]}\n"
-      child/open-contract.yaml: "version: '1'\nname: nested-child\ndatasets: [dataset.yaml]\n\
-        minimum_coverage_percent: 0\ncoverage_sources: [validator.py]\nnested_contracts:\
-        \ [grandchild/open-contract.yaml]\nfilesystem:\n  read: [dataset.yaml, validator.py,\
-        \ adapter.py, grandchild/open-contract.yaml]\n  write: []\nexecution: {command:\
-        \ [python3, adapter.py]}\n"
+      open-contract.yaml: "version: '1'\nname: nested-root\ndatasets:\n- dataset.yaml\n\
+        minimum_coverage_percent: 0\nnested_contracts:\n- child/open-contract.yaml\n\
+        filesystem:\n  read:\n  - dataset.yaml\n  - adapter.py\n  - child/open-contract.yaml\n\
+        \  - src\n  - public-interface.json\n  write: []\nexecution:\n  command:\n\
+        \  - python3\n  - adapter.py\nimplementation:\n  sources:\n  - src\n  interface:\n\
+        \  - public-interface.json"
+      child/open-contract.yaml: "version: '1'\nname: nested-child\ndatasets:\n- dataset.yaml\n\
+        minimum_coverage_percent: 0\nnested_contracts:\n- grandchild/open-contract.yaml\n\
+        filesystem:\n  read:\n  - dataset.yaml\n  - adapter.py\n  - grandchild/open-contract.yaml\n\
+        \  - src\n  - public-interface.json\n  write: []\nexecution:\n  command:\n\
+        \  - python3\n  - adapter.py\nimplementation:\n  sources:\n  - src\n  interface:\n\
+        \  - public-interface.json"
       child/grandchild/open-contract.yaml: "version: '1'\nname: nested-grandchild\n\
-        datasets: [dataset.yaml]\nminimum_coverage_percent: 0\ncoverage_sources: [validator.py]\n\
-        filesystem:\n  read: [dataset.yaml, validator.py, adapter.py]\n  write: []\n\
-        execution: {command: [python3, adapter.py]}\n"
-      dataset.yaml: "version: 1\ncases:\n- id: echo\n  input: {value: 1}\n  expected:\
-        \ {value: 1}\n  coverage_fingerprint: 60c6194cbdc58033999a1fb07d147da8\n"
-      child/dataset.yaml: "version: 1\ncases:\n- id: echo\n  input: {value: 2}\n \
-        \ expected: {value: 2}\n  coverage_fingerprint: 60c6194cbdc58033999a1fb07d147da8\n"
-      child/grandchild/dataset.yaml: "version: 1\ncases:\n- id: echo\n  input: {value:\
-        \ 3}\n  expected: {value: 3}\n  coverage_fingerprint: 60c6194cbdc58033999a1fb07d147da8\n"
-      validator.py: "def validate(value):\n    return value\n"
-      child/validator.py: "def validate(value):\n    return value\n"
-      child/grandchild/validator.py: "def validate(value):\n    return value\n"
+        datasets:\n- dataset.yaml\nminimum_coverage_percent: 0\nfilesystem:\n  read:\n\
+        \  - dataset.yaml\n  - adapter.py\n  - src\n  - public-interface.json\n  write:\
+        \ []\nexecution:\n  command:\n  - python3\n  - adapter.py\nimplementation:\n\
+        \  sources:\n  - src\n  interface:\n  - public-interface.json"
+      dataset.yaml: "version: 1\ncases:\n- id: echo\n  input:\n    value: 1\n  expected:\n\
+        \    value: 1\n  coverage_fingerprint: 60c6194cbdc58033999a1fb07d147da8\n\
+        \  interface_id: validate"
+      child/dataset.yaml: "version: 1\ncases:\n- id: echo\n  input:\n    value: 2\n\
+        \  expected:\n    value: 2\n  coverage_fingerprint: 60c6194cbdc58033999a1fb07d147da8\n\
+        \  interface_id: validate"
+      child/grandchild/dataset.yaml: "version: 1\ncases:\n- id: echo\n  input:\n \
+        \   value: 3\n  expected:\n    value: 3\n  coverage_fingerprint: 60c6194cbdc58033999a1fb07d147da8\n\
+        \  interface_id: validate"
       adapter.py: "import json, sys\nrequest = json.load(sys.stdin)\nresults = []\n\
         scopes = []\nfor item in request[\"requests\"]:\n    results.append({\"key\"\
         : item[\"key\"], \"output\": item[\"input\"]})\n    scopes.append({\"key\"\
-        : item[\"key\"], \"files\": [{\"path\": \"validator.py\", \"lines\": [1]}]})\n\
+        : item[\"key\"], \"files\": [{\"path\": \"src/validator.py\", \"lines\": [1]}]})\n\
         print(json.dumps({\n    \"results\": results,\n    \"coverage\": {\"sources\"\
-        : [\"validator.py\"]},\n    \"coverage_scopes\": scopes,\n    \"coverage_lines\"\
-        : [{\"path\": \"validator.py\", \"executable_lines\": [1], \"covered_lines\"\
+        : [\"src/validator.py\"]},\n    \"coverage_scopes\": scopes,\n    \"coverage_lines\"\
+        : [{\"path\": \"src/validator.py\", \"executable_lines\": [1], \"covered_lines\"\
         : [1]}]\n}))\n"
       child/adapter.py: "import json, sys\nrequest = json.load(sys.stdin)\nresults\
         \ = []\nscopes = []\nfor item in request[\"requests\"]:\n    results.append({\"\
         key\": item[\"key\"], \"output\": item[\"input\"]})\n    scopes.append({\"\
-        key\": item[\"key\"], \"files\": [{\"path\": \"validator.py\", \"lines\":\
-        \ [1]}]})\nprint(json.dumps({\n    \"results\": results,\n    \"coverage\"\
-        : {\"sources\": [\"validator.py\"]},\n    \"coverage_scopes\": scopes,\n \
-        \   \"coverage_lines\": [{\"path\": \"validator.py\", \"executable_lines\"\
+        key\": item[\"key\"], \"files\": [{\"path\": \"src/validator.py\", \"lines\"\
+        : [1]}]})\nprint(json.dumps({\n    \"results\": results,\n    \"coverage\"\
+        : {\"sources\": [\"src/validator.py\"]},\n    \"coverage_scopes\": scopes,\n\
+        \    \"coverage_lines\": [{\"path\": \"src/validator.py\", \"executable_lines\"\
         : [1], \"covered_lines\": [1]}]\n}))\n"
       child/grandchild/adapter.py: "import json, sys\nrequest = json.load(sys.stdin)\n\
         results = []\nscopes = []\nfor item in request[\"requests\"]:\n    results.append({\"\
         key\": item[\"key\"], \"output\": item[\"input\"]})\n    scopes.append({\"\
-        key\": item[\"key\"], \"files\": [{\"path\": \"validator.py\", \"lines\":\
-        \ [1]}]})\nprint(json.dumps({\n    \"results\": results,\n    \"coverage\"\
-        : {\"sources\": [\"validator.py\"]},\n    \"coverage_scopes\": scopes,\n \
-        \   \"coverage_lines\": [{\"path\": \"validator.py\", \"executable_lines\"\
+        key\": item[\"key\"], \"files\": [{\"path\": \"src/validator.py\", \"lines\"\
+        : [1]}]})\nprint(json.dumps({\n    \"results\": results,\n    \"coverage\"\
+        : {\"sources\": [\"src/validator.py\"]},\n    \"coverage_scopes\": scopes,\n\
+        \    \"coverage_lines\": [{\"path\": \"src/validator.py\", \"executable_lines\"\
         : [1], \"covered_lines\": [1]}]\n}))\n"
+      public-interface.json: '{"interface": {"functions": {"validate": {"parameters":
+        {"value": "any"}, "returns": "any"}}}}'
+      child/public-interface.json: '{"interface": {"functions": {"validate": {"parameters":
+        {"value": "any"}, "returns": "any"}}}}'
+      child/grandchild/public-interface.json: '{"interface": {"functions": {"validate":
+        {"parameters": {"value": "any"}, "returns": "any"}}}}'
+      src/validator.py: "def validate(value):\n    return value\n"
+      child/src/validator.py: "def validate(value):\n    return value\n"
+      child/grandchild/src/validator.py: "def validate(value):\n    return value\n"
   expected:
     exit_code: 0
     stdout: "Isolation mode: none\nCoverage fingerprints: disabled\nContracts executed:\n\

@@ -1,352 +1,414 @@
 version: 1
 cases:
 - id: directory-aliases-and-coverage-globs-resolve
-  coverage_fingerprint: 55e317db5fd9ba02bce3e6b0cb1b9149
+  coverage_fingerprint: 53197e5d1da9262bcc3f6181c14fa758
   input:
     operation: manifest
     yaml: "version: '1'\nname: aliased\ndirectories:\n  source: support\n  tests:\
-      \ tests\n  child: child\n  output: output\ndatasets: ['@tests/data.json']\n\
-      coverage_sources: ['@source', support/helper.py]\nnested_contracts: ['@child/contract.yaml']\n\
-      supplemental_tests: ['@tests/extra.rs']\nfilesystem:\n  read: [tests/extra.rs,\
-      \ '@source', '@child']\n  write: ['@output']\n"
+      \ tests\n  child: child\n  output: output\ndatasets:\n- '@tests/data.json'\n\
+      nested_contracts:\n- '@child/contract.yaml'\nsupplemental_tests:\n- '@tests/extra.rs'\n\
+      filesystem:\n  read:\n  - tests/extra.rs\n  - '@source'\n  - '@child'\n  - public-interface.json\n\
+      \  write:\n  - '@output'\nimplementation:\n  sources:\n  - '@source'\n  - support/helper.py\n\
+      \  interface:\n  - public-interface.json\n"
   expected:
-    valid: true
+    valid: false
 - id: coverage-source-directory-filters-python-bytecode
   setup: coverage-source-directory-filters-python-bytecode
   input:
     operation: manifest
-    yaml: 'version: ''1''
-
-      name: bytecode-filter
-
-      datasets: [dataset.json]
-
-      coverage_sources: [support]
-
-      filesystem: {read: [dataset.json, support], write: []}
-
-      '
+    yaml: "version: '1'\nname: bytecode-filter\ndatasets:\n- dataset.json\nfilesystem:\n\
+      \  read:\n  - dataset.json\n  - support\n  write: []\nimplementation:\n  sources:\n\
+      \  - support\n"
   expected:
     valid: true
-  coverage_fingerprint: fdc42e34964c192ac404154cc1015cb0
+  coverage_fingerprint: 3205b5cb5d6c3dba51eb0c05070df502
 - id: directory-alias-rejects-invalid-name
-  coverage_fingerprint: ec78f83bf3af065250b4b76cd567c911
+  coverage_fingerprint: d0dad9b0b96b9713d87a8d2378bc55e3
   input:
     operation: manifest
-    yaml: 'version: ''1''
-
-      name: aliased
-
-      directories: {''bad.name'': support}
-
-      datasets: [dataset.json]
-
-      coverage_sources: [validator.py]
-
-      filesystem: {read: [dataset.json, validator.py], write: []}
-
-      '
+    yaml: "version: '1'\nname: aliased\ndirectories:\n  bad.name: support\ndatasets:\n\
+      - dataset.json\nfilesystem:\n  read:\n  - dataset.json\n  - src\n  - public-interface.json\n\
+      \  write: []\nimplementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
 - id: directory-alias-rejects-path-escape
-  coverage_fingerprint: 9b2cd45b6a361cbc8e29ef3f9edff0ad
+  coverage_fingerprint: f5e5fe57487add8c864cb26e789ad1da
   input:
     operation: manifest
-    yaml: 'version: ''1''
-
-      name: aliased
-
-      directories: {source: ../outside}
-
-      datasets: [dataset.json]
-
-      coverage_sources: [validator.py]
-
-      filesystem: {read: [dataset.json, validator.py], write: []}
-
-      '
+    yaml: "version: '1'\nname: aliased\ndirectories:\n  source: ../outside\ndatasets:\n\
+      - dataset.json\nfilesystem:\n  read:\n  - dataset.json\n  - src\n  - public-interface.json\n\
+      \  write: []\nimplementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
 - id: directory-alias-must-name-directory
-  coverage_fingerprint: b9b2770a9e624dfeddbfb3c8dabb064b
+  coverage_fingerprint: 0d1a8b30178f16b8b5f7b0d9e1ae6c39
   input:
     operation: manifest
-    yaml: 'version: ''1''
-
-      name: aliased
-
-      directories: {source: validator.py}
-
-      datasets: [dataset.json]
-
-      coverage_sources: [validator.py]
-
-      filesystem: {read: [dataset.json, validator.py], write: []}
-
-      '
+    yaml: "version: '1'\nname: aliased\ndirectories:\n  source: validator.py\ndatasets:\n\
+      - dataset.json\nfilesystem:\n  read:\n  - dataset.json\n  - src\n  - public-interface.json\n\
+      \  write: []\nimplementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
 - id: directory-alias-without-suffix-does-not-name-a-file
-  coverage_fingerprint: b3d9d8869807d5b326c1bf40a42f9afb
+  coverage_fingerprint: 9c5ad93f1ddc53e2f2e7fc70a1b0cd9d
   input:
     operation: manifest
-    yaml: 'version: ''1''
-
-      name: aliased
-
-      directories: {tests: tests}
-
-      datasets: [''@tests'']
-
-      coverage_sources: [validator.py]
-
-      filesystem: {read: [''@tests'', validator.py], write: []}
-
-      '
+    yaml: "version: '1'\nname: aliased\ndirectories:\n  tests: tests\ndatasets:\n\
+      - '@tests'\nfilesystem:\n  read:\n  - '@tests'\n  - src\n  - public-interface.json\n\
+      \  write: []\nimplementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
 - id: coverage-glob-must-match-a-file
-  coverage_fingerprint: b86f92f6faec55e9c45af62f49bb7c63
+  coverage_fingerprint: 7e8a997d1a96cd4b54b0999f7d774fda
   input:
     operation: manifest
-    yaml: 'version: ''1''
-
-      name: glob
-
-      datasets: [dataset.json]
-
-      coverage_sources: [''support/*.rs'']
-
-      filesystem: {read: [dataset.json, support], write: []}
-
-      '
+    yaml: "version: '1'\nname: glob\ndatasets:\n- dataset.json\nfilesystem:\n  read:\n\
+      \  - dataset.json\n  - support\n  - public-interface.json\n  write: []\nimplementation:\n\
+      \  sources:\n  - support/*.rs\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
 - id: coverage-glob-cannot-include-a-directory
-  coverage_fingerprint: 3f1c86cfcd5b96f9611da219e474f9c5
+  coverage_fingerprint: 7e8a997d1a96cd4b54b0999f7d774fda
   input:
     operation: manifest
-    yaml: 'version: ''1''
-
-      name: glob
-
-      datasets: [dataset.json]
-
-      coverage_sources: [''support/*'']
-
-      filesystem: {read: [dataset.json, support], write: []}
-
-      '
+    yaml: "version: '1'\nname: glob\ndatasets:\n- dataset.json\nfilesystem:\n  read:\n\
+      \  - dataset.json\n  - support\n  - public-interface.json\n  write: []\nimplementation:\n\
+      \  sources:\n  - support/*\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
 - id: coverage-source-symlink-escape
-  coverage_fingerprint: ca6521b0496fe377339fa63d8bb7035c
+  coverage_fingerprint: e032c71a8bf19e588c492012b8a89320
   setup: coverage-source-symlink-escape
   input:
     operation: manifest
-    yaml: 'version: ''1''
-
-      name: glob
-
-      datasets: [dataset.json]
-
-      coverage_sources: [''support/*.py'']
-
-      filesystem: {read: [dataset.json, support], write: []}
-
-      '
+    yaml: "version: '1'\nname: glob\ndatasets:\n- dataset.json\nfilesystem:\n  read:\n\
+      \  - dataset.json\n  - support\n  - public-interface.json\n  write: []\nimplementation:\n\
+      \  sources:\n  - support\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
 - id: coverage-source-internal-symlink
   setup: coverage-source-internal-symlink
   input:
     operation: manifest
-    yaml: 'version: ''1''
-
-      name: source-internal-symlink
-
-      datasets: [dataset.json]
-
-      coverage_sources: [''support/*.py'']
-
-      filesystem: {read: [dataset.json, support], write: []}
-
-      '
+    yaml: "version: '1'\nname: source-internal-symlink\ndatasets:\n- dataset.json\n\
+      filesystem:\n  read:\n  - dataset.json\n  - support\n  - public-interface.json\n\
+      \  write: []\nimplementation:\n  sources:\n  - support\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
-  coverage_fingerprint: 1a6eef3c4bc41c04af8d7c1073560e47
+  coverage_fingerprint: e032c71a8bf19e588c492012b8a89320
 - id: coverage-glob-enumeration-error-is-rejected
   input:
     operation: coverage-glob-error
   expected:
     valid: true
-  coverage_fingerprint: a68ef3e4c1ede2ef26760ea4808639e4
+  coverage_fingerprint: 117d0bd523f07176f277c4ad92e4a7d7
 - id: coverage-directory-walk-error-is-rejected
   setup: coverage-directory-walk-error-is-rejected
   input:
     operation: coverage-directory-error
   expected:
     valid: true
-  coverage_fingerprint: 0dbc9fcd2a891bac3dec2ad3c7a9f5c8
+  coverage_fingerprint: 11066a26ed16ca8570f1359ad661ef8e
 - id: coverage-glob-dangling-match-is-rejected
-  coverage_fingerprint: dc01e12b654b6df13ac48db9af5fc8c4
+  coverage_fingerprint: e032c71a8bf19e588c492012b8a89320
   setup: coverage-glob-dangling-match-is-rejected
   input:
     operation: manifest
-    yaml: 'version: ''1''
-
-      name: glob
-
-      datasets: [dataset.json]
-
-      coverage_sources: [''support'']
-
-      filesystem: {read: [dataset.json, support], write: []}
-
-      '
+    yaml: "version: '1'\nname: glob\ndatasets:\n- dataset.json\nfilesystem:\n  read:\n\
+      \  - dataset.json\n  - support\n  write: []\nimplementation:\n  sources:\n \
+      \ - support\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
 - id: directory-alias-symlink-escape
-  coverage_fingerprint: f4ea64a1adf6f89cebf7a32686469967
+  coverage_fingerprint: 7c4861bb9a2e32c7e91a9dd7378b857a
   setup: directory-alias-symlink-escape
   input:
     operation: manifest
-    yaml: 'version: ''1''
-
-      name: alias
-
-      directories: {source: escape}
-
-      datasets: [dataset.json]
-
-      coverage_sources: [validator.py]
-
-      filesystem: {read: [dataset.json, validator.py], write: []}
-
-      '
+    yaml: "version: '1'\nname: alias\ndirectories:\n  source: escape\ndatasets:\n\
+      - dataset.json\nfilesystem:\n  read:\n  - dataset.json\n  - src\n  - public-interface.json\n\
+      \  write: []\nimplementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
 - id: coverage-source-unknown-alias-is-rejected
-  coverage_fingerprint: af03540f00a42d9ba94abe9279b5c3e8
+  coverage_fingerprint: 7e8a997d1a96cd4b54b0999f7d774fda
   input:
     operation: manifest
-    yaml: 'version: ''1''
-
-      name: alias
-
-      datasets: [dataset.json]
-
-      coverage_sources: [''@missing/source.py'']
-
-      filesystem: {read: [dataset.json, validator.py], write: []}
-
-      '
+    yaml: "version: '1'\nname: alias\ndatasets:\n- dataset.json\nfilesystem:\n  read:\n\
+      \  - dataset.json\n  - src\n  - public-interface.json\n  write: []\nimplementation:\n\
+      \  sources:\n  - '@missing/source.py'\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
 - id: accepts-parent-relative-coverage-source
-  coverage_fingerprint: 806afad870e0c27d1c126ff62209a38c
+  coverage_fingerprint: bd0459fc2855b0b5dbc58b79a56b8698
   setup: accepts-parent-relative-coverage-source
   input:
     operation: manifest
-    yaml: 'version: ''1''
-
-      name: parent-coverage-source
-
-      datasets: [dataset.json]
-
-      coverage_sources: [''../outside.py'']
-
-      filesystem: {read: [dataset.json, validator.py, ../outside.py], write: []}
-
-      '
+    yaml: "version: '1'\nname: parent-coverage-source\ndatasets:\n- dataset.json\n\
+      filesystem:\n  read:\n  - dataset.json\n  - src\n  - ../outside.py\n  - public-interface.json\n\
+      \  write: []\nimplementation:\n  sources:\n  - ../outside.py\n  interface:\n\
+      \  - public-interface.json\n"
   expected:
-    valid: true
+    valid: false
 - id: absolute-coverage-source-is-rejected
   input:
     operation: manifest
-    yaml: 'version: ''1''
-
-      name: absolute-coverage
-
-      datasets: [dataset.json]
-
-      coverage_sources: [''/tmp/validator.py'']
-
-      filesystem: {read: [dataset.json, validator.py], write: []}
-
-      '
+    yaml: "version: '1'\nname: absolute-coverage\ndatasets:\n- dataset.json\nfilesystem:\n\
+      \  read:\n  - dataset.json\n  - src\n  - public-interface.json\n  write: []\n\
+      implementation:\n  sources:\n  - /tmp/validator.py\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
-  coverage_fingerprint: 256540833e17af9be1cd3d4f2a266d2f
+  coverage_fingerprint: 9d278c3f49c77c3609e4e12ce1985d39
 - id: coverage-glob-inaccessible-directory
-  coverage_fingerprint: 28ae13e2baa29ce1c94be1704d7a7e2e
+  coverage_fingerprint: 7e8a997d1a96cd4b54b0999f7d774fda
   setup: coverage-glob-inaccessible-directory
   input:
     operation: manifest
-    yaml: 'version: ''1''
-
-      name: glob
-
-      datasets: [dataset.json]
-
-      coverage_sources: [''support/blocked/*.py'']
-
-      filesystem: {read: [dataset.json, support], write: []}
-
-      '
+    yaml: "version: '1'\nname: glob\ndatasets:\n- dataset.json\nfilesystem:\n  read:\n\
+      \  - dataset.json\n  - support\n  - public-interface.json\n  write: []\nimplementation:\n\
+      \  sources:\n  - support/blocked/*.py\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
 - id: coverage-source-directory-symlink-escape
   setup: coverage-source-directory-symlink-escape
   input:
     operation: manifest
-    yaml: 'version: ''1''
-
-      name: source-directory-symlink
-
-      datasets: [dataset.json]
-
-      coverage_sources: [support]
-
-      filesystem: {read: [dataset.json, support], write: []}
-
-      '
+    yaml: "version: '1'\nname: source-directory-symlink\ndatasets:\n- dataset.json\n\
+      filesystem:\n  read:\n  - dataset.json\n  - support\n  write: []\nimplementation:\n\
+      \  sources:\n  - support\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
-  coverage_fingerprint: e85fbd4fb96ec6e824b8925b0d291e6f
+  coverage_fingerprint: 039ef8a371e272974ec81ac396e6106c
 - id: coverage-source-directory-root-symlink-escape
   setup: coverage-source-directory-root-symlink-escape
   input:
     operation: manifest
-    yaml: 'version: ''1''
-
-      name: source-directory-root-symlink
-
-      datasets: [dataset.json]
-
-      coverage_sources: [source-escape]
-
-      filesystem: {read: [dataset.json], write: []}
-
-      '
+    yaml: "version: '1'\nname: source-directory-root-symlink\ndatasets:\n- dataset.json\n\
+      filesystem:\n  read:\n  - dataset.json\n  write: []\nimplementation:\n  sources:\n\
+      \  - source-escape\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
-  coverage_fingerprint: ccee166ea5c2a96aaafb18e1457c8908
+  coverage_fingerprint: eb29fb17a0928e75c68bd07fc5a3a8af
 - id: coverage-source-directory-outside-package
   setup: coverage-source-directory-outside-package
   input:
     operation: manifest
+    yaml: "version: '1'\nname: source-directory-outside-package\ndatasets:\n- dataset.json\n\
+      filesystem:\n  read:\n  - dataset.json\n  - public-interface.json\n  write:\
+      \ []\nimplementation:\n  sources:\n  - ../outside-source\n  interface:\n  -\
+      \ public-interface.json\n"
+  expected:
+    valid: false
+  coverage_fingerprint: 8f47147f25c120584304f1aff648ec01
+- id: implementation-sources-empty-is-rejected
+  input:
+    operation: manifest
     yaml: 'version: ''1''
 
-      name: source-directory-outside-package
+      name: empty-sources
 
       datasets: [dataset.json]
 
-      coverage_sources: [''../outside-source'']
+      implementation: {sources: [], interface: [public-interface.json]}
 
-      filesystem: {read: [dataset.json], write: []}
+      filesystem: {read: [dataset.json, public-interface.json], write: []}
 
       '
   expected:
     valid: false
-  coverage_fingerprint: 35f1c485da980e94192d93ca9258008c
+  coverage_fingerprint: babe6ae42f3a9cc7fbf4d9624a8db7b2
+- id: implementation-sources-file-is-rejected
+  input:
+    operation: manifest
+    yaml: 'version: ''1''
+
+      name: file-source
+
+      datasets: [dataset.json]
+
+      implementation: {sources: [src/implementation.py], interface: [public-interface.json]}
+
+      filesystem: {read: [dataset.json, public-interface.json, src], write: []}
+
+      '
+  expected:
+    valid: false
+  coverage_fingerprint: 14ca20cb835eca8b068870f1c4ab235c
+- id: implementation-sources-empty-directory-is-rejected
+  input:
+    operation: manifest
+    yaml: 'version: ''1''
+
+      name: empty-directory
+
+      datasets: [dataset.json]
+
+      implementation: {sources: [empty-src], interface: [public-interface.json]}
+
+      filesystem: {read: [dataset.json, public-interface.json, empty-src], write:
+      []}
+
+      '
+  expected:
+    valid: false
+  coverage_fingerprint: 84e74ae5db62fd497d145c14bb570a02
+- id: implementation-sources-glob-is-rejected
+  input:
+    operation: manifest
+    yaml: 'version: ''1''
+
+      name: glob-source
+
+      datasets: [dataset.json]
+
+      implementation: {sources: [src/*.py], interface: [public-interface.json]}
+
+      filesystem: {read: [dataset.json, public-interface.json, src], write: []}
+
+      '
+  expected:
+    valid: false
+  coverage_fingerprint: 7e8a997d1a96cd4b54b0999f7d774fda
+- id: implementation-interface-empty-is-rejected
+  input:
+    operation: manifest
+    yaml: 'version: ''1''
+
+      name: empty-interface-list
+
+      datasets: [dataset.json]
+
+      implementation: {sources: [src], interface: []}
+
+      filesystem: {read: [dataset.json, src], write: []}
+
+      '
+  expected:
+    valid: false
+  coverage_fingerprint: c1ccd492c5f0d1a38d36c9a4a81e3171
+- id: implementation-interface-path-escape-is-rejected
+  input:
+    operation: manifest
+    yaml: 'version: ''1''
+
+      name: interface-escape
+
+      datasets: [dataset.json]
+
+      implementation: {sources: [src], interface: [../outside.json]}
+
+      filesystem: {read: [dataset.json, src], write: []}
+
+      '
+  expected:
+    valid: false
+  coverage_fingerprint: 0b6130c91f9931e38280e3c70ac47582
+- id: implementation-interface-non-json-file-is-rejected
+  input:
+    operation: manifest
+    yaml: 'version: ''1''
+
+      name: interface-non-json
+
+      datasets: [dataset.json]
+
+      implementation: {sources: [src], interface: [src/implementation.py]}
+
+      filesystem: {read: [dataset.json, src], write: []}
+
+      '
+  expected:
+    valid: false
+  coverage_fingerprint: 05087a0019c0946a546f3722940be663
+- id: implementation-interface-invalid-json-is-rejected
+  input:
+    operation: manifest
+    yaml: 'version: ''1''
+
+      name: interface-invalid-json
+
+      datasets: [dataset.json]
+
+      implementation: {sources: [src], interface: [malformed-interface.json]}
+
+      filesystem: {read: [dataset.json, src], write: []}
+
+      '
+  expected:
+    valid: false
+  coverage_fingerprint: bfbdb045dab27fb05e035a323dd9db21
+- id: implementation-interface-schema-is-enforced
+  input:
+    operation: manifest
+    yaml: 'version: ''1''
+
+      name: interface-invalid-schema
+
+      datasets: [dataset.json]
+
+      implementation: {sources: [src], interface: [empty-interface.json]}
+
+      filesystem: {read: [dataset.json, src], write: []}
+
+      '
+  expected:
+    valid: false
+  coverage_fingerprint: d3b4f0af80dc61da882ca5a2a01a1de8
+- id: implementation-sources-duplicate-directory-is-rejected
+  input:
+    operation: manifest
+    yaml: 'version: ''1''
+
+      name: duplicate-source
+
+      datasets: [dataset.json]
+
+      implementation: {sources: [src, src], interface: [public-interface.json]}
+
+      filesystem: {read: [dataset.json, public-interface.json, src], write: []}
+
+      '
+  expected:
+    valid: false
+  coverage_fingerprint: f237c45451bdce1cf892446a2ab01f64
+- id: implementation-interface-symlink-is-rejected
+  setup: implementation-interface-symlink-is-rejected
+  input:
+    operation: manifest
+    yaml: 'version: ''1''
+
+      name: interface-symlink
+
+      datasets: [dataset.json]
+
+      implementation: {sources: [src], interface: [public-interface.json]}
+
+      filesystem: {read: [dataset.json, src], write: []}
+
+      '
+  expected:
+    valid: false
+  coverage_fingerprint: 3b40bafef2c35dda66220da375b847b0
+- id: public-interface-schema-error-paths
+  input:
+    operation: public-interface-schema-error-paths
+  expected:
+    valid: true
+  coverage_fingerprint: 4c9d0d4d7bfaf0250c69dbc0f0f1b786
+- id: implementation-interface-unreadable-is-rejected
+  setup: implementation-interface-unreadable-is-rejected
+  input:
+    operation: manifest
+    yaml: 'version: ''1''
+
+      name: interface-unreadable
+
+      datasets: [dataset.json]
+
+      implementation: {sources: [src], interface: [public-interface.json]}
+
+      filesystem: {read: [dataset.json, src], write: []}
+
+      '
+  expected:
+    valid: false
+  coverage_fingerprint: 46e890c146f92873141c54fc7dd6f59a

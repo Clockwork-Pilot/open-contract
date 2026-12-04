@@ -8,7 +8,8 @@
         "predicate": "true"
       },
       "expected": true,
-      "coverage_fingerprint": "345ec2d549ecac593c8f16ab10f9ba5f"
+      "coverage_fingerprint": "fd306d4907ebf630ff7c6fc01fc75765",
+      "interface_id": "evaluate"
     },
     {
       "id": "literal-false",
@@ -17,7 +18,8 @@
         "predicate": "false"
       },
       "expected": false,
-      "coverage_fingerprint": "f5eb18a7f319fb41decc2377de7465a5"
+      "coverage_fingerprint": "8c92b9f8a5cccfe791749da482b5f9fb",
+      "interface_id": "evaluate"
     },
     {
       "id": "empty-expression",
@@ -26,7 +28,8 @@
         "predicate": ""
       },
       "expected": false,
-      "coverage_fingerprint": "53689440ece448c40529e4b6db26dac4"
+      "coverage_fingerprint": "f2cb20e3a484f5cf27033ba24c6c1b18",
+      "interface_id": "evaluate"
     },
     {
       "id": "equal-number",
@@ -37,7 +40,8 @@
         "predicate": ".n == 5"
       },
       "expected": true,
-      "coverage_fingerprint": "c23b7670db69678fd2062f9214bfdc95"
+      "coverage_fingerprint": "d9d1f3133159b8a862bda2ff6d4d21e9",
+      "interface_id": "evaluate"
     },
     {
       "id": "not-equal",
@@ -48,7 +52,8 @@
         "predicate": ".n != 4"
       },
       "expected": true,
-      "coverage_fingerprint": "798adb5d49316a5fd20371fd70b54e2b"
+      "coverage_fingerprint": "64bb7607f35290e51d1811263274f5a0",
+      "interface_id": "evaluate"
     },
     {
       "id": "greater",
@@ -59,7 +64,8 @@
         "predicate": ".n > 4"
       },
       "expected": true,
-      "coverage_fingerprint": "c8aba6db922564250fbe263df479b9c5"
+      "coverage_fingerprint": "cb93af95e0760a8244aea17e2d613787",
+      "interface_id": "evaluate"
     },
     {
       "id": "greater-equal",
@@ -70,7 +76,8 @@
         "predicate": ".n >= 5"
       },
       "expected": true,
-      "coverage_fingerprint": "c8aba6db922564250fbe263df479b9c5"
+      "coverage_fingerprint": "cb93af95e0760a8244aea17e2d613787",
+      "interface_id": "evaluate"
     },
     {
       "id": "less",
@@ -81,7 +88,8 @@
         "predicate": ".n < 6"
       },
       "expected": true,
-      "coverage_fingerprint": "c8aba6db922564250fbe263df479b9c5"
+      "coverage_fingerprint": "cb93af95e0760a8244aea17e2d613787",
+      "interface_id": "evaluate"
     },
     {
       "id": "less-equal",
@@ -92,7 +100,8 @@
         "predicate": ".n <= 5"
       },
       "expected": true,
-      "coverage_fingerprint": "c8aba6db922564250fbe263df479b9c5"
+      "coverage_fingerprint": "cb93af95e0760a8244aea17e2d613787",
+      "interface_id": "evaluate"
     },
     {
       "id": "field-comparison",
@@ -104,7 +113,8 @@
         "predicate": ".n == .same"
       },
       "expected": true,
-      "coverage_fingerprint": "e37b53da0be4631924f6736b3104d872"
+      "coverage_fingerprint": "c289c5d7e9094a0a60f2a9ecd3b8fae1",
+      "interface_id": "evaluate"
     },
     {
       "id": "missing-field",
@@ -113,7 +123,8 @@
         "predicate": ".missing == 5"
       },
       "expected": false,
-      "coverage_fingerprint": "e16765a7acfbfbe337d82b5c88dae14d"
+      "coverage_fingerprint": "f1aeb81fc0b8bc4a0e140d3d02c873a0",
+      "interface_id": "evaluate"
     },
     {
       "id": "missing-not-equal",
@@ -122,7 +133,8 @@
         "predicate": ".missing != 5"
       },
       "expected": true,
-      "coverage_fingerprint": "1306d05e6c68bad33996ecb12183ef95"
+      "coverage_fingerprint": "0df32dc693a448d6e96a736ea3c1d1d4",
+      "interface_id": "evaluate"
     },
     {
       "id": "null-exists",
@@ -133,7 +145,8 @@
         "predicate": "exists(.value)"
       },
       "expected": false,
-      "coverage_fingerprint": "085f8316e05133fd1e4d96feb04a2fb5"
+      "coverage_fingerprint": "d0a0261b8f4bc4f2e332a669b1ea4914",
+      "interface_id": "evaluate"
     },
     {
       "id": "absent-exists",
@@ -142,7 +155,8 @@
         "predicate": "exists(.value)"
       },
       "expected": false,
-      "coverage_fingerprint": "7b131807f84907bbc025914bdb40c3d9"
+      "coverage_fingerprint": "a0dcec4f294a2ff9c434d1f25920b136",
+      "interface_id": "evaluate"
     },
     {
       "id": "empty-object-exists",
@@ -153,7 +167,8 @@
         "predicate": "exists(.value)"
       },
       "expected": false,
-      "coverage_fingerprint": "085f8316e05133fd1e4d96feb04a2fb5"
+      "coverage_fingerprint": "d0a0261b8f4bc4f2e332a669b1ea4914",
+      "interface_id": "evaluate"
     },
     {
       "id": "empty-list-exists",
@@ -164,7 +179,8 @@
         "predicate": "exists(.value)"
       },
       "expected": false,
-      "coverage_fingerprint": "085f8316e05133fd1e4d96feb04a2fb5"
+      "coverage_fingerprint": "d0a0261b8f4bc4f2e332a669b1ea4914",
+      "interface_id": "evaluate"
     },
     {
       "id": "not-and-parentheses",
@@ -176,7 +192,8 @@
         "predicate": "NOT (.n < 3 OR .active == false)"
       },
       "expected": true,
-      "coverage_fingerprint": "e6d792b192f61779e5ca59a045ed4f7a"
+      "coverage_fingerprint": "81b8169def01d6683d200f838797312c",
+      "interface_id": "evaluate"
     },
     {
       "id": "or-and-precedence",
@@ -188,7 +205,8 @@
         "predicate": ".n == 1 OR .active == false AND .n == 9"
       },
       "expected": true,
-      "coverage_fingerprint": "94f6dae6de8ee02647b3930da10b6c81"
+      "coverage_fingerprint": "14212bc401583ea2bb43b6249710d355",
+      "interface_id": "evaluate"
     },
     {
       "id": "invalid-left-field",
@@ -199,7 +217,8 @@
         "predicate": "name == 1"
       },
       "expected": false,
-      "coverage_fingerprint": "551c46b0719f920a12147a1ebf1fefb5"
+      "coverage_fingerprint": "045cf806ede04a9d8256c068910ce764",
+      "interface_id": "evaluate"
     },
     {
       "id": "unparseable-right",
@@ -210,7 +229,8 @@
         "predicate": ".n == nope"
       },
       "expected": false,
-      "coverage_fingerprint": "24099b3e5bf7a9e0a585ae741ab0a210"
+      "coverage_fingerprint": "4c50bae2ac2f5ea1cafe951a18abdf9e",
+      "interface_id": "evaluate"
     },
     {
       "id": "unsupported-expression",
@@ -221,7 +241,8 @@
         "predicate": "unknown"
       },
       "expected": false,
-      "coverage_fingerprint": "9dfa3f02fb233e5223b96d194931e07a"
+      "coverage_fingerprint": "b8782d436749463584576b99d7116206",
+      "interface_id": "evaluate"
     },
     {
       "id": "unsupported-playbook-only-function",
@@ -232,7 +253,8 @@
         "predicate": "all_tests_passed(.tests)"
       },
       "expected": false,
-      "coverage_fingerprint": "9dfa3f02fb233e5223b96d194931e07a"
+      "coverage_fingerprint": "b8782d436749463584576b99d7116206",
+      "interface_id": "evaluate"
     },
     {
       "id": "fully-wrapped-expression",
@@ -243,7 +265,8 @@
         "predicate": "(.n == 1)"
       },
       "expected": true,
-      "coverage_fingerprint": "81532d3d902f0123272d7317f2c04694"
+      "coverage_fingerprint": "ccbfe64131dc106a50a0a67bcd3a4a6f",
+      "interface_id": "evaluate"
     },
     {
       "id": "partially-wrapped-expression",
@@ -254,7 +277,8 @@
         "predicate": "(.n == 1) AND (.n == 1)"
       },
       "expected": true,
-      "coverage_fingerprint": "5a5f7e2af984489bec502497cbb13d4b"
+      "coverage_fingerprint": "01cdd68aefc06819a6496048e1c92315",
+      "interface_id": "evaluate"
     },
     {
       "id": "parentheses-inside-string",
@@ -265,7 +289,8 @@
         "predicate": "(.text == 'a(b')"
       },
       "expected": true,
-      "coverage_fingerprint": "f81c53524146e477993b1e23337736e5"
+      "coverage_fingerprint": "d4c50750c37a4307868be0487e181e92",
+      "interface_id": "evaluate"
     },
     {
       "id": "dotted-path-quoted-object-keys",
@@ -282,7 +307,8 @@
         "predicate": ".a.b[\"c/d\"][\"~key\"] == \"found\""
       },
       "expected": true,
-      "coverage_fingerprint": "594eaa3c1c3f2c4b7d913086b3d67406"
+      "coverage_fingerprint": "ccc5d05138e36047cc4255e35f756015",
+      "interface_id": "evaluate"
     },
     {
       "id": "dotted-path-array-index",
@@ -298,7 +324,8 @@
         "predicate": ".payload.items.1 == \"second\""
       },
       "expected": true,
-      "coverage_fingerprint": "53286d9f8eaf94fc4739924285fbf7bf"
+      "coverage_fingerprint": "35fdb723a7e13d8aeb9d1b48a21b9a8a",
+      "interface_id": "evaluate"
     },
     {
       "id": "exists-dotted-path-quoted-key",
@@ -311,7 +338,8 @@
         "predicate": "exists(.payload[\"a/b\"])"
       },
       "expected": true,
-      "coverage_fingerprint": "085f8316e05133fd1e4d96feb04a2fb5"
+      "coverage_fingerprint": "d0a0261b8f4bc4f2e332a669b1ea4914",
+      "interface_id": "evaluate"
     },
     {
       "id": "exists-dotted-path-missing-key",
@@ -322,7 +350,8 @@
         "predicate": "exists(.payload.missing)"
       },
       "expected": false,
-      "coverage_fingerprint": "043bf0e6364cfc5f64e452cc508360f9"
+      "coverage_fingerprint": "de4b1d4b5a048093179b573a80d079ac",
+      "interface_id": "evaluate"
     },
     {
       "id": "malformed-bracketed-object-key",
@@ -335,7 +364,8 @@
         "predicate": ".payload[\"bad~2key\" == 1"
       },
       "expected": false,
-      "coverage_fingerprint": "a41273d309a423d081cacbb2aa6c68a7"
+      "coverage_fingerprint": "6ab413d0c04495c0f500dc5fb1eda665",
+      "interface_id": "evaluate"
     },
     {
       "id": "invalid-unqualified-field-path",
@@ -346,7 +376,8 @@
         "predicate": "payload == 1"
       },
       "expected": false,
-      "coverage_fingerprint": "551c46b0719f920a12147a1ebf1fefb5"
+      "coverage_fingerprint": "045cf806ede04a9d8256c068910ce764",
+      "interface_id": "evaluate"
     },
     {
       "id": "coverage-invalid-token",
@@ -357,7 +388,8 @@
         "predicate": ".value == 1 @"
       },
       "expected": false,
-      "coverage_fingerprint": "740316ef78ad7d178222ab904e5904c2"
+      "coverage_fingerprint": "6df3035e4e673f04f3fa6197c7efeb8b",
+      "interface_id": "evaluate"
     },
     {
       "id": "coverage-invalid-string-escape",
@@ -368,7 +400,8 @@
         "predicate": ".value == '\\xZZ'"
       },
       "expected": false,
-      "coverage_fingerprint": "28a94eb9c9f5d5c1f64d6208d3477f2c"
+      "coverage_fingerprint": "b90a1929ae6676e15d0b9b9439f260e5",
+      "interface_id": "evaluate"
     },
     {
       "id": "coverage-unexpected-expression-end",
@@ -379,7 +412,8 @@
         "predicate": ".value =="
       },
       "expected": false,
-      "coverage_fingerprint": "359c14b6cfc724984cb4329d76c1364c"
+      "coverage_fingerprint": "57ef77ad394fcfa705073ac28cb9b558",
+      "interface_id": "evaluate"
     },
     {
       "id": "coverage-unclosed-expression-parenthesis",
@@ -390,7 +424,8 @@
         "predicate": "(.value == 1 true)"
       },
       "expected": false,
-      "coverage_fingerprint": "90dc352217262bdc673ebbebde13b36d"
+      "coverage_fingerprint": "92228f294221c938850695e6644dcd3f",
+      "interface_id": "evaluate"
     },
     {
       "id": "coverage-exists-missing-parentheses",
@@ -401,7 +436,8 @@
         "predicate": "exists .value"
       },
       "expected": false,
-      "coverage_fingerprint": "9848f6eff83aab93827f53b9c09aaad7"
+      "coverage_fingerprint": "68c4eb95e6be230b7c0c27eae31de16c",
+      "interface_id": "evaluate"
     },
     {
       "id": "coverage-exists-non-field-argument",
@@ -412,7 +448,8 @@
         "predicate": "exists(1)"
       },
       "expected": false,
-      "coverage_fingerprint": "20df33cef5111864e572c449b31efbff"
+      "coverage_fingerprint": "bd7e03b159a35b6468bde60867e3a1b3",
+      "interface_id": "evaluate"
     },
     {
       "id": "coverage-exists-extra-argument",
@@ -424,7 +461,8 @@
         "predicate": "exists(.value .other)"
       },
       "expected": false,
-      "coverage_fingerprint": "845053602e4353ad0c60643c874cc81c"
+      "coverage_fingerprint": "0f592681b61712dea99372fa3800fe81",
+      "interface_id": "evaluate"
     },
     {
       "id": "coverage-null-literal",
@@ -435,7 +473,8 @@
         "predicate": ".value == null"
       },
       "expected": true,
-      "coverage_fingerprint": "a47f0c4bbbd60c55c213fc6741ce6dc8"
+      "coverage_fingerprint": "4204b27aa29eb774ece5fc050dd668da",
+      "interface_id": "evaluate"
     },
     {
       "id": "coverage-right-missing-field",
@@ -446,7 +485,8 @@
         "predicate": ".value == .missing"
       },
       "expected": false,
-      "coverage_fingerprint": "2600d9ab7ba560b005b687c5dce9d53f"
+      "coverage_fingerprint": "dfd14d80bae9481752e9380881f063f8",
+      "interface_id": "evaluate"
     },
     {
       "id": "coverage-path-missing-parentheses",
@@ -455,7 +495,8 @@
         "predicate": "path == true"
       },
       "expected": false,
-      "coverage_fingerprint": "c497dc437e52db6a4b173507cf1985f6"
+      "coverage_fingerprint": "260027296ac0e34dddc208f3d1889c33",
+      "interface_id": "evaluate"
     },
     {
       "id": "coverage-path-non-string-argument",
@@ -464,7 +505,8 @@
         "predicate": ".items[true] == 3"
       },
       "expected": false,
-      "coverage_fingerprint": "a41273d309a423d081cacbb2aa6c68a7"
+      "coverage_fingerprint": "6ab413d0c04495c0f500dc5fb1eda665",
+      "interface_id": "evaluate"
     },
     {
       "id": "coverage-path-extra-argument",
@@ -473,7 +515,8 @@
         "predicate": "exists(.a .b)"
       },
       "expected": false,
-      "coverage_fingerprint": "845053602e4353ad0c60643c874cc81c"
+      "coverage_fingerprint": "0f592681b61712dea99372fa3800fe81",
+      "interface_id": "evaluate"
     },
     {
       "id": "root-field-path",
@@ -484,7 +527,8 @@
         "predicate": ".root == true"
       },
       "expected": true,
-      "coverage_fingerprint": "79887b898354be6975f5a4fbd7f7ca32"
+      "coverage_fingerprint": "5fba2ebe477e711a0e6371035699e7c8",
+      "interface_id": "evaluate"
     },
     {
       "id": "dotted-array-index-out-of-range",
@@ -497,7 +541,8 @@
         "predicate": "exists(.items.3)"
       },
       "expected": false,
-      "coverage_fingerprint": "a34ce4d0e80445cb5cac0f7e1140ee92"
+      "coverage_fingerprint": "c4880259b18bbcff1e2a3ab6c129dae2",
+      "interface_id": "evaluate"
     },
     {
       "id": "dotted-scalar-traversal",
@@ -508,7 +553,8 @@
         "predicate": "exists(.value.child)"
       },
       "expected": false,
-      "coverage_fingerprint": "043bf0e6364cfc5f64e452cc508360f9"
+      "coverage_fingerprint": "de4b1d4b5a048093179b573a80d079ac",
+      "interface_id": "evaluate"
     },
     {
       "id": "malformed-bracketed-key-in-exists",
@@ -519,7 +565,8 @@
         "predicate": "exists(. [\"bad~2key\")"
       },
       "expected": false,
-      "coverage_fingerprint": "a41273d309a423d081cacbb2aa6c68a7"
+      "coverage_fingerprint": "6ab413d0c04495c0f500dc5fb1eda665",
+      "interface_id": "evaluate"
     },
     {
       "id": "missing-exists-close-parenthesis",
@@ -530,7 +577,8 @@
         "predicate": "exists(.field"
       },
       "expected": false,
-      "coverage_fingerprint": "4b106f2d76f254ad39aa7a46f9fec2d1"
+      "coverage_fingerprint": "267061a19e9859076f5e8d1e1255ff0c",
+      "interface_id": "evaluate"
     },
     {
       "id": "query-graph-row-metadata-key",
@@ -544,7 +592,8 @@
         "predicate": ".item.@key == \"keep\""
       },
       "expected": true,
-      "coverage_fingerprint": "594eaa3c1c3f2c4b7d913086b3d67406"
+      "coverage_fingerprint": "ccc5d05138e36047cc4255e35f756015",
+      "interface_id": "evaluate"
     },
     {
       "id": "query-graph-row-metadata-value-fallback",
@@ -557,7 +606,8 @@
         "predicate": ".item.@key == \"fallback\""
       },
       "expected": true,
-      "coverage_fingerprint": "594eaa3c1c3f2c4b7d913086b3d67406"
+      "coverage_fingerprint": "ccc5d05138e36047cc4255e35f756015",
+      "interface_id": "evaluate"
     },
     {
       "id": "query-graph-row-direct-alias-value",
@@ -570,7 +620,8 @@
         "predicate": ".item.id == \"keep\""
       },
       "expected": true,
-      "coverage_fingerprint": "594eaa3c1c3f2c4b7d913086b3d67406"
+      "coverage_fingerprint": "ccc5d05138e36047cc4255e35f756015",
+      "interface_id": "evaluate"
     },
     {
       "id": "query-graph-row-expression-merges-metadata",
@@ -585,7 +636,8 @@
         "predicate": ".item.@key == 'keep'"
       },
       "expected": true,
-      "coverage_fingerprint": "594eaa3c1c3f2c4b7d913086b3d67406"
+      "coverage_fingerprint": "ccc5d05138e36047cc4255e35f756015",
+      "interface_id": "evaluate"
     },
     {
       "id": "query-graph-row-expression-without-metadata",
@@ -598,7 +650,8 @@
         "predicate": ".item.id == 'keep'"
       },
       "expected": true,
-      "coverage_fingerprint": "594eaa3c1c3f2c4b7d913086b3d67406"
+      "coverage_fingerprint": "ccc5d05138e36047cc4255e35f756015",
+      "interface_id": "evaluate"
     },
     {
       "id": "coverage-scalar-primary-row",
@@ -609,7 +662,8 @@
         "predicate": ".item == 4"
       },
       "expected": true,
-      "coverage_fingerprint": "c23b7670db69678fd2062f9214bfdc95"
+      "coverage_fingerprint": "d9d1f3133159b8a862bda2ff6d4d21e9",
+      "interface_id": "evaluate"
     },
     {
       "id": "query-graph-native-ast",
@@ -621,7 +675,8 @@
         "predicate": ".count >= 3 AND (.state == \"ready\" OR .state == \"failed\")"
       },
       "expected": true,
-      "coverage_fingerprint": "fb9765efb9db470a112949a82ef7a3c6"
+      "coverage_fingerprint": "c87675ca913d8fa223838b168937face",
+      "interface_id": "evaluate"
     },
     {
       "id": "query-graph-alias-nested-path-and-key-keep",
@@ -638,7 +693,8 @@
         "predicate": ".item.facts.score >= 4 AND .item.@key == 'keep' AND exists(.item)"
       },
       "expected": true,
-      "coverage_fingerprint": "f344a49ed7642725be0bb71d568e2278"
+      "coverage_fingerprint": "ad56f275199bf3d372610964ecb60e2c",
+      "interface_id": "evaluate"
     },
     {
       "id": "query-graph-alias-nested-path-and-key-skip",
@@ -655,7 +711,8 @@
         "predicate": ".item.facts.score >= 4 AND .item.@key == 'keep' AND exists(.item)"
       },
       "expected": false,
-      "coverage_fingerprint": "f344a49ed7642725be0bb71d568e2278"
+      "coverage_fingerprint": "ad56f275199bf3d372610964ecb60e2c",
+      "interface_id": "evaluate"
     },
     {
       "id": "query-graph-legacy-object-where-keep",
@@ -670,7 +727,8 @@
         "predicate": ".item.score >= 3"
       },
       "expected": true,
-      "coverage_fingerprint": "c8aba6db922564250fbe263df479b9c5"
+      "coverage_fingerprint": "cb93af95e0760a8244aea17e2d613787",
+      "interface_id": "evaluate"
     },
     {
       "id": "query-graph-legacy-object-where-skip",
@@ -685,7 +743,8 @@
         "predicate": ".item.score >= 3"
       },
       "expected": false,
-      "coverage_fingerprint": "c8aba6db922564250fbe263df479b9c5"
+      "coverage_fingerprint": "cb93af95e0760a8244aea17e2d613787",
+      "interface_id": "evaluate"
     },
     {
       "id": "query-graph-view-f64-comparison-fraction",
@@ -700,7 +759,8 @@
         "predicate": ".item.score > 1.2"
       },
       "expected": true,
-      "coverage_fingerprint": "c8aba6db922564250fbe263df479b9c5"
+      "coverage_fingerprint": "cb93af95e0760a8244aea17e2d613787",
+      "interface_id": "evaluate"
     },
     {
       "id": "query-graph-json-text-predicate-keep",
@@ -715,7 +775,8 @@
         "predicate": ".item.score >= 4"
       },
       "expected": true,
-      "coverage_fingerprint": "c8aba6db922564250fbe263df479b9c5"
+      "coverage_fingerprint": "cb93af95e0760a8244aea17e2d613787",
+      "interface_id": "evaluate"
     },
     {
       "id": "query-graph-json-text-predicate-skip",
@@ -730,7 +791,8 @@
         "predicate": ".item.score >= 4"
       },
       "expected": false,
-      "coverage_fingerprint": "c8aba6db922564250fbe263df479b9c5"
+      "coverage_fingerprint": "cb93af95e0760a8244aea17e2d613787",
+      "interface_id": "evaluate"
     },
     {
       "id": "signed-integer-comparison",
@@ -742,7 +804,8 @@
         "predicate": ".left < .right"
       },
       "expected": true,
-      "coverage_fingerprint": "8f86eca9c3704c25d9eaec60638d9357"
+      "coverage_fingerprint": "cb89b01e3d50288248fa84ea70d22a6c",
+      "interface_id": "evaluate"
     },
     {
       "id": "unsigned-integer-comparison",
@@ -754,7 +817,8 @@
         "predicate": ".left > .right"
       },
       "expected": true,
-      "coverage_fingerprint": "8f86eca9c3704c25d9eaec60638d9357"
+      "coverage_fingerprint": "cb89b01e3d50288248fa84ea70d22a6c",
+      "interface_id": "evaluate"
     },
     {
       "id": "floating-point-comparison",
@@ -766,7 +830,8 @@
         "predicate": ".left > .right"
       },
       "expected": true,
-      "coverage_fingerprint": "8f86eca9c3704c25d9eaec60638d9357"
+      "coverage_fingerprint": "cb89b01e3d50288248fa84ea70d22a6c",
+      "interface_id": "evaluate"
     },
     {
       "id": "boolean-number-type-mismatch",
@@ -777,7 +842,8 @@
         "predicate": ".value == 1"
       },
       "expected": false,
-      "coverage_fingerprint": "683280dee7d783f5f231b8951e3727b8"
+      "coverage_fingerprint": "f75bbb2115ea035914b004d6eae74f98",
+      "interface_id": "evaluate"
     },
     {
       "id": "digest-equality-case-insensitive",
@@ -788,7 +854,8 @@
         "predicate": ".hash == \"sha256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\""
       },
       "expected": true,
-      "coverage_fingerprint": "8e4626477c0e0959fd91760b08043488"
+      "coverage_fingerprint": "d3c3554d01e6d6d5e86ae7d9af931680",
+      "interface_id": "evaluate"
     },
     {
       "id": "boolean-ordering",
@@ -799,7 +866,8 @@
         "predicate": ".enabled > false"
       },
       "expected": true,
-      "coverage_fingerprint": "d141194805910ee5b54912fca5da438b"
+      "coverage_fingerprint": "afce77dc4b9cd74162c1d5d4727c2bd1",
+      "interface_id": "evaluate"
     },
     {
       "id": "string-ordering",
@@ -810,7 +878,8 @@
         "predicate": ".value > \"alpha\""
       },
       "expected": true,
-      "coverage_fingerprint": "50feba682ad27fe522bf2c5af013500b"
+      "coverage_fingerprint": "a3205b7c8f423f0d2af91d866486e0aa",
+      "interface_id": "evaluate"
     },
     {
       "id": "digest-ordering",
@@ -821,7 +890,8 @@
         "predicate": ".hash < \"sha256:BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\""
       },
       "expected": true,
-      "coverage_fingerprint": "50feba682ad27fe522bf2c5af013500b"
+      "coverage_fingerprint": "a3205b7c8f423f0d2af91d866486e0aa",
+      "interface_id": "evaluate"
     },
     {
       "id": "object-ordering-rejected",
@@ -832,7 +902,8 @@
         "predicate": ".value > 1"
       },
       "expected": false,
-      "coverage_fingerprint": "bfc55a28da0ce41fb8f890088fe93ce1"
+      "coverage_fingerprint": "423eb0b019c8e34af214d6c8d977eac0",
+      "interface_id": "evaluate"
     },
     {
       "id": "different-type-ordering-rejected",
@@ -843,7 +914,8 @@
         "predicate": ".value > 1"
       },
       "expected": false,
-      "coverage_fingerprint": "323710e43ba16c677e2dc2aea96dd52e"
+      "coverage_fingerprint": "ffad59e97bf993c2e47f84174a51fb4f",
+      "interface_id": "evaluate"
     },
     {
       "id": "malformed-empty-field-path",
@@ -852,7 +924,8 @@
         "predicate": ". == 1"
       },
       "expected": false,
-      "coverage_fingerprint": "89cc5786d5aba73a41f1670475ea8be7"
+      "coverage_fingerprint": "822d136a01b62e589844be975ccfce63",
+      "interface_id": "evaluate"
     },
     {
       "id": "malformed-empty-dot-segment",
@@ -865,7 +938,8 @@
         "predicate": ".value..other == 1"
       },
       "expected": false,
-      "coverage_fingerprint": "a41273d309a423d081cacbb2aa6c68a7"
+      "coverage_fingerprint": "6ab413d0c04495c0f500dc5fb1eda665",
+      "interface_id": "evaluate"
     },
     {
       "id": "quoted-key-with-escaped-quote",
@@ -878,7 +952,8 @@
         "predicate": ".obj[\"a\\\"b\"] == 1"
       },
       "expected": true,
-      "coverage_fingerprint": "c23b7670db69678fd2062f9214bfdc95"
+      "coverage_fingerprint": "d9d1f3133159b8a862bda2ff6d4d21e9",
+      "interface_id": "evaluate"
     },
     {
       "id": "malformed-open-key-selector",
@@ -889,7 +964,8 @@
         "predicate": ".obj[ == 1"
       },
       "expected": false,
-      "coverage_fingerprint": "a41273d309a423d081cacbb2aa6c68a7"
+      "coverage_fingerprint": "6ab413d0c04495c0f500dc5fb1eda665",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-equal-missing",
@@ -898,7 +974,8 @@
         "predicate": ".left == .right"
       },
       "expected": true,
-      "coverage_fingerprint": "7d919bd5d4b1d97ea6def4b50da8b014"
+      "coverage_fingerprint": "4c98687ea4280e4045fc4a4542de3dd7",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-not-equal-missing",
@@ -907,7 +984,8 @@
         "predicate": ".left != .right"
       },
       "expected": false,
-      "coverage_fingerprint": "40249ee51862923c0a1555a44fb7d250"
+      "coverage_fingerprint": "d14c5bbe7927d87c6ba125483f3ee200",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-greater-missing",
@@ -916,7 +994,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "fe20916e8f687eb5c4cfdfa9b3f5c76f"
+      "coverage_fingerprint": "f25d46e70559319ff6ce0317fe7f6598",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-greater-equal-missing",
@@ -925,7 +1004,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "fe20916e8f687eb5c4cfdfa9b3f5c76f"
+      "coverage_fingerprint": "f25d46e70559319ff6ce0317fe7f6598",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-less-missing",
@@ -934,7 +1014,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "fe20916e8f687eb5c4cfdfa9b3f5c76f"
+      "coverage_fingerprint": "f25d46e70559319ff6ce0317fe7f6598",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-less-equal-missing",
@@ -943,7 +1024,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "fe20916e8f687eb5c4cfdfa9b3f5c76f"
+      "coverage_fingerprint": "f25d46e70559319ff6ce0317fe7f6598",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-equal-null",
@@ -954,7 +1036,8 @@
         "predicate": ".left == .right"
       },
       "expected": true,
-      "coverage_fingerprint": "aed2dd0b1848ab5d9b8627ca878d63d5"
+      "coverage_fingerprint": "3870129247560a62a79e9d5d226af933",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-not-equal-null",
@@ -965,7 +1048,8 @@
         "predicate": ".left != .right"
       },
       "expected": false,
-      "coverage_fingerprint": "f14fef2a055ee8000336c1748c4ca6b5"
+      "coverage_fingerprint": "9a3c422b97dc18979529088f43a9989f",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-greater-null",
@@ -976,7 +1060,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "c81fd0caf832375f6f6c840cd826a19c"
+      "coverage_fingerprint": "bac5d372b40a111d3d4b1c539db0c828",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-greater-equal-null",
@@ -987,7 +1072,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "c81fd0caf832375f6f6c840cd826a19c"
+      "coverage_fingerprint": "bac5d372b40a111d3d4b1c539db0c828",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-less-null",
@@ -998,7 +1084,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "c81fd0caf832375f6f6c840cd826a19c"
+      "coverage_fingerprint": "bac5d372b40a111d3d4b1c539db0c828",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-less-equal-null",
@@ -1009,7 +1096,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "c81fd0caf832375f6f6c840cd826a19c"
+      "coverage_fingerprint": "bac5d372b40a111d3d4b1c539db0c828",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-equal-boolean",
@@ -1020,7 +1108,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "f8ee46a752aa992c58b30d392e7e3361"
+      "coverage_fingerprint": "e27ea18de778293e3689cbe887c59965",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-not-equal-boolean",
@@ -1031,7 +1120,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "0803d202a9b6f41dea434cb2158d373d"
+      "coverage_fingerprint": "a1e70e684543f27ba197ca0f91b7d9cb",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-greater-boolean",
@@ -1042,7 +1132,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "87eb9a1af2c84087b82bc86dd9bfee91"
+      "coverage_fingerprint": "19eb5bcc99dba782bb8b6b47d6c693db",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-greater-equal-boolean",
@@ -1053,7 +1144,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "87eb9a1af2c84087b82bc86dd9bfee91"
+      "coverage_fingerprint": "19eb5bcc99dba782bb8b6b47d6c693db",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-less-boolean",
@@ -1064,7 +1156,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "87eb9a1af2c84087b82bc86dd9bfee91"
+      "coverage_fingerprint": "19eb5bcc99dba782bb8b6b47d6c693db",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-less-equal-boolean",
@@ -1075,7 +1168,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "87eb9a1af2c84087b82bc86dd9bfee91"
+      "coverage_fingerprint": "19eb5bcc99dba782bb8b6b47d6c693db",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-equal-integer",
@@ -1086,7 +1180,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "aed2dd0b1848ab5d9b8627ca878d63d5"
+      "coverage_fingerprint": "3870129247560a62a79e9d5d226af933",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-not-equal-integer",
@@ -1097,7 +1192,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "f14fef2a055ee8000336c1748c4ca6b5"
+      "coverage_fingerprint": "9a3c422b97dc18979529088f43a9989f",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-greater-integer",
@@ -1108,7 +1204,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "ee89602ba77787118dd2d5eb5a8b9aef"
+      "coverage_fingerprint": "fef5ce10973ef8119d6c300c21b68ae7",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-greater-equal-integer",
@@ -1119,7 +1216,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "ee89602ba77787118dd2d5eb5a8b9aef"
+      "coverage_fingerprint": "fef5ce10973ef8119d6c300c21b68ae7",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-less-integer",
@@ -1130,7 +1228,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "ee89602ba77787118dd2d5eb5a8b9aef"
+      "coverage_fingerprint": "fef5ce10973ef8119d6c300c21b68ae7",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-less-equal-integer",
@@ -1141,7 +1240,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "ee89602ba77787118dd2d5eb5a8b9aef"
+      "coverage_fingerprint": "fef5ce10973ef8119d6c300c21b68ae7",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-equal-decimal",
@@ -1152,7 +1252,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "aed2dd0b1848ab5d9b8627ca878d63d5"
+      "coverage_fingerprint": "3870129247560a62a79e9d5d226af933",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-not-equal-decimal",
@@ -1163,7 +1264,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "f14fef2a055ee8000336c1748c4ca6b5"
+      "coverage_fingerprint": "9a3c422b97dc18979529088f43a9989f",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-greater-decimal",
@@ -1174,7 +1276,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "ee89602ba77787118dd2d5eb5a8b9aef"
+      "coverage_fingerprint": "fef5ce10973ef8119d6c300c21b68ae7",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-greater-equal-decimal",
@@ -1185,7 +1288,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "ee89602ba77787118dd2d5eb5a8b9aef"
+      "coverage_fingerprint": "fef5ce10973ef8119d6c300c21b68ae7",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-less-decimal",
@@ -1196,7 +1300,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "ee89602ba77787118dd2d5eb5a8b9aef"
+      "coverage_fingerprint": "fef5ce10973ef8119d6c300c21b68ae7",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-less-equal-decimal",
@@ -1207,7 +1312,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "ee89602ba77787118dd2d5eb5a8b9aef"
+      "coverage_fingerprint": "fef5ce10973ef8119d6c300c21b68ae7",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-equal-string",
@@ -1218,7 +1324,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "aed2dd0b1848ab5d9b8627ca878d63d5"
+      "coverage_fingerprint": "3870129247560a62a79e9d5d226af933",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-not-equal-string",
@@ -1229,7 +1336,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "f14fef2a055ee8000336c1748c4ca6b5"
+      "coverage_fingerprint": "9a3c422b97dc18979529088f43a9989f",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-greater-string",
@@ -1240,7 +1348,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "5cb0785d5e8ca78a922190ab29101c65"
+      "coverage_fingerprint": "8bf6287d31df376f9aaa421015610d02",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-greater-equal-string",
@@ -1251,7 +1360,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "5cb0785d5e8ca78a922190ab29101c65"
+      "coverage_fingerprint": "8bf6287d31df376f9aaa421015610d02",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-less-string",
@@ -1262,7 +1372,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "5cb0785d5e8ca78a922190ab29101c65"
+      "coverage_fingerprint": "8bf6287d31df376f9aaa421015610d02",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-less-equal-string",
@@ -1273,7 +1384,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "5cb0785d5e8ca78a922190ab29101c65"
+      "coverage_fingerprint": "8bf6287d31df376f9aaa421015610d02",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-equal-array",
@@ -1286,7 +1398,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "aed2dd0b1848ab5d9b8627ca878d63d5"
+      "coverage_fingerprint": "3870129247560a62a79e9d5d226af933",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-not-equal-array",
@@ -1299,7 +1412,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "f14fef2a055ee8000336c1748c4ca6b5"
+      "coverage_fingerprint": "9a3c422b97dc18979529088f43a9989f",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-greater-array",
@@ -1312,7 +1426,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "c81fd0caf832375f6f6c840cd826a19c"
+      "coverage_fingerprint": "bac5d372b40a111d3d4b1c539db0c828",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-greater-equal-array",
@@ -1325,7 +1440,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "c81fd0caf832375f6f6c840cd826a19c"
+      "coverage_fingerprint": "bac5d372b40a111d3d4b1c539db0c828",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-less-array",
@@ -1338,7 +1454,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "c81fd0caf832375f6f6c840cd826a19c"
+      "coverage_fingerprint": "bac5d372b40a111d3d4b1c539db0c828",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-less-equal-array",
@@ -1351,7 +1468,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "c81fd0caf832375f6f6c840cd826a19c"
+      "coverage_fingerprint": "bac5d372b40a111d3d4b1c539db0c828",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-equal-object",
@@ -1364,7 +1482,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "aed2dd0b1848ab5d9b8627ca878d63d5"
+      "coverage_fingerprint": "3870129247560a62a79e9d5d226af933",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-not-equal-object",
@@ -1377,7 +1496,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "f14fef2a055ee8000336c1748c4ca6b5"
+      "coverage_fingerprint": "9a3c422b97dc18979529088f43a9989f",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-greater-object",
@@ -1390,7 +1510,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "c81fd0caf832375f6f6c840cd826a19c"
+      "coverage_fingerprint": "bac5d372b40a111d3d4b1c539db0c828",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-greater-equal-object",
@@ -1403,7 +1524,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "c81fd0caf832375f6f6c840cd826a19c"
+      "coverage_fingerprint": "bac5d372b40a111d3d4b1c539db0c828",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-less-object",
@@ -1416,7 +1538,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "c81fd0caf832375f6f6c840cd826a19c"
+      "coverage_fingerprint": "bac5d372b40a111d3d4b1c539db0c828",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-missing-less-equal-object",
@@ -1429,7 +1552,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "c81fd0caf832375f6f6c840cd826a19c"
+      "coverage_fingerprint": "bac5d372b40a111d3d4b1c539db0c828",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-exists-missing-1",
@@ -1438,7 +1562,8 @@
         "predicate": "exists(.value)"
       },
       "expected": false,
-      "coverage_fingerprint": "7b131807f84907bbc025914bdb40c3d9"
+      "coverage_fingerprint": "a0dcec4f294a2ff9c434d1f25920b136",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-equal-missing",
@@ -1449,7 +1574,8 @@
         "predicate": ".left == .right"
       },
       "expected": true,
-      "coverage_fingerprint": "2600d9ab7ba560b005b687c5dce9d53f"
+      "coverage_fingerprint": "dfd14d80bae9481752e9380881f063f8",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-not-equal-missing",
@@ -1460,7 +1586,8 @@
         "predicate": ".left != .right"
       },
       "expected": false,
-      "coverage_fingerprint": "cae2a2c91ea952a3c5d41b9a6318db1d"
+      "coverage_fingerprint": "8f96f562616b937ba167439a3e510bf3",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-greater-missing",
@@ -1471,7 +1598,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "c81fd0caf832375f6f6c840cd826a19c"
+      "coverage_fingerprint": "bac5d372b40a111d3d4b1c539db0c828",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-greater-equal-missing",
@@ -1482,7 +1610,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "c81fd0caf832375f6f6c840cd826a19c"
+      "coverage_fingerprint": "bac5d372b40a111d3d4b1c539db0c828",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-less-missing",
@@ -1493,7 +1622,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "c81fd0caf832375f6f6c840cd826a19c"
+      "coverage_fingerprint": "bac5d372b40a111d3d4b1c539db0c828",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-less-equal-missing",
@@ -1504,7 +1634,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "c81fd0caf832375f6f6c840cd826a19c"
+      "coverage_fingerprint": "bac5d372b40a111d3d4b1c539db0c828",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-equal-null",
@@ -1516,7 +1647,8 @@
         "predicate": ".left == .right"
       },
       "expected": true,
-      "coverage_fingerprint": "3d40ddaaa8169f7f7c9aaccb0c2e6ffb"
+      "coverage_fingerprint": "8458b478607e643ee806d62f584ad8ee",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-not-equal-null",
@@ -1528,7 +1660,8 @@
         "predicate": ".left != .right"
       },
       "expected": false,
-      "coverage_fingerprint": "8ad51b36855b7d0e3306b45ad52b943c"
+      "coverage_fingerprint": "7c0f4f4599231c3fa695836234f7d99b",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-greater-null",
@@ -1540,7 +1673,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "d7480b69cd8b9f3c3117f36c3b7fb2d7"
+      "coverage_fingerprint": "2ccd2eef16f5b3905b77d9e41731c871",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-greater-equal-null",
@@ -1552,7 +1686,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "d7480b69cd8b9f3c3117f36c3b7fb2d7"
+      "coverage_fingerprint": "2ccd2eef16f5b3905b77d9e41731c871",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-less-null",
@@ -1564,7 +1699,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "d7480b69cd8b9f3c3117f36c3b7fb2d7"
+      "coverage_fingerprint": "2ccd2eef16f5b3905b77d9e41731c871",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-less-equal-null",
@@ -1576,7 +1712,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "d7480b69cd8b9f3c3117f36c3b7fb2d7"
+      "coverage_fingerprint": "2ccd2eef16f5b3905b77d9e41731c871",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-equal-boolean",
@@ -1588,7 +1725,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "14432ecbb26bfe41673743ef0099d894"
+      "coverage_fingerprint": "83def8eccd83dc8bb1ed87b59c76b91f",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-not-equal-boolean",
@@ -1600,7 +1738,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "e45fc7eab9477e0f5536e33d18404eba"
+      "coverage_fingerprint": "a9e9d37454e3d2ea27731f14f7c9be8d",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-greater-boolean",
@@ -1612,7 +1751,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "f0a9be8b693956d51aed3bb4db57f7b7"
+      "coverage_fingerprint": "1a92383171bb442c98bef4a33a72a9cc",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-greater-equal-boolean",
@@ -1624,7 +1764,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "f0a9be8b693956d51aed3bb4db57f7b7"
+      "coverage_fingerprint": "1a92383171bb442c98bef4a33a72a9cc",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-less-boolean",
@@ -1636,7 +1777,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "f0a9be8b693956d51aed3bb4db57f7b7"
+      "coverage_fingerprint": "1a92383171bb442c98bef4a33a72a9cc",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-less-equal-boolean",
@@ -1648,7 +1790,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "f0a9be8b693956d51aed3bb4db57f7b7"
+      "coverage_fingerprint": "1a92383171bb442c98bef4a33a72a9cc",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-equal-integer",
@@ -1660,7 +1803,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3d40ddaaa8169f7f7c9aaccb0c2e6ffb"
+      "coverage_fingerprint": "8458b478607e643ee806d62f584ad8ee",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-not-equal-integer",
@@ -1672,7 +1816,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "8ad51b36855b7d0e3306b45ad52b943c"
+      "coverage_fingerprint": "7c0f4f4599231c3fa695836234f7d99b",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-greater-integer",
@@ -1684,7 +1829,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-greater-equal-integer",
@@ -1696,7 +1842,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-less-integer",
@@ -1708,7 +1855,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-less-equal-integer",
@@ -1720,7 +1868,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-equal-decimal",
@@ -1732,7 +1881,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3d40ddaaa8169f7f7c9aaccb0c2e6ffb"
+      "coverage_fingerprint": "8458b478607e643ee806d62f584ad8ee",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-not-equal-decimal",
@@ -1744,7 +1894,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "8ad51b36855b7d0e3306b45ad52b943c"
+      "coverage_fingerprint": "7c0f4f4599231c3fa695836234f7d99b",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-greater-decimal",
@@ -1756,7 +1907,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-greater-equal-decimal",
@@ -1768,7 +1920,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-less-decimal",
@@ -1780,7 +1933,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-less-equal-decimal",
@@ -1792,7 +1946,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-equal-string",
@@ -1804,7 +1959,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3d40ddaaa8169f7f7c9aaccb0c2e6ffb"
+      "coverage_fingerprint": "8458b478607e643ee806d62f584ad8ee",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-not-equal-string",
@@ -1816,7 +1972,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "8ad51b36855b7d0e3306b45ad52b943c"
+      "coverage_fingerprint": "7c0f4f4599231c3fa695836234f7d99b",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-greater-string",
@@ -1828,7 +1985,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3635334ff46fa976ee559063ff8a8498"
+      "coverage_fingerprint": "ac2f63ccbefe4f5188b09e74e32e6ec3",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-greater-equal-string",
@@ -1840,7 +1998,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3635334ff46fa976ee559063ff8a8498"
+      "coverage_fingerprint": "ac2f63ccbefe4f5188b09e74e32e6ec3",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-less-string",
@@ -1852,7 +2011,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3635334ff46fa976ee559063ff8a8498"
+      "coverage_fingerprint": "ac2f63ccbefe4f5188b09e74e32e6ec3",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-less-equal-string",
@@ -1864,7 +2024,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3635334ff46fa976ee559063ff8a8498"
+      "coverage_fingerprint": "ac2f63ccbefe4f5188b09e74e32e6ec3",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-equal-array",
@@ -1878,7 +2039,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3d40ddaaa8169f7f7c9aaccb0c2e6ffb"
+      "coverage_fingerprint": "8458b478607e643ee806d62f584ad8ee",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-not-equal-array",
@@ -1892,7 +2054,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "8ad51b36855b7d0e3306b45ad52b943c"
+      "coverage_fingerprint": "7c0f4f4599231c3fa695836234f7d99b",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-greater-array",
@@ -1906,7 +2069,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "d7480b69cd8b9f3c3117f36c3b7fb2d7"
+      "coverage_fingerprint": "2ccd2eef16f5b3905b77d9e41731c871",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-greater-equal-array",
@@ -1920,7 +2084,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "d7480b69cd8b9f3c3117f36c3b7fb2d7"
+      "coverage_fingerprint": "2ccd2eef16f5b3905b77d9e41731c871",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-less-array",
@@ -1934,7 +2099,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "d7480b69cd8b9f3c3117f36c3b7fb2d7"
+      "coverage_fingerprint": "2ccd2eef16f5b3905b77d9e41731c871",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-less-equal-array",
@@ -1948,7 +2114,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "d7480b69cd8b9f3c3117f36c3b7fb2d7"
+      "coverage_fingerprint": "2ccd2eef16f5b3905b77d9e41731c871",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-equal-object",
@@ -1962,7 +2129,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3d40ddaaa8169f7f7c9aaccb0c2e6ffb"
+      "coverage_fingerprint": "8458b478607e643ee806d62f584ad8ee",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-not-equal-object",
@@ -1976,7 +2144,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "8ad51b36855b7d0e3306b45ad52b943c"
+      "coverage_fingerprint": "7c0f4f4599231c3fa695836234f7d99b",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-greater-object",
@@ -1990,7 +2159,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "d7480b69cd8b9f3c3117f36c3b7fb2d7"
+      "coverage_fingerprint": "2ccd2eef16f5b3905b77d9e41731c871",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-greater-equal-object",
@@ -2004,7 +2174,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "d7480b69cd8b9f3c3117f36c3b7fb2d7"
+      "coverage_fingerprint": "2ccd2eef16f5b3905b77d9e41731c871",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-less-object",
@@ -2018,7 +2189,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "d7480b69cd8b9f3c3117f36c3b7fb2d7"
+      "coverage_fingerprint": "2ccd2eef16f5b3905b77d9e41731c871",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-null-less-equal-object",
@@ -2032,7 +2204,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "d7480b69cd8b9f3c3117f36c3b7fb2d7"
+      "coverage_fingerprint": "2ccd2eef16f5b3905b77d9e41731c871",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-exists-null-1",
@@ -2043,7 +2216,8 @@
         "predicate": "exists(.value)"
       },
       "expected": false,
-      "coverage_fingerprint": "085f8316e05133fd1e4d96feb04a2fb5"
+      "coverage_fingerprint": "d0a0261b8f4bc4f2e332a669b1ea4914",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-equal-missing",
@@ -2054,7 +2228,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "c44cddb3ced65f66a28809be0a1b12c1"
+      "coverage_fingerprint": "4d84c4e6356ebc1bad8ba718e520482a",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-not-equal-missing",
@@ -2065,7 +2240,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "a56894c40b219fe0e9323614a76e9c66"
+      "coverage_fingerprint": "9545af06ccf83dd2601a4c511e139f80",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-greater-missing",
@@ -2076,7 +2252,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "87eb9a1af2c84087b82bc86dd9bfee91"
+      "coverage_fingerprint": "19eb5bcc99dba782bb8b6b47d6c693db",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-greater-equal-missing",
@@ -2087,7 +2264,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "87eb9a1af2c84087b82bc86dd9bfee91"
+      "coverage_fingerprint": "19eb5bcc99dba782bb8b6b47d6c693db",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-less-missing",
@@ -2098,7 +2276,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "87eb9a1af2c84087b82bc86dd9bfee91"
+      "coverage_fingerprint": "19eb5bcc99dba782bb8b6b47d6c693db",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-less-equal-missing",
@@ -2109,7 +2288,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "87eb9a1af2c84087b82bc86dd9bfee91"
+      "coverage_fingerprint": "19eb5bcc99dba782bb8b6b47d6c693db",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-equal-null",
@@ -2121,7 +2301,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "14432ecbb26bfe41673743ef0099d894"
+      "coverage_fingerprint": "83def8eccd83dc8bb1ed87b59c76b91f",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-not-equal-null",
@@ -2133,7 +2314,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "e45fc7eab9477e0f5536e33d18404eba"
+      "coverage_fingerprint": "a9e9d37454e3d2ea27731f14f7c9be8d",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-greater-null",
@@ -2145,7 +2327,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "f0a9be8b693956d51aed3bb4db57f7b7"
+      "coverage_fingerprint": "1a92383171bb442c98bef4a33a72a9cc",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-greater-equal-null",
@@ -2157,7 +2340,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "f0a9be8b693956d51aed3bb4db57f7b7"
+      "coverage_fingerprint": "1a92383171bb442c98bef4a33a72a9cc",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-less-null",
@@ -2169,7 +2353,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "f0a9be8b693956d51aed3bb4db57f7b7"
+      "coverage_fingerprint": "1a92383171bb442c98bef4a33a72a9cc",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-less-equal-null",
@@ -2181,7 +2366,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "f0a9be8b693956d51aed3bb4db57f7b7"
+      "coverage_fingerprint": "1a92383171bb442c98bef4a33a72a9cc",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-equal-boolean",
@@ -2193,7 +2379,8 @@
         "predicate": ".left == .right"
       },
       "expected": true,
-      "coverage_fingerprint": "3d40ddaaa8169f7f7c9aaccb0c2e6ffb"
+      "coverage_fingerprint": "8458b478607e643ee806d62f584ad8ee",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-not-equal-boolean",
@@ -2205,7 +2392,8 @@
         "predicate": ".left != .right"
       },
       "expected": false,
-      "coverage_fingerprint": "8ad51b36855b7d0e3306b45ad52b943c"
+      "coverage_fingerprint": "7c0f4f4599231c3fa695836234f7d99b",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-greater-boolean",
@@ -2217,7 +2405,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "01835b06fcb0e9f193f1c8a8df8873be"
+      "coverage_fingerprint": "eb70c049e0c719964dab36ebc523f3d7",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-greater-equal-boolean",
@@ -2229,7 +2418,8 @@
         "predicate": ".left >= .right"
       },
       "expected": true,
-      "coverage_fingerprint": "01835b06fcb0e9f193f1c8a8df8873be"
+      "coverage_fingerprint": "eb70c049e0c719964dab36ebc523f3d7",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-less-boolean",
@@ -2241,7 +2431,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "01835b06fcb0e9f193f1c8a8df8873be"
+      "coverage_fingerprint": "eb70c049e0c719964dab36ebc523f3d7",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-less-equal-boolean",
@@ -2253,7 +2444,8 @@
         "predicate": ".left <= .right"
       },
       "expected": true,
-      "coverage_fingerprint": "01835b06fcb0e9f193f1c8a8df8873be"
+      "coverage_fingerprint": "eb70c049e0c719964dab36ebc523f3d7",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-equal-integer",
@@ -2265,7 +2457,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "14432ecbb26bfe41673743ef0099d894"
+      "coverage_fingerprint": "83def8eccd83dc8bb1ed87b59c76b91f",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-not-equal-integer",
@@ -2277,7 +2470,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "e45fc7eab9477e0f5536e33d18404eba"
+      "coverage_fingerprint": "a9e9d37454e3d2ea27731f14f7c9be8d",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-greater-integer",
@@ -2289,7 +2483,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "c09713456685aaa894593e4f26ce770b"
+      "coverage_fingerprint": "f465f2ac51b09c69b6f006e60b5e520c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-greater-equal-integer",
@@ -2301,7 +2496,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "c09713456685aaa894593e4f26ce770b"
+      "coverage_fingerprint": "f465f2ac51b09c69b6f006e60b5e520c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-less-integer",
@@ -2313,7 +2509,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "c09713456685aaa894593e4f26ce770b"
+      "coverage_fingerprint": "f465f2ac51b09c69b6f006e60b5e520c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-less-equal-integer",
@@ -2325,7 +2522,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "c09713456685aaa894593e4f26ce770b"
+      "coverage_fingerprint": "f465f2ac51b09c69b6f006e60b5e520c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-equal-decimal",
@@ -2337,7 +2535,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "14432ecbb26bfe41673743ef0099d894"
+      "coverage_fingerprint": "83def8eccd83dc8bb1ed87b59c76b91f",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-not-equal-decimal",
@@ -2349,7 +2548,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "e45fc7eab9477e0f5536e33d18404eba"
+      "coverage_fingerprint": "a9e9d37454e3d2ea27731f14f7c9be8d",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-greater-decimal",
@@ -2361,7 +2561,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "c09713456685aaa894593e4f26ce770b"
+      "coverage_fingerprint": "f465f2ac51b09c69b6f006e60b5e520c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-greater-equal-decimal",
@@ -2373,7 +2574,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "c09713456685aaa894593e4f26ce770b"
+      "coverage_fingerprint": "f465f2ac51b09c69b6f006e60b5e520c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-less-decimal",
@@ -2385,7 +2587,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "c09713456685aaa894593e4f26ce770b"
+      "coverage_fingerprint": "f465f2ac51b09c69b6f006e60b5e520c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-less-equal-decimal",
@@ -2397,7 +2600,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "c09713456685aaa894593e4f26ce770b"
+      "coverage_fingerprint": "f465f2ac51b09c69b6f006e60b5e520c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-equal-string",
@@ -2409,7 +2613,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "14432ecbb26bfe41673743ef0099d894"
+      "coverage_fingerprint": "83def8eccd83dc8bb1ed87b59c76b91f",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-not-equal-string",
@@ -2421,7 +2626,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "e45fc7eab9477e0f5536e33d18404eba"
+      "coverage_fingerprint": "a9e9d37454e3d2ea27731f14f7c9be8d",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-greater-string",
@@ -2433,7 +2639,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "94cc1e4d760d3c7868f83ba5bcbf4542"
+      "coverage_fingerprint": "6e8f47556274acb0eeea55f389d1dbc9",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-greater-equal-string",
@@ -2445,7 +2652,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "94cc1e4d760d3c7868f83ba5bcbf4542"
+      "coverage_fingerprint": "6e8f47556274acb0eeea55f389d1dbc9",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-less-string",
@@ -2457,7 +2665,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "94cc1e4d760d3c7868f83ba5bcbf4542"
+      "coverage_fingerprint": "6e8f47556274acb0eeea55f389d1dbc9",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-less-equal-string",
@@ -2469,7 +2678,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "94cc1e4d760d3c7868f83ba5bcbf4542"
+      "coverage_fingerprint": "6e8f47556274acb0eeea55f389d1dbc9",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-equal-array",
@@ -2483,7 +2693,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "14432ecbb26bfe41673743ef0099d894"
+      "coverage_fingerprint": "83def8eccd83dc8bb1ed87b59c76b91f",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-not-equal-array",
@@ -2497,7 +2708,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "e45fc7eab9477e0f5536e33d18404eba"
+      "coverage_fingerprint": "a9e9d37454e3d2ea27731f14f7c9be8d",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-greater-array",
@@ -2511,7 +2723,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "f0a9be8b693956d51aed3bb4db57f7b7"
+      "coverage_fingerprint": "1a92383171bb442c98bef4a33a72a9cc",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-greater-equal-array",
@@ -2525,7 +2738,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "f0a9be8b693956d51aed3bb4db57f7b7"
+      "coverage_fingerprint": "1a92383171bb442c98bef4a33a72a9cc",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-less-array",
@@ -2539,7 +2753,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "f0a9be8b693956d51aed3bb4db57f7b7"
+      "coverage_fingerprint": "1a92383171bb442c98bef4a33a72a9cc",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-less-equal-array",
@@ -2553,7 +2768,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "f0a9be8b693956d51aed3bb4db57f7b7"
+      "coverage_fingerprint": "1a92383171bb442c98bef4a33a72a9cc",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-equal-object",
@@ -2567,7 +2783,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "14432ecbb26bfe41673743ef0099d894"
+      "coverage_fingerprint": "83def8eccd83dc8bb1ed87b59c76b91f",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-not-equal-object",
@@ -2581,7 +2798,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "e45fc7eab9477e0f5536e33d18404eba"
+      "coverage_fingerprint": "a9e9d37454e3d2ea27731f14f7c9be8d",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-greater-object",
@@ -2595,7 +2813,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "f0a9be8b693956d51aed3bb4db57f7b7"
+      "coverage_fingerprint": "1a92383171bb442c98bef4a33a72a9cc",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-greater-equal-object",
@@ -2609,7 +2828,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "f0a9be8b693956d51aed3bb4db57f7b7"
+      "coverage_fingerprint": "1a92383171bb442c98bef4a33a72a9cc",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-less-object",
@@ -2623,7 +2843,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "f0a9be8b693956d51aed3bb4db57f7b7"
+      "coverage_fingerprint": "1a92383171bb442c98bef4a33a72a9cc",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-boolean-less-equal-object",
@@ -2637,7 +2858,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "f0a9be8b693956d51aed3bb4db57f7b7"
+      "coverage_fingerprint": "1a92383171bb442c98bef4a33a72a9cc",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-exists-boolean-1",
@@ -2648,7 +2870,8 @@
         "predicate": "exists(.value)"
       },
       "expected": true,
-      "coverage_fingerprint": "085f8316e05133fd1e4d96feb04a2fb5"
+      "coverage_fingerprint": "d0a0261b8f4bc4f2e332a669b1ea4914",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-exists-boolean-2",
@@ -2659,7 +2882,8 @@
         "predicate": "exists(.value)"
       },
       "expected": true,
-      "coverage_fingerprint": "085f8316e05133fd1e4d96feb04a2fb5"
+      "coverage_fingerprint": "d0a0261b8f4bc4f2e332a669b1ea4914",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-equal-missing",
@@ -2670,7 +2894,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "2600d9ab7ba560b005b687c5dce9d53f"
+      "coverage_fingerprint": "dfd14d80bae9481752e9380881f063f8",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-not-equal-missing",
@@ -2681,7 +2906,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "cae2a2c91ea952a3c5d41b9a6318db1d"
+      "coverage_fingerprint": "8f96f562616b937ba167439a3e510bf3",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-greater-missing",
@@ -2692,7 +2918,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "ee89602ba77787118dd2d5eb5a8b9aef"
+      "coverage_fingerprint": "fef5ce10973ef8119d6c300c21b68ae7",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-greater-equal-missing",
@@ -2703,7 +2930,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "ee89602ba77787118dd2d5eb5a8b9aef"
+      "coverage_fingerprint": "fef5ce10973ef8119d6c300c21b68ae7",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-less-missing",
@@ -2714,7 +2942,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "ee89602ba77787118dd2d5eb5a8b9aef"
+      "coverage_fingerprint": "fef5ce10973ef8119d6c300c21b68ae7",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-less-equal-missing",
@@ -2725,7 +2954,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "ee89602ba77787118dd2d5eb5a8b9aef"
+      "coverage_fingerprint": "fef5ce10973ef8119d6c300c21b68ae7",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-equal-null",
@@ -2737,7 +2967,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3d40ddaaa8169f7f7c9aaccb0c2e6ffb"
+      "coverage_fingerprint": "8458b478607e643ee806d62f584ad8ee",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-not-equal-null",
@@ -2749,7 +2980,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "8ad51b36855b7d0e3306b45ad52b943c"
+      "coverage_fingerprint": "7c0f4f4599231c3fa695836234f7d99b",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-greater-null",
@@ -2761,7 +2993,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-greater-equal-null",
@@ -2773,7 +3006,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-less-null",
@@ -2785,7 +3019,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-less-equal-null",
@@ -2797,7 +3032,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-equal-boolean",
@@ -2809,7 +3045,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "14432ecbb26bfe41673743ef0099d894"
+      "coverage_fingerprint": "83def8eccd83dc8bb1ed87b59c76b91f",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-not-equal-boolean",
@@ -2821,7 +3058,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "e45fc7eab9477e0f5536e33d18404eba"
+      "coverage_fingerprint": "a9e9d37454e3d2ea27731f14f7c9be8d",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-greater-boolean",
@@ -2833,7 +3071,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "c09713456685aaa894593e4f26ce770b"
+      "coverage_fingerprint": "f465f2ac51b09c69b6f006e60b5e520c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-greater-equal-boolean",
@@ -2845,7 +3084,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "c09713456685aaa894593e4f26ce770b"
+      "coverage_fingerprint": "f465f2ac51b09c69b6f006e60b5e520c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-less-boolean",
@@ -2857,7 +3097,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "c09713456685aaa894593e4f26ce770b"
+      "coverage_fingerprint": "f465f2ac51b09c69b6f006e60b5e520c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-less-equal-boolean",
@@ -2869,7 +3110,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "c09713456685aaa894593e4f26ce770b"
+      "coverage_fingerprint": "f465f2ac51b09c69b6f006e60b5e520c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-equal-integer",
@@ -2881,7 +3123,8 @@
         "predicate": ".left == .right"
       },
       "expected": true,
-      "coverage_fingerprint": "e37b53da0be4631924f6736b3104d872"
+      "coverage_fingerprint": "c289c5d7e9094a0a60f2a9ecd3b8fae1",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-not-equal-integer",
@@ -2893,7 +3136,8 @@
         "predicate": ".left != .right"
       },
       "expected": false,
-      "coverage_fingerprint": "193083014c410ad12df26f53a2bfc616"
+      "coverage_fingerprint": "1f6eeaa3c00fb995a6bc10ae8e7a2324",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-greater-integer",
@@ -2905,7 +3149,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "8f86eca9c3704c25d9eaec60638d9357"
+      "coverage_fingerprint": "cb89b01e3d50288248fa84ea70d22a6c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-greater-equal-integer",
@@ -2917,7 +3162,8 @@
         "predicate": ".left >= .right"
       },
       "expected": true,
-      "coverage_fingerprint": "8f86eca9c3704c25d9eaec60638d9357"
+      "coverage_fingerprint": "cb89b01e3d50288248fa84ea70d22a6c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-less-integer",
@@ -2929,7 +3175,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "8f86eca9c3704c25d9eaec60638d9357"
+      "coverage_fingerprint": "cb89b01e3d50288248fa84ea70d22a6c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-less-equal-integer",
@@ -2941,7 +3188,8 @@
         "predicate": ".left <= .right"
       },
       "expected": true,
-      "coverage_fingerprint": "8f86eca9c3704c25d9eaec60638d9357"
+      "coverage_fingerprint": "cb89b01e3d50288248fa84ea70d22a6c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-equal-decimal",
@@ -2953,7 +3201,8 @@
         "predicate": ".left == .right"
       },
       "expected": true,
-      "coverage_fingerprint": "e37b53da0be4631924f6736b3104d872"
+      "coverage_fingerprint": "c289c5d7e9094a0a60f2a9ecd3b8fae1",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-not-equal-decimal",
@@ -2965,7 +3214,8 @@
         "predicate": ".left != .right"
       },
       "expected": false,
-      "coverage_fingerprint": "193083014c410ad12df26f53a2bfc616"
+      "coverage_fingerprint": "1f6eeaa3c00fb995a6bc10ae8e7a2324",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-greater-decimal",
@@ -2977,7 +3227,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "8f86eca9c3704c25d9eaec60638d9357"
+      "coverage_fingerprint": "cb89b01e3d50288248fa84ea70d22a6c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-greater-equal-decimal",
@@ -2989,7 +3240,8 @@
         "predicate": ".left >= .right"
       },
       "expected": true,
-      "coverage_fingerprint": "8f86eca9c3704c25d9eaec60638d9357"
+      "coverage_fingerprint": "cb89b01e3d50288248fa84ea70d22a6c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-less-decimal",
@@ -3001,7 +3253,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "8f86eca9c3704c25d9eaec60638d9357"
+      "coverage_fingerprint": "cb89b01e3d50288248fa84ea70d22a6c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-less-equal-decimal",
@@ -3013,7 +3266,8 @@
         "predicate": ".left <= .right"
       },
       "expected": true,
-      "coverage_fingerprint": "8f86eca9c3704c25d9eaec60638d9357"
+      "coverage_fingerprint": "cb89b01e3d50288248fa84ea70d22a6c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-equal-string",
@@ -3025,7 +3279,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3d40ddaaa8169f7f7c9aaccb0c2e6ffb"
+      "coverage_fingerprint": "8458b478607e643ee806d62f584ad8ee",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-not-equal-string",
@@ -3037,7 +3292,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "8ad51b36855b7d0e3306b45ad52b943c"
+      "coverage_fingerprint": "7c0f4f4599231c3fa695836234f7d99b",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-greater-string",
@@ -3049,7 +3305,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "9afa8e2465307fb68170c1c19009698d"
+      "coverage_fingerprint": "4b14653cd84ebdb19dbb535872fd0d9c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-greater-equal-string",
@@ -3061,7 +3318,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "9afa8e2465307fb68170c1c19009698d"
+      "coverage_fingerprint": "4b14653cd84ebdb19dbb535872fd0d9c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-less-string",
@@ -3073,7 +3331,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "9afa8e2465307fb68170c1c19009698d"
+      "coverage_fingerprint": "4b14653cd84ebdb19dbb535872fd0d9c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-less-equal-string",
@@ -3085,7 +3344,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "9afa8e2465307fb68170c1c19009698d"
+      "coverage_fingerprint": "4b14653cd84ebdb19dbb535872fd0d9c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-equal-array",
@@ -3099,7 +3359,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3d40ddaaa8169f7f7c9aaccb0c2e6ffb"
+      "coverage_fingerprint": "8458b478607e643ee806d62f584ad8ee",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-not-equal-array",
@@ -3113,7 +3374,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "8ad51b36855b7d0e3306b45ad52b943c"
+      "coverage_fingerprint": "7c0f4f4599231c3fa695836234f7d99b",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-greater-array",
@@ -3127,7 +3389,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-greater-equal-array",
@@ -3141,7 +3404,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-less-array",
@@ -3155,7 +3419,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-less-equal-array",
@@ -3169,7 +3434,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-equal-object",
@@ -3183,7 +3449,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3d40ddaaa8169f7f7c9aaccb0c2e6ffb"
+      "coverage_fingerprint": "8458b478607e643ee806d62f584ad8ee",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-not-equal-object",
@@ -3197,7 +3464,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "8ad51b36855b7d0e3306b45ad52b943c"
+      "coverage_fingerprint": "7c0f4f4599231c3fa695836234f7d99b",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-greater-object",
@@ -3211,7 +3479,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-greater-equal-object",
@@ -3225,7 +3494,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-less-object",
@@ -3239,7 +3509,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-integer-less-equal-object",
@@ -3253,7 +3524,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-exists-integer-1",
@@ -3264,7 +3536,8 @@
         "predicate": "exists(.value)"
       },
       "expected": true,
-      "coverage_fingerprint": "085f8316e05133fd1e4d96feb04a2fb5"
+      "coverage_fingerprint": "d0a0261b8f4bc4f2e332a669b1ea4914",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-equal-missing",
@@ -3275,7 +3548,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "2600d9ab7ba560b005b687c5dce9d53f"
+      "coverage_fingerprint": "dfd14d80bae9481752e9380881f063f8",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-not-equal-missing",
@@ -3286,7 +3560,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "cae2a2c91ea952a3c5d41b9a6318db1d"
+      "coverage_fingerprint": "8f96f562616b937ba167439a3e510bf3",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-greater-missing",
@@ -3297,7 +3572,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "ee89602ba77787118dd2d5eb5a8b9aef"
+      "coverage_fingerprint": "fef5ce10973ef8119d6c300c21b68ae7",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-greater-equal-missing",
@@ -3308,7 +3584,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "ee89602ba77787118dd2d5eb5a8b9aef"
+      "coverage_fingerprint": "fef5ce10973ef8119d6c300c21b68ae7",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-less-missing",
@@ -3319,7 +3596,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "ee89602ba77787118dd2d5eb5a8b9aef"
+      "coverage_fingerprint": "fef5ce10973ef8119d6c300c21b68ae7",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-less-equal-missing",
@@ -3330,7 +3608,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "ee89602ba77787118dd2d5eb5a8b9aef"
+      "coverage_fingerprint": "fef5ce10973ef8119d6c300c21b68ae7",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-equal-null",
@@ -3342,7 +3621,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3d40ddaaa8169f7f7c9aaccb0c2e6ffb"
+      "coverage_fingerprint": "8458b478607e643ee806d62f584ad8ee",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-not-equal-null",
@@ -3354,7 +3634,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "8ad51b36855b7d0e3306b45ad52b943c"
+      "coverage_fingerprint": "7c0f4f4599231c3fa695836234f7d99b",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-greater-null",
@@ -3366,7 +3647,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-greater-equal-null",
@@ -3378,7 +3660,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-less-null",
@@ -3390,7 +3673,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-less-equal-null",
@@ -3402,7 +3686,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-equal-boolean",
@@ -3414,7 +3699,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "14432ecbb26bfe41673743ef0099d894"
+      "coverage_fingerprint": "83def8eccd83dc8bb1ed87b59c76b91f",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-not-equal-boolean",
@@ -3426,7 +3712,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "e45fc7eab9477e0f5536e33d18404eba"
+      "coverage_fingerprint": "a9e9d37454e3d2ea27731f14f7c9be8d",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-greater-boolean",
@@ -3438,7 +3725,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "c09713456685aaa894593e4f26ce770b"
+      "coverage_fingerprint": "f465f2ac51b09c69b6f006e60b5e520c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-greater-equal-boolean",
@@ -3450,7 +3738,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "c09713456685aaa894593e4f26ce770b"
+      "coverage_fingerprint": "f465f2ac51b09c69b6f006e60b5e520c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-less-boolean",
@@ -3462,7 +3751,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "c09713456685aaa894593e4f26ce770b"
+      "coverage_fingerprint": "f465f2ac51b09c69b6f006e60b5e520c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-less-equal-boolean",
@@ -3474,7 +3764,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "c09713456685aaa894593e4f26ce770b"
+      "coverage_fingerprint": "f465f2ac51b09c69b6f006e60b5e520c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-equal-integer",
@@ -3486,7 +3777,8 @@
         "predicate": ".left == .right"
       },
       "expected": true,
-      "coverage_fingerprint": "e37b53da0be4631924f6736b3104d872"
+      "coverage_fingerprint": "c289c5d7e9094a0a60f2a9ecd3b8fae1",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-not-equal-integer",
@@ -3498,7 +3790,8 @@
         "predicate": ".left != .right"
       },
       "expected": false,
-      "coverage_fingerprint": "193083014c410ad12df26f53a2bfc616"
+      "coverage_fingerprint": "1f6eeaa3c00fb995a6bc10ae8e7a2324",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-greater-integer",
@@ -3510,7 +3803,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "8f86eca9c3704c25d9eaec60638d9357"
+      "coverage_fingerprint": "cb89b01e3d50288248fa84ea70d22a6c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-greater-equal-integer",
@@ -3522,7 +3816,8 @@
         "predicate": ".left >= .right"
       },
       "expected": true,
-      "coverage_fingerprint": "8f86eca9c3704c25d9eaec60638d9357"
+      "coverage_fingerprint": "cb89b01e3d50288248fa84ea70d22a6c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-less-integer",
@@ -3534,7 +3829,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "8f86eca9c3704c25d9eaec60638d9357"
+      "coverage_fingerprint": "cb89b01e3d50288248fa84ea70d22a6c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-less-equal-integer",
@@ -3546,7 +3842,8 @@
         "predicate": ".left <= .right"
       },
       "expected": true,
-      "coverage_fingerprint": "8f86eca9c3704c25d9eaec60638d9357"
+      "coverage_fingerprint": "cb89b01e3d50288248fa84ea70d22a6c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-equal-decimal",
@@ -3558,7 +3855,8 @@
         "predicate": ".left == .right"
       },
       "expected": true,
-      "coverage_fingerprint": "e37b53da0be4631924f6736b3104d872"
+      "coverage_fingerprint": "c289c5d7e9094a0a60f2a9ecd3b8fae1",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-not-equal-decimal",
@@ -3570,7 +3868,8 @@
         "predicate": ".left != .right"
       },
       "expected": false,
-      "coverage_fingerprint": "193083014c410ad12df26f53a2bfc616"
+      "coverage_fingerprint": "1f6eeaa3c00fb995a6bc10ae8e7a2324",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-greater-decimal",
@@ -3582,7 +3881,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "8f86eca9c3704c25d9eaec60638d9357"
+      "coverage_fingerprint": "cb89b01e3d50288248fa84ea70d22a6c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-greater-equal-decimal",
@@ -3594,7 +3894,8 @@
         "predicate": ".left >= .right"
       },
       "expected": true,
-      "coverage_fingerprint": "8f86eca9c3704c25d9eaec60638d9357"
+      "coverage_fingerprint": "cb89b01e3d50288248fa84ea70d22a6c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-less-decimal",
@@ -3606,7 +3907,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "8f86eca9c3704c25d9eaec60638d9357"
+      "coverage_fingerprint": "cb89b01e3d50288248fa84ea70d22a6c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-less-equal-decimal",
@@ -3618,7 +3920,8 @@
         "predicate": ".left <= .right"
       },
       "expected": true,
-      "coverage_fingerprint": "8f86eca9c3704c25d9eaec60638d9357"
+      "coverage_fingerprint": "cb89b01e3d50288248fa84ea70d22a6c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-equal-string",
@@ -3630,7 +3933,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3d40ddaaa8169f7f7c9aaccb0c2e6ffb"
+      "coverage_fingerprint": "8458b478607e643ee806d62f584ad8ee",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-not-equal-string",
@@ -3642,7 +3946,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "8ad51b36855b7d0e3306b45ad52b943c"
+      "coverage_fingerprint": "7c0f4f4599231c3fa695836234f7d99b",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-greater-string",
@@ -3654,7 +3959,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "9afa8e2465307fb68170c1c19009698d"
+      "coverage_fingerprint": "4b14653cd84ebdb19dbb535872fd0d9c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-greater-equal-string",
@@ -3666,7 +3972,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "9afa8e2465307fb68170c1c19009698d"
+      "coverage_fingerprint": "4b14653cd84ebdb19dbb535872fd0d9c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-less-string",
@@ -3678,7 +3985,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "9afa8e2465307fb68170c1c19009698d"
+      "coverage_fingerprint": "4b14653cd84ebdb19dbb535872fd0d9c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-less-equal-string",
@@ -3690,7 +3998,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "9afa8e2465307fb68170c1c19009698d"
+      "coverage_fingerprint": "4b14653cd84ebdb19dbb535872fd0d9c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-equal-array",
@@ -3704,7 +4013,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3d40ddaaa8169f7f7c9aaccb0c2e6ffb"
+      "coverage_fingerprint": "8458b478607e643ee806d62f584ad8ee",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-not-equal-array",
@@ -3718,7 +4028,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "8ad51b36855b7d0e3306b45ad52b943c"
+      "coverage_fingerprint": "7c0f4f4599231c3fa695836234f7d99b",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-greater-array",
@@ -3732,7 +4043,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-greater-equal-array",
@@ -3746,7 +4058,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-less-array",
@@ -3760,7 +4073,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-less-equal-array",
@@ -3774,7 +4088,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-equal-object",
@@ -3788,7 +4103,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3d40ddaaa8169f7f7c9aaccb0c2e6ffb"
+      "coverage_fingerprint": "8458b478607e643ee806d62f584ad8ee",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-not-equal-object",
@@ -3802,7 +4118,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "8ad51b36855b7d0e3306b45ad52b943c"
+      "coverage_fingerprint": "7c0f4f4599231c3fa695836234f7d99b",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-greater-object",
@@ -3816,7 +4133,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-greater-equal-object",
@@ -3830,7 +4148,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-less-object",
@@ -3844,7 +4163,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-decimal-less-equal-object",
@@ -3858,7 +4178,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-exists-decimal-1",
@@ -3869,7 +4190,8 @@
         "predicate": "exists(.value)"
       },
       "expected": true,
-      "coverage_fingerprint": "085f8316e05133fd1e4d96feb04a2fb5"
+      "coverage_fingerprint": "d0a0261b8f4bc4f2e332a669b1ea4914",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-equal-missing",
@@ -3880,7 +4202,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "2600d9ab7ba560b005b687c5dce9d53f"
+      "coverage_fingerprint": "dfd14d80bae9481752e9380881f063f8",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-not-equal-missing",
@@ -3891,7 +4214,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "cae2a2c91ea952a3c5d41b9a6318db1d"
+      "coverage_fingerprint": "8f96f562616b937ba167439a3e510bf3",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-greater-missing",
@@ -3902,7 +4226,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "5cb0785d5e8ca78a922190ab29101c65"
+      "coverage_fingerprint": "8bf6287d31df376f9aaa421015610d02",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-greater-equal-missing",
@@ -3913,7 +4238,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "5cb0785d5e8ca78a922190ab29101c65"
+      "coverage_fingerprint": "8bf6287d31df376f9aaa421015610d02",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-less-missing",
@@ -3924,7 +4250,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "5cb0785d5e8ca78a922190ab29101c65"
+      "coverage_fingerprint": "8bf6287d31df376f9aaa421015610d02",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-less-equal-missing",
@@ -3935,7 +4262,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "5cb0785d5e8ca78a922190ab29101c65"
+      "coverage_fingerprint": "8bf6287d31df376f9aaa421015610d02",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-equal-null",
@@ -3947,7 +4275,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3d40ddaaa8169f7f7c9aaccb0c2e6ffb"
+      "coverage_fingerprint": "8458b478607e643ee806d62f584ad8ee",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-not-equal-null",
@@ -3959,7 +4288,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "8ad51b36855b7d0e3306b45ad52b943c"
+      "coverage_fingerprint": "7c0f4f4599231c3fa695836234f7d99b",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-greater-null",
@@ -3971,7 +4301,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3635334ff46fa976ee559063ff8a8498"
+      "coverage_fingerprint": "ac2f63ccbefe4f5188b09e74e32e6ec3",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-greater-equal-null",
@@ -3983,7 +4314,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3635334ff46fa976ee559063ff8a8498"
+      "coverage_fingerprint": "ac2f63ccbefe4f5188b09e74e32e6ec3",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-less-null",
@@ -3995,7 +4327,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3635334ff46fa976ee559063ff8a8498"
+      "coverage_fingerprint": "ac2f63ccbefe4f5188b09e74e32e6ec3",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-less-equal-null",
@@ -4007,7 +4340,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3635334ff46fa976ee559063ff8a8498"
+      "coverage_fingerprint": "ac2f63ccbefe4f5188b09e74e32e6ec3",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-equal-boolean",
@@ -4019,7 +4353,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "14432ecbb26bfe41673743ef0099d894"
+      "coverage_fingerprint": "83def8eccd83dc8bb1ed87b59c76b91f",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-not-equal-boolean",
@@ -4031,7 +4366,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "e45fc7eab9477e0f5536e33d18404eba"
+      "coverage_fingerprint": "a9e9d37454e3d2ea27731f14f7c9be8d",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-greater-boolean",
@@ -4043,7 +4379,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "94cc1e4d760d3c7868f83ba5bcbf4542"
+      "coverage_fingerprint": "6e8f47556274acb0eeea55f389d1dbc9",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-greater-equal-boolean",
@@ -4055,7 +4392,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "94cc1e4d760d3c7868f83ba5bcbf4542"
+      "coverage_fingerprint": "6e8f47556274acb0eeea55f389d1dbc9",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-less-boolean",
@@ -4067,7 +4405,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "94cc1e4d760d3c7868f83ba5bcbf4542"
+      "coverage_fingerprint": "6e8f47556274acb0eeea55f389d1dbc9",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-less-equal-boolean",
@@ -4079,7 +4418,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "94cc1e4d760d3c7868f83ba5bcbf4542"
+      "coverage_fingerprint": "6e8f47556274acb0eeea55f389d1dbc9",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-equal-integer",
@@ -4091,7 +4431,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3d40ddaaa8169f7f7c9aaccb0c2e6ffb"
+      "coverage_fingerprint": "8458b478607e643ee806d62f584ad8ee",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-not-equal-integer",
@@ -4103,7 +4444,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "8ad51b36855b7d0e3306b45ad52b943c"
+      "coverage_fingerprint": "7c0f4f4599231c3fa695836234f7d99b",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-greater-integer",
@@ -4115,7 +4457,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "9afa8e2465307fb68170c1c19009698d"
+      "coverage_fingerprint": "4b14653cd84ebdb19dbb535872fd0d9c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-greater-equal-integer",
@@ -4127,7 +4470,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "9afa8e2465307fb68170c1c19009698d"
+      "coverage_fingerprint": "4b14653cd84ebdb19dbb535872fd0d9c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-less-integer",
@@ -4139,7 +4483,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "9afa8e2465307fb68170c1c19009698d"
+      "coverage_fingerprint": "4b14653cd84ebdb19dbb535872fd0d9c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-less-equal-integer",
@@ -4151,7 +4496,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "9afa8e2465307fb68170c1c19009698d"
+      "coverage_fingerprint": "4b14653cd84ebdb19dbb535872fd0d9c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-equal-decimal",
@@ -4163,7 +4509,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3d40ddaaa8169f7f7c9aaccb0c2e6ffb"
+      "coverage_fingerprint": "8458b478607e643ee806d62f584ad8ee",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-not-equal-decimal",
@@ -4175,7 +4522,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "8ad51b36855b7d0e3306b45ad52b943c"
+      "coverage_fingerprint": "7c0f4f4599231c3fa695836234f7d99b",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-greater-decimal",
@@ -4187,7 +4535,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "9afa8e2465307fb68170c1c19009698d"
+      "coverage_fingerprint": "4b14653cd84ebdb19dbb535872fd0d9c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-greater-equal-decimal",
@@ -4199,7 +4548,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "9afa8e2465307fb68170c1c19009698d"
+      "coverage_fingerprint": "4b14653cd84ebdb19dbb535872fd0d9c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-less-decimal",
@@ -4211,7 +4561,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "9afa8e2465307fb68170c1c19009698d"
+      "coverage_fingerprint": "4b14653cd84ebdb19dbb535872fd0d9c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-less-equal-decimal",
@@ -4223,7 +4574,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "9afa8e2465307fb68170c1c19009698d"
+      "coverage_fingerprint": "4b14653cd84ebdb19dbb535872fd0d9c",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-equal-string",
@@ -4235,7 +4587,8 @@
         "predicate": ".left == .right"
       },
       "expected": true,
-      "coverage_fingerprint": "f088bcb6988f26e3baf6b4d602641f50"
+      "coverage_fingerprint": "7934dd7c22056fbe79bb46c58b073ed3",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-not-equal-string",
@@ -4247,7 +4600,8 @@
         "predicate": ".left != .right"
       },
       "expected": false,
-      "coverage_fingerprint": "143688083d8f0e3caace8810cfb0eb93"
+      "coverage_fingerprint": "3cdb5bb5e861efbd8cbbeeeaa0785d43",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-greater-string",
@@ -4259,7 +4613,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "7d80a1f62649d4986d155b5068f3f3d1"
+      "coverage_fingerprint": "64617913055689a2693b55b8855723dd",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-greater-equal-string",
@@ -4271,7 +4626,8 @@
         "predicate": ".left >= .right"
       },
       "expected": true,
-      "coverage_fingerprint": "7d80a1f62649d4986d155b5068f3f3d1"
+      "coverage_fingerprint": "64617913055689a2693b55b8855723dd",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-less-string",
@@ -4283,7 +4639,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "7d80a1f62649d4986d155b5068f3f3d1"
+      "coverage_fingerprint": "64617913055689a2693b55b8855723dd",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-less-equal-string",
@@ -4295,7 +4652,8 @@
         "predicate": ".left <= .right"
       },
       "expected": true,
-      "coverage_fingerprint": "7d80a1f62649d4986d155b5068f3f3d1"
+      "coverage_fingerprint": "64617913055689a2693b55b8855723dd",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-equal-array",
@@ -4309,7 +4667,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3d40ddaaa8169f7f7c9aaccb0c2e6ffb"
+      "coverage_fingerprint": "8458b478607e643ee806d62f584ad8ee",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-not-equal-array",
@@ -4323,7 +4682,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "8ad51b36855b7d0e3306b45ad52b943c"
+      "coverage_fingerprint": "7c0f4f4599231c3fa695836234f7d99b",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-greater-array",
@@ -4337,7 +4697,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3635334ff46fa976ee559063ff8a8498"
+      "coverage_fingerprint": "ac2f63ccbefe4f5188b09e74e32e6ec3",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-greater-equal-array",
@@ -4351,7 +4712,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3635334ff46fa976ee559063ff8a8498"
+      "coverage_fingerprint": "ac2f63ccbefe4f5188b09e74e32e6ec3",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-less-array",
@@ -4365,7 +4727,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3635334ff46fa976ee559063ff8a8498"
+      "coverage_fingerprint": "ac2f63ccbefe4f5188b09e74e32e6ec3",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-less-equal-array",
@@ -4379,7 +4742,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3635334ff46fa976ee559063ff8a8498"
+      "coverage_fingerprint": "ac2f63ccbefe4f5188b09e74e32e6ec3",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-equal-object",
@@ -4393,7 +4757,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3d40ddaaa8169f7f7c9aaccb0c2e6ffb"
+      "coverage_fingerprint": "8458b478607e643ee806d62f584ad8ee",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-not-equal-object",
@@ -4407,7 +4772,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "8ad51b36855b7d0e3306b45ad52b943c"
+      "coverage_fingerprint": "7c0f4f4599231c3fa695836234f7d99b",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-greater-object",
@@ -4421,7 +4787,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3635334ff46fa976ee559063ff8a8498"
+      "coverage_fingerprint": "ac2f63ccbefe4f5188b09e74e32e6ec3",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-greater-equal-object",
@@ -4435,7 +4802,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3635334ff46fa976ee559063ff8a8498"
+      "coverage_fingerprint": "ac2f63ccbefe4f5188b09e74e32e6ec3",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-less-object",
@@ -4449,7 +4817,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3635334ff46fa976ee559063ff8a8498"
+      "coverage_fingerprint": "ac2f63ccbefe4f5188b09e74e32e6ec3",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-string-less-equal-object",
@@ -4463,7 +4832,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3635334ff46fa976ee559063ff8a8498"
+      "coverage_fingerprint": "ac2f63ccbefe4f5188b09e74e32e6ec3",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-exists-string-1",
@@ -4474,7 +4844,8 @@
         "predicate": "exists(.value)"
       },
       "expected": true,
-      "coverage_fingerprint": "085f8316e05133fd1e4d96feb04a2fb5"
+      "coverage_fingerprint": "d0a0261b8f4bc4f2e332a669b1ea4914",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-exists-string-2",
@@ -4485,7 +4856,8 @@
         "predicate": "exists(.value)"
       },
       "expected": true,
-      "coverage_fingerprint": "085f8316e05133fd1e4d96feb04a2fb5"
+      "coverage_fingerprint": "d0a0261b8f4bc4f2e332a669b1ea4914",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-equal-missing",
@@ -4498,7 +4870,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "2600d9ab7ba560b005b687c5dce9d53f"
+      "coverage_fingerprint": "dfd14d80bae9481752e9380881f063f8",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-not-equal-missing",
@@ -4511,7 +4884,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "cae2a2c91ea952a3c5d41b9a6318db1d"
+      "coverage_fingerprint": "8f96f562616b937ba167439a3e510bf3",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-greater-missing",
@@ -4524,7 +4898,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "c81fd0caf832375f6f6c840cd826a19c"
+      "coverage_fingerprint": "bac5d372b40a111d3d4b1c539db0c828",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-greater-equal-missing",
@@ -4537,7 +4912,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "c81fd0caf832375f6f6c840cd826a19c"
+      "coverage_fingerprint": "bac5d372b40a111d3d4b1c539db0c828",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-less-missing",
@@ -4550,7 +4926,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "c81fd0caf832375f6f6c840cd826a19c"
+      "coverage_fingerprint": "bac5d372b40a111d3d4b1c539db0c828",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-less-equal-missing",
@@ -4563,7 +4940,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "c81fd0caf832375f6f6c840cd826a19c"
+      "coverage_fingerprint": "bac5d372b40a111d3d4b1c539db0c828",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-equal-null",
@@ -4577,7 +4955,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3d40ddaaa8169f7f7c9aaccb0c2e6ffb"
+      "coverage_fingerprint": "8458b478607e643ee806d62f584ad8ee",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-not-equal-null",
@@ -4591,7 +4970,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "8ad51b36855b7d0e3306b45ad52b943c"
+      "coverage_fingerprint": "7c0f4f4599231c3fa695836234f7d99b",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-greater-null",
@@ -4605,7 +4985,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "d7480b69cd8b9f3c3117f36c3b7fb2d7"
+      "coverage_fingerprint": "2ccd2eef16f5b3905b77d9e41731c871",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-greater-equal-null",
@@ -4619,7 +5000,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "d7480b69cd8b9f3c3117f36c3b7fb2d7"
+      "coverage_fingerprint": "2ccd2eef16f5b3905b77d9e41731c871",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-less-null",
@@ -4633,7 +5015,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "d7480b69cd8b9f3c3117f36c3b7fb2d7"
+      "coverage_fingerprint": "2ccd2eef16f5b3905b77d9e41731c871",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-less-equal-null",
@@ -4647,7 +5030,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "d7480b69cd8b9f3c3117f36c3b7fb2d7"
+      "coverage_fingerprint": "2ccd2eef16f5b3905b77d9e41731c871",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-equal-boolean",
@@ -4661,7 +5045,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "14432ecbb26bfe41673743ef0099d894"
+      "coverage_fingerprint": "83def8eccd83dc8bb1ed87b59c76b91f",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-not-equal-boolean",
@@ -4675,7 +5060,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "e45fc7eab9477e0f5536e33d18404eba"
+      "coverage_fingerprint": "a9e9d37454e3d2ea27731f14f7c9be8d",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-greater-boolean",
@@ -4689,7 +5075,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "f0a9be8b693956d51aed3bb4db57f7b7"
+      "coverage_fingerprint": "1a92383171bb442c98bef4a33a72a9cc",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-greater-equal-boolean",
@@ -4703,7 +5090,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "f0a9be8b693956d51aed3bb4db57f7b7"
+      "coverage_fingerprint": "1a92383171bb442c98bef4a33a72a9cc",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-less-boolean",
@@ -4717,7 +5105,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "f0a9be8b693956d51aed3bb4db57f7b7"
+      "coverage_fingerprint": "1a92383171bb442c98bef4a33a72a9cc",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-less-equal-boolean",
@@ -4731,7 +5120,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "f0a9be8b693956d51aed3bb4db57f7b7"
+      "coverage_fingerprint": "1a92383171bb442c98bef4a33a72a9cc",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-equal-integer",
@@ -4745,7 +5135,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3d40ddaaa8169f7f7c9aaccb0c2e6ffb"
+      "coverage_fingerprint": "8458b478607e643ee806d62f584ad8ee",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-not-equal-integer",
@@ -4759,7 +5150,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "8ad51b36855b7d0e3306b45ad52b943c"
+      "coverage_fingerprint": "7c0f4f4599231c3fa695836234f7d99b",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-greater-integer",
@@ -4773,7 +5165,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-greater-equal-integer",
@@ -4787,7 +5180,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-less-integer",
@@ -4801,7 +5195,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-less-equal-integer",
@@ -4815,7 +5210,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-equal-decimal",
@@ -4829,7 +5225,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3d40ddaaa8169f7f7c9aaccb0c2e6ffb"
+      "coverage_fingerprint": "8458b478607e643ee806d62f584ad8ee",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-not-equal-decimal",
@@ -4843,7 +5240,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "8ad51b36855b7d0e3306b45ad52b943c"
+      "coverage_fingerprint": "7c0f4f4599231c3fa695836234f7d99b",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-greater-decimal",
@@ -4857,7 +5255,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-greater-equal-decimal",
@@ -4871,7 +5270,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-less-decimal",
@@ -4885,7 +5285,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-less-equal-decimal",
@@ -4899,7 +5300,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-equal-string",
@@ -4913,7 +5315,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3d40ddaaa8169f7f7c9aaccb0c2e6ffb"
+      "coverage_fingerprint": "8458b478607e643ee806d62f584ad8ee",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-not-equal-string",
@@ -4927,7 +5330,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "8ad51b36855b7d0e3306b45ad52b943c"
+      "coverage_fingerprint": "7c0f4f4599231c3fa695836234f7d99b",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-greater-string",
@@ -4941,7 +5345,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3635334ff46fa976ee559063ff8a8498"
+      "coverage_fingerprint": "ac2f63ccbefe4f5188b09e74e32e6ec3",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-greater-equal-string",
@@ -4955,7 +5360,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3635334ff46fa976ee559063ff8a8498"
+      "coverage_fingerprint": "ac2f63ccbefe4f5188b09e74e32e6ec3",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-less-string",
@@ -4969,7 +5375,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3635334ff46fa976ee559063ff8a8498"
+      "coverage_fingerprint": "ac2f63ccbefe4f5188b09e74e32e6ec3",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-less-equal-string",
@@ -4983,7 +5390,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3635334ff46fa976ee559063ff8a8498"
+      "coverage_fingerprint": "ac2f63ccbefe4f5188b09e74e32e6ec3",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-equal-array",
@@ -4999,7 +5407,8 @@
         "predicate": ".left == .right"
       },
       "expected": true,
-      "coverage_fingerprint": "3d40ddaaa8169f7f7c9aaccb0c2e6ffb"
+      "coverage_fingerprint": "8458b478607e643ee806d62f584ad8ee",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-not-equal-array",
@@ -5015,7 +5424,8 @@
         "predicate": ".left != .right"
       },
       "expected": false,
-      "coverage_fingerprint": "8ad51b36855b7d0e3306b45ad52b943c"
+      "coverage_fingerprint": "7c0f4f4599231c3fa695836234f7d99b",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-greater-array",
@@ -5031,7 +5441,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "d7480b69cd8b9f3c3117f36c3b7fb2d7"
+      "coverage_fingerprint": "2ccd2eef16f5b3905b77d9e41731c871",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-greater-equal-array",
@@ -5047,7 +5458,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "d7480b69cd8b9f3c3117f36c3b7fb2d7"
+      "coverage_fingerprint": "2ccd2eef16f5b3905b77d9e41731c871",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-less-array",
@@ -5063,7 +5475,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "d7480b69cd8b9f3c3117f36c3b7fb2d7"
+      "coverage_fingerprint": "2ccd2eef16f5b3905b77d9e41731c871",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-less-equal-array",
@@ -5079,7 +5492,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "d7480b69cd8b9f3c3117f36c3b7fb2d7"
+      "coverage_fingerprint": "2ccd2eef16f5b3905b77d9e41731c871",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-equal-object",
@@ -5095,7 +5509,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3d40ddaaa8169f7f7c9aaccb0c2e6ffb"
+      "coverage_fingerprint": "8458b478607e643ee806d62f584ad8ee",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-not-equal-object",
@@ -5111,7 +5526,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "8ad51b36855b7d0e3306b45ad52b943c"
+      "coverage_fingerprint": "7c0f4f4599231c3fa695836234f7d99b",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-greater-object",
@@ -5127,7 +5543,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "d7480b69cd8b9f3c3117f36c3b7fb2d7"
+      "coverage_fingerprint": "2ccd2eef16f5b3905b77d9e41731c871",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-greater-equal-object",
@@ -5143,7 +5560,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "d7480b69cd8b9f3c3117f36c3b7fb2d7"
+      "coverage_fingerprint": "2ccd2eef16f5b3905b77d9e41731c871",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-less-object",
@@ -5159,7 +5577,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "d7480b69cd8b9f3c3117f36c3b7fb2d7"
+      "coverage_fingerprint": "2ccd2eef16f5b3905b77d9e41731c871",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-array-less-equal-object",
@@ -5175,7 +5594,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "d7480b69cd8b9f3c3117f36c3b7fb2d7"
+      "coverage_fingerprint": "2ccd2eef16f5b3905b77d9e41731c871",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-exists-array-1",
@@ -5186,7 +5606,8 @@
         "predicate": "exists(.value)"
       },
       "expected": false,
-      "coverage_fingerprint": "085f8316e05133fd1e4d96feb04a2fb5"
+      "coverage_fingerprint": "d0a0261b8f4bc4f2e332a669b1ea4914",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-exists-array-2",
@@ -5199,7 +5620,8 @@
         "predicate": "exists(.value)"
       },
       "expected": true,
-      "coverage_fingerprint": "085f8316e05133fd1e4d96feb04a2fb5"
+      "coverage_fingerprint": "d0a0261b8f4bc4f2e332a669b1ea4914",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-equal-missing",
@@ -5212,7 +5634,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "2600d9ab7ba560b005b687c5dce9d53f"
+      "coverage_fingerprint": "dfd14d80bae9481752e9380881f063f8",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-not-equal-missing",
@@ -5225,7 +5648,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "cae2a2c91ea952a3c5d41b9a6318db1d"
+      "coverage_fingerprint": "8f96f562616b937ba167439a3e510bf3",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-greater-missing",
@@ -5238,7 +5662,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "c81fd0caf832375f6f6c840cd826a19c"
+      "coverage_fingerprint": "bac5d372b40a111d3d4b1c539db0c828",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-greater-equal-missing",
@@ -5251,7 +5676,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "c81fd0caf832375f6f6c840cd826a19c"
+      "coverage_fingerprint": "bac5d372b40a111d3d4b1c539db0c828",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-less-missing",
@@ -5264,7 +5690,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "c81fd0caf832375f6f6c840cd826a19c"
+      "coverage_fingerprint": "bac5d372b40a111d3d4b1c539db0c828",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-less-equal-missing",
@@ -5277,7 +5704,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "c81fd0caf832375f6f6c840cd826a19c"
+      "coverage_fingerprint": "bac5d372b40a111d3d4b1c539db0c828",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-equal-null",
@@ -5291,7 +5719,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3d40ddaaa8169f7f7c9aaccb0c2e6ffb"
+      "coverage_fingerprint": "8458b478607e643ee806d62f584ad8ee",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-not-equal-null",
@@ -5305,7 +5734,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "8ad51b36855b7d0e3306b45ad52b943c"
+      "coverage_fingerprint": "7c0f4f4599231c3fa695836234f7d99b",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-greater-null",
@@ -5319,7 +5749,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "d7480b69cd8b9f3c3117f36c3b7fb2d7"
+      "coverage_fingerprint": "2ccd2eef16f5b3905b77d9e41731c871",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-greater-equal-null",
@@ -5333,7 +5764,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "d7480b69cd8b9f3c3117f36c3b7fb2d7"
+      "coverage_fingerprint": "2ccd2eef16f5b3905b77d9e41731c871",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-less-null",
@@ -5347,7 +5779,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "d7480b69cd8b9f3c3117f36c3b7fb2d7"
+      "coverage_fingerprint": "2ccd2eef16f5b3905b77d9e41731c871",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-less-equal-null",
@@ -5361,7 +5794,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "d7480b69cd8b9f3c3117f36c3b7fb2d7"
+      "coverage_fingerprint": "2ccd2eef16f5b3905b77d9e41731c871",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-equal-boolean",
@@ -5375,7 +5809,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "14432ecbb26bfe41673743ef0099d894"
+      "coverage_fingerprint": "83def8eccd83dc8bb1ed87b59c76b91f",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-not-equal-boolean",
@@ -5389,7 +5824,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "e45fc7eab9477e0f5536e33d18404eba"
+      "coverage_fingerprint": "a9e9d37454e3d2ea27731f14f7c9be8d",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-greater-boolean",
@@ -5403,7 +5839,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "f0a9be8b693956d51aed3bb4db57f7b7"
+      "coverage_fingerprint": "1a92383171bb442c98bef4a33a72a9cc",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-greater-equal-boolean",
@@ -5417,7 +5854,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "f0a9be8b693956d51aed3bb4db57f7b7"
+      "coverage_fingerprint": "1a92383171bb442c98bef4a33a72a9cc",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-less-boolean",
@@ -5431,7 +5869,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "f0a9be8b693956d51aed3bb4db57f7b7"
+      "coverage_fingerprint": "1a92383171bb442c98bef4a33a72a9cc",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-less-equal-boolean",
@@ -5445,7 +5884,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "f0a9be8b693956d51aed3bb4db57f7b7"
+      "coverage_fingerprint": "1a92383171bb442c98bef4a33a72a9cc",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-equal-integer",
@@ -5459,7 +5899,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3d40ddaaa8169f7f7c9aaccb0c2e6ffb"
+      "coverage_fingerprint": "8458b478607e643ee806d62f584ad8ee",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-not-equal-integer",
@@ -5473,7 +5914,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "8ad51b36855b7d0e3306b45ad52b943c"
+      "coverage_fingerprint": "7c0f4f4599231c3fa695836234f7d99b",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-greater-integer",
@@ -5487,7 +5929,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-greater-equal-integer",
@@ -5501,7 +5944,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-less-integer",
@@ -5515,7 +5959,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-less-equal-integer",
@@ -5529,7 +5974,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-equal-decimal",
@@ -5543,7 +5989,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3d40ddaaa8169f7f7c9aaccb0c2e6ffb"
+      "coverage_fingerprint": "8458b478607e643ee806d62f584ad8ee",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-not-equal-decimal",
@@ -5557,7 +6004,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "8ad51b36855b7d0e3306b45ad52b943c"
+      "coverage_fingerprint": "7c0f4f4599231c3fa695836234f7d99b",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-greater-decimal",
@@ -5571,7 +6019,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-greater-equal-decimal",
@@ -5585,7 +6034,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-less-decimal",
@@ -5599,7 +6049,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-less-equal-decimal",
@@ -5613,7 +6064,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "4d982384c05d2fda10ebcd3cc2af318f"
+      "coverage_fingerprint": "0e558d925aa28b137b32f0637a58f9a5",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-equal-string",
@@ -5627,7 +6079,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3d40ddaaa8169f7f7c9aaccb0c2e6ffb"
+      "coverage_fingerprint": "8458b478607e643ee806d62f584ad8ee",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-not-equal-string",
@@ -5641,7 +6094,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "8ad51b36855b7d0e3306b45ad52b943c"
+      "coverage_fingerprint": "7c0f4f4599231c3fa695836234f7d99b",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-greater-string",
@@ -5655,7 +6109,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3635334ff46fa976ee559063ff8a8498"
+      "coverage_fingerprint": "ac2f63ccbefe4f5188b09e74e32e6ec3",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-greater-equal-string",
@@ -5669,7 +6124,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3635334ff46fa976ee559063ff8a8498"
+      "coverage_fingerprint": "ac2f63ccbefe4f5188b09e74e32e6ec3",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-less-string",
@@ -5683,7 +6139,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3635334ff46fa976ee559063ff8a8498"
+      "coverage_fingerprint": "ac2f63ccbefe4f5188b09e74e32e6ec3",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-less-equal-string",
@@ -5697,7 +6154,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3635334ff46fa976ee559063ff8a8498"
+      "coverage_fingerprint": "ac2f63ccbefe4f5188b09e74e32e6ec3",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-equal-array",
@@ -5713,7 +6171,8 @@
         "predicate": ".left == .right"
       },
       "expected": false,
-      "coverage_fingerprint": "3d40ddaaa8169f7f7c9aaccb0c2e6ffb"
+      "coverage_fingerprint": "8458b478607e643ee806d62f584ad8ee",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-not-equal-array",
@@ -5729,7 +6188,8 @@
         "predicate": ".left != .right"
       },
       "expected": true,
-      "coverage_fingerprint": "8ad51b36855b7d0e3306b45ad52b943c"
+      "coverage_fingerprint": "7c0f4f4599231c3fa695836234f7d99b",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-greater-array",
@@ -5745,7 +6205,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "d7480b69cd8b9f3c3117f36c3b7fb2d7"
+      "coverage_fingerprint": "2ccd2eef16f5b3905b77d9e41731c871",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-greater-equal-array",
@@ -5761,7 +6222,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "d7480b69cd8b9f3c3117f36c3b7fb2d7"
+      "coverage_fingerprint": "2ccd2eef16f5b3905b77d9e41731c871",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-less-array",
@@ -5777,7 +6239,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "d7480b69cd8b9f3c3117f36c3b7fb2d7"
+      "coverage_fingerprint": "2ccd2eef16f5b3905b77d9e41731c871",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-less-equal-array",
@@ -5793,7 +6256,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "d7480b69cd8b9f3c3117f36c3b7fb2d7"
+      "coverage_fingerprint": "2ccd2eef16f5b3905b77d9e41731c871",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-equal-object",
@@ -5809,7 +6273,8 @@
         "predicate": ".left == .right"
       },
       "expected": true,
-      "coverage_fingerprint": "3d40ddaaa8169f7f7c9aaccb0c2e6ffb"
+      "coverage_fingerprint": "8458b478607e643ee806d62f584ad8ee",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-not-equal-object",
@@ -5825,7 +6290,8 @@
         "predicate": ".left != .right"
       },
       "expected": false,
-      "coverage_fingerprint": "8ad51b36855b7d0e3306b45ad52b943c"
+      "coverage_fingerprint": "7c0f4f4599231c3fa695836234f7d99b",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-greater-object",
@@ -5841,7 +6307,8 @@
         "predicate": ".left > .right"
       },
       "expected": false,
-      "coverage_fingerprint": "d7480b69cd8b9f3c3117f36c3b7fb2d7"
+      "coverage_fingerprint": "2ccd2eef16f5b3905b77d9e41731c871",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-greater-equal-object",
@@ -5857,7 +6324,8 @@
         "predicate": ".left >= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "d7480b69cd8b9f3c3117f36c3b7fb2d7"
+      "coverage_fingerprint": "2ccd2eef16f5b3905b77d9e41731c871",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-less-object",
@@ -5873,7 +6341,8 @@
         "predicate": ".left < .right"
       },
       "expected": false,
-      "coverage_fingerprint": "d7480b69cd8b9f3c3117f36c3b7fb2d7"
+      "coverage_fingerprint": "2ccd2eef16f5b3905b77d9e41731c871",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-object-less-equal-object",
@@ -5889,7 +6358,8 @@
         "predicate": ".left <= .right"
       },
       "expected": false,
-      "coverage_fingerprint": "d7480b69cd8b9f3c3117f36c3b7fb2d7"
+      "coverage_fingerprint": "2ccd2eef16f5b3905b77d9e41731c871",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-exists-object-1",
@@ -5900,7 +6370,8 @@
         "predicate": "exists(.value)"
       },
       "expected": false,
-      "coverage_fingerprint": "085f8316e05133fd1e4d96feb04a2fb5"
+      "coverage_fingerprint": "d0a0261b8f4bc4f2e332a669b1ea4914",
+      "interface_id": "evaluate"
     },
     {
       "id": "type-exists-object-2",
@@ -5913,7 +6384,8 @@
         "predicate": "exists(.value)"
       },
       "expected": true,
-      "coverage_fingerprint": "085f8316e05133fd1e4d96feb04a2fb5"
+      "coverage_fingerprint": "d0a0261b8f4bc4f2e332a669b1ea4914",
+      "interface_id": "evaluate"
     },
     {
       "id": "operator-cannot-start-a-primary",
@@ -5924,7 +6396,8 @@
         "predicate": "== .n"
       },
       "expected": false,
-      "coverage_fingerprint": "9b81a6e9b1cc8e5037355b8b3dac680c"
+      "coverage_fingerprint": "45bbac3ad36f77c223dd1efb5cf9113e",
+      "interface_id": "evaluate"
     }
   ]
 }

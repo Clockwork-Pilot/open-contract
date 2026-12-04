@@ -52,6 +52,8 @@ def run_dataset(request, validator_loader=None):
     collect_fingerprints = request.get("coverage_fingerprints", True) is not False
     results = []
     keys_by_context = {}
+    case_states = {}
+    initialized_cases = set()
     setup_context = "open-contract:setup"
     coverage.start()
     try:
@@ -62,9 +64,12 @@ def run_dataset(request, validator_loader=None):
                 if validator is not None:
                     sys.path.insert(0, str(validator.parent))
                 loaded = validator_loader() if validator_loader else _load_validator(validator, root)
-                executor = loaded if callable(loaded) else getattr(loaded, "validate", None)
+                function_wrapper = getattr(loaded, "function_wrapper", None)
+                executor = function_wrapper or (loaded if callable(loaded) else getattr(loaded, "validate", None))
                 if not callable(executor):
-                    raise TypeError("validator loader must return validate(input, context)")
+                    raise TypeError("entrypoint must provide function_wrapper(interface_id, input, transform, context)")
+                fixture_runner = getattr(loaded, "run_fixture", None)
+                transform = getattr(loaded, "transform", None) or (lambda value: value)
             except Exception as exc:
                 for item in request.get("requests", []):
                     results.append({"key": item["key"], "error": f"{type(exc).__name__}: {exc}"})
@@ -82,16 +87,29 @@ def run_dataset(request, validator_loader=None):
                                     or candidate.get("parallel") is not True):
                                 break
                             group.append(candidate)
-                    context = _coverage_context([item["key"] for item in group])
+                    case_identity = (first["key"].get("dataset_id"), first["key"]["case_id"])
+                    case_state = case_states.setdefault(case_identity, {})
+                    if case_identity not in initialized_cases:
+                        if first.get("case_fixture") is not None and callable(fixture_runner):
+                            fixture_runner(first["case_fixture"], {"state": case_state, "case_id": case_identity[1], "dataset_id": case_identity[0], "input": first["input"]})
+                        initialized_cases.add(case_identity)
                     if collect_fingerprints:
-                        keys_by_context[context] = [item["key"] for item in group]
+                        for item in group:
+                            context = _coverage_context([item["key"]])
+                            keys_by_context[context] = [item["key"]]
                     if len(group) > 1:
                         with ThreadPoolExecutor() as pool:
                             results.extend(pool.map(
-                                lambda item: _execute_request(executor, item, coverage, context), group
+                                lambda item: _execute_request(executor, function_wrapper is not None, item, coverage, _coverage_context([item["key"]]), transform, fixture_runner, case_state), group
                             ))
                     else:
-                        results.append(_execute_request(executor, first, coverage, context))
+                        results.append(_execute_request(executor, function_wrapper is not None, first, coverage, _coverage_context([first["key"]]), transform, fixture_runner, case_state))
+                    remaining = sum(1 for item in requests[index + len(group):] if (item["key"].get("dataset_id"), item["key"]["case_id"]) == case_identity)
+                    if remaining == 0:
+                        disposer = getattr(loaded, "dispose_case", None)
+                        if callable(disposer): disposer(case_state, {"dataset_id": case_identity[0], "case_id": case_identity[1]})
+                        case_states.pop(case_identity, None)
+                        initialized_cases.discard(case_identity)
                     index += len(group)
     finally:
         coverage.stop()
@@ -175,16 +193,23 @@ def _coverage_context(keys):
     return "open-contract:" + json.dumps(keys, sort_keys=True, separators=(",", ":"))
 
 
-def _execute_request(executor, item, coverage, coverage_context):
+def _execute_request(executor, is_wrapper, item, coverage, coverage_context, transform, fixture_runner, state):
     context = {
         "case_id": item["key"]["case_id"],
+        "dataset_id": item["key"].get("dataset_id"),
         "step_id": item["key"].get("step_id"),
-        "setup": item.get("setup"),
+        "fixture": item.get("fixture"),
+        "setup": item.get("fixture", item.get("setup")),
+        "case_fixture": item.get("case_fixture"),
+        "state": state,
+        "input": item["input"],
         "parallel": item.get("parallel", False),
     }
     try:
         coverage.switch_context(coverage_context)
-        output = executor(item["input"], context)
+        if item.get("fixture") is not None and callable(fixture_runner):
+            fixture_runner(item["fixture"], context)
+        output = executor(item["interface_id"], item["input"], transform, context) if is_wrapper else executor(item["input"], {**context, "setup": item.get("fixture")})
         if inspect.isawaitable(output):
             output = asyncio.run(output)
         output = json.loads(json.dumps(output, ensure_ascii=False, allow_nan=False))

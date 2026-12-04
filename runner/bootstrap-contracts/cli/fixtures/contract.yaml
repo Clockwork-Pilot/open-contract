@@ -2,12 +2,15 @@ version: "1"
 name: cli.smoke-fixture
 minimum_coverage_percent: 0
 datasets: [dataset.json]
-coverage_sources: [validator.py]
+implementation:
+  sources: [src]
+  interface: [public-interface.json]
 supplemental_tests: [tests/check.py]
 filesystem:
   read:
     - dataset.json
-    - validator.py
+    - src
+    - public-interface.json
     - adapter.py
     - tests/check.py
   write: []

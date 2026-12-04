@@ -41,7 +41,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "7932a7d17207c03dc037833add347d0d"
+      "coverage_fingerprint": "93801f86e6b788c88180dcaa5e7da0a7"
     },
     {
       "id": "sequence-aggregate-mismatch",
@@ -74,7 +74,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "95e2b83b74463987d1cdbbc822dbbbc9",
+      "coverage_fingerprint": "709364ad84da1e4c5bea3e68eee431b7",
       "predicate": ".results.0.passed == true"
     },
     {
@@ -158,7 +158,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "95e2b83b74463987d1cdbbc822dbbbc9"
+      "coverage_fingerprint": "709364ad84da1e4c5bea3e68eee431b7"
     },
     {
       "id": "sequence-aggregate-predicate",
@@ -191,7 +191,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "95e2b83b74463987d1cdbbc822dbbbc9"
+      "coverage_fingerprint": "709364ad84da1e4c5bea3e68eee431b7"
     },
     {
       "id": "sequence-aggregate-expected-and-predicate",
@@ -224,7 +224,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "95e2b83b74463987d1cdbbc822dbbbc9"
+      "coverage_fingerprint": "709364ad84da1e4c5bea3e68eee431b7"
     },
     {
       "id": "sequence-case-fingerprint-match",
@@ -243,7 +243,7 @@
                   "expected": {
                     "value": 1
                   },
-                  "coverage_fingerprint": "880ae786fa1c0630fe9158b7962fd8a2"
+                  "coverage_fingerprint": "ac91d6f8373846f2075b2d06ebb36e5f"
                 }
               ]
             }
@@ -257,7 +257,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "95e2b83b74463987d1cdbbc822dbbbc9"
+      "coverage_fingerprint": "709364ad84da1e4c5bea3e68eee431b7"
     },
     {
       "id": "sequence-case-fingerprint-mismatch",
@@ -276,7 +276,7 @@
                   "expected": {
                     "value": 1
                   },
-                  "coverage_fingerprint": "880ae786fa1c0630fe9158b7962fd8a2"
+                  "coverage_fingerprint": "ac91d6f8373846f2075b2d06ebb36e5f"
                 }
               ]
             }
@@ -290,7 +290,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "95e2b83b74463987d1cdbbc822dbbbc9",
+      "coverage_fingerprint": "709364ad84da1e4c5bea3e68eee431b7",
       "predicate": ".results.0.passed == true"
     },
     {
@@ -324,7 +324,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "72d8631758cf92bc16de350c2468d0ff",
+      "coverage_fingerprint": "8f933cbdc520e0eda7bed98f493036fa",
       "predicate": "contains(.results.0.error, 'coverage fingerprint mismatch')"
     },
     {
@@ -384,7 +384,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "dd103776be1497f2a093c73986fe6ab6"
+      "coverage_fingerprint": "cbc8e6319537d25cf6b406b96c86c02d"
     },
     {
       "id": "dataset-adapter-step-predicate-mismatch",
@@ -418,7 +418,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "8694f95144b68d5905fc31b6cd228532",
+      "coverage_fingerprint": "70b73da612f516279b38db5f6a4fc990",
       "predicate": "contains(.results.0.error, 'output did not satisfy predicate')"
     },
     {
@@ -479,7 +479,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "a1cea6c9d543937a2b0b3a3ae9ab0486",
+      "coverage_fingerprint": "b76047b611e8cecce0b709bdb9bc1d42",
       "predicate": "contains(.results.0.error, 'zero covered lines')"
     },
     {
@@ -522,7 +522,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "15e949577a91ea001503a8e73182864f",
+      "coverage_fingerprint": "59692dc636ad36b7183957b7f85dc1f9",
       "predicate": "contains(.results.0.error, 'output did not satisfy predicate')"
     },
     {
@@ -541,7 +541,7 @@
       "expected": {
         "error": "sequence empty-sequence must include at least one step"
       },
-      "coverage_fingerprint": "6d4e4db67cd4200fb8c7877d9618abd7"
+      "coverage_fingerprint": "46bef06c3407c18585c24d5961b58e67"
     },
     {
       "id": "case-rejects-empty-setup-id",
@@ -559,10 +559,9 @@
           ]
         }
       },
-      "expected": {
-        "error": "setup must be a non-empty fixture ID when provided"
-      },
-      "coverage_fingerprint": "49d7f04d2152f5ae3ab1d43de0621614"
+      "expected": {},
+      "coverage_fingerprint": "826b6e1457acdb6ef9b7ed6a7a6ab81c",
+      "predicate": "contains(.error, 'not valid under any of the schemas listed')"
     },
     {
       "id": "sequence-rejects-empty-setup-id",
@@ -585,10 +584,98 @@
           ]
         }
       },
-      "expected": {
-        "error": "setup must be a non-empty fixture ID when provided"
+      "expected": {},
+      "coverage_fingerprint": "826b6e1457acdb6ef9b7ed6a7a6ab81c",
+      "predicate": "contains(.error, 'not valid under any of the schemas listed')"
+    },
+    {
+      "id": "sequence-rejects-blank-call-fixture",
+      "input": {
+        "dataset": {
+          "version": 1,
+          "cases": [
+            {
+              "id": "case",
+              "input": {},
+              "expected": {},
+              "fixture": " ",
+              "interface_id": "validate"
+            }
+          ]
+        }
       },
-      "coverage_fingerprint": "1fe931b6b2d118ccc9a5ff8d676bd73c"
+      "expected": {},
+      "coverage_fingerprint": "9d54b5b193d6b3127c50e0273b28fb59",
+      "predicate": "contains(.error, 'fixture must be a non-empty fixture ID')"
+    },
+    {
+      "id": "sequence-rejects-blank-sequence-fixture",
+      "input": {
+        "dataset": {
+          "version": 1,
+          "cases": [
+            {
+              "id": "sequence",
+              "fixture": " ",
+              "steps": [
+                {
+                  "id": "step",
+                  "input": {},
+                  "expected": {},
+                  "interface_id": "validate"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {},
+      "coverage_fingerprint": "c6701ed105afb2f806cf9e149067a935",
+      "predicate": "contains(.error, 'fixture must be a non-empty fixture ID')"
+    },
+    {
+      "id": "sequence-rejects-blank-step-fixture",
+      "input": {
+        "dataset": {
+          "version": 1,
+          "cases": [
+            {
+              "id": "sequence",
+              "steps": [
+                {
+                  "id": "step",
+                  "input": {},
+                  "expected": {},
+                  "fixture": " ",
+                  "interface_id": "validate"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {},
+      "coverage_fingerprint": "32b5cc1e4ec4c411bd8f62df98716a56",
+      "predicate": "contains(.error, 'fixture must be a non-empty fixture ID')"
+    },
+    {
+      "id": "sequence-rejects-unknown-interface-id",
+      "input": {
+        "dataset": {
+          "version": 1,
+          "cases": [
+            {
+              "id": "case",
+              "input": {},
+              "expected": {},
+              "interface_id": "not-declared"
+            }
+          ]
+        }
+      },
+      "expected": {},
+      "coverage_fingerprint": "690096bdace2e0bb5d0ff199ca8c63bc",
+      "predicate": "contains(.error, 'unknown interface_id')"
     }
   ]
 }

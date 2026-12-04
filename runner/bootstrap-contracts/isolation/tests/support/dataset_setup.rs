@@ -1,3 +1,5 @@
+const PUBLIC_INTERFACE: &str = r#"{"interface":{"functions":{"validate":{"parameters":{"value":"any"},"returns":"any"}}}}"#;
+
 #[derive(Clone, Copy)]
 enum CaseSetup {
     AutoBubblewrapSucceeds,
@@ -337,12 +339,12 @@ pub(super) fn run_staging_backend(
             .map_err(|error| error.to_string())?;
         std::fs::write(
             child.join("contract.yaml"),
-            "version: '1'\nname: child\ndatasets: [dataset.json]\ncoverage_sources: [validator.py]\nfilesystem: {read: [dataset.json, validator.py], write: []}\n",
+            "version: '1'\nname: child\ndatasets: [dataset.json]\nimplementation: {sources: [src], interface: [public-interface.json]}\nfilesystem: {read: [dataset.json, public-interface.json, src], write: []}\n",
         )
         .map_err(|error| error.to_string())?;
         std::fs::write(
             parent.join("contract.yaml"),
-            "version: '1'\nname: parent\ndatasets: [dataset.json]\ncoverage_sources: [validator.py]\nnested_contracts: [../sibling/child/contract.yaml]\nfilesystem: {read: [dataset.json, validator.py, ../sibling/child/contract.yaml, ../shared-data], write: []}\n",
+            "version: '1'\nname: parent\ndatasets: [dataset.json]\nimplementation: {sources: [src], interface: [public-interface.json]}\nnested_contracts: [../sibling/child/contract.yaml]\nfilesystem: {read: [dataset.json, public-interface.json, src, ../sibling/child/contract.yaml, ../shared-data], write: []}\n",
         )
         .map_err(|error| error.to_string())?;
         let mut plan = root_plan.clone();
@@ -405,14 +407,17 @@ pub(super) fn run_staging_backend(
         let package = temporary.path().join("package");
         std::fs::create_dir_all(&package).map_err(|error| error.to_string())?;
         std::fs::write(package.join("dataset.json"), "{}").map_err(|error| error.to_string())?;
+        std::fs::create_dir_all(package.join("src")).map_err(|error| error.to_string())?;
         std::fs::write(
-            package.join("validator.py"),
+            package.join("src/validator.py"),
             "def validate(value): return value\n",
         )
         .map_err(|error| error.to_string())?;
+        std::fs::write(package.join("public-interface.json"), PUBLIC_INTERFACE)
+            .map_err(|error| error.to_string())?;
         std::fs::write(
             package.join("contract.yaml"),
-            "version: '1'\nname: direct-write-fixture\ndatasets: [dataset.json]\ncoverage_sources: [validator.py]\nfilesystem: {read: [dataset.json, validator.py], write: []}\n",
+            "version: '1'\nname: direct-write-fixture\ndatasets: [dataset.json]\nimplementation: {sources: [src], interface: [public-interface.json]}\nfilesystem: {read: [dataset.json, public-interface.json, src], write: []}\n",
         )
         .map_err(|error| error.to_string())?;
         let plan = runner_manifest::ManifestPlan::load(package.join("contract.yaml"))?;
@@ -452,14 +457,17 @@ pub(super) fn run_staging_backend(
                 .map_err(|error| error.to_string())?;
             std::fs::write(external.join("dataset.json"), "{}")
                 .map_err(|error| error.to_string())?;
+            std::fs::create_dir_all(external.join("src")).map_err(|error| error.to_string())?;
             std::fs::write(
-                external.join("validator.py"),
+                external.join("src/validator.py"),
                 "def validate(value): return value\n",
             )
             .map_err(|error| error.to_string())?;
+            std::fs::write(external.join("public-interface.json"), PUBLIC_INTERFACE)
+                .map_err(|error| error.to_string())?;
             std::fs::write(
                 external.join("contract.yaml"),
-                "version: '1'\nname: external-child\ndatasets: [dataset.json]\ncoverage_sources: [validator.py]\nfilesystem: {read: [dataset.json, validator.py], write: []}\n",
+                "version: '1'\nname: external-child\ndatasets: [dataset.json]\nimplementation: {sources: [src], interface: [public-interface.json]}\nfilesystem: {read: [dataset.json, public-interface.json, src], write: []}\n",
             )
             .map_err(|error| error.to_string())?;
             #[cfg(unix)]
@@ -574,11 +582,14 @@ fn stage_backend_case(
 
 fn write_contract_inputs(root: &std::path::Path) -> Result<(), String> {
     std::fs::write(root.join("dataset.json"), "{}").map_err(|error| error.to_string())?;
+    std::fs::create_dir_all(root.join("src")).map_err(|error| error.to_string())?;
     std::fs::write(
-        root.join("validator.py"),
+        root.join("src/validator.py"),
         "def validate(value): return value\n",
     )
-    .map_err(|error| error.to_string())
+    .map_err(|error| error.to_string())?;
+    std::fs::write(root.join("public-interface.json"), PUBLIC_INTERFACE)
+        .map_err(|error| error.to_string())
 }
 
 fn match_staging_output(

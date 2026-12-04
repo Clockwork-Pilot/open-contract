@@ -5,6 +5,11 @@ Each contract package has a manifest listing its dataset, validator, and other
 contract files. This repository may contain Open Contract's own contracts, but
 not consumer-specific contracts.
 
+Treat the manifest, schemas, runner behavior, and consumer examples as the
+Open Contract product surface. Bootstrap contracts are internal tests of the
+implementation; their package layout is not a template or requirement for
+consumer Open Contract packages.
+
 ## Goals
 
 - Keep contract data versioned, portable, and language-neutral.
@@ -46,13 +51,25 @@ not consumer-specific contracts.
   sends all cases to the adapter command as JSON on stdin. Dataset files are
   never readable or writable by the isolated command: strip exact dataset-file
   grants and reject broader read/write paths that include a dataset.
-- Declare `coverage_sources` as implementation directories (for example,
-  `src/`). The manifest planner recursively expands each directory in sorted
-  order before sending the source allowlist to language adapters, so adding an
-  implementation file below that directory cannot silently omit it from
-  coverage. Keep adapters, validators, tests, and other harness files outside
-  those directories. Reject symlinks in declared directories, their contents,
-  and literal or glob coverage entries; coverage never follows symlink targets.
+- Define the contract implementation as the public production code whose
+  behavior the datasets exercise. `implementation.sources` names only
+  contract-local directories containing that code (for example, `src/`); it
+  must not include dataset validators, test wrappers, `function_wrapper`
+  dispatch, command entrypoints, fixtures, or other test-harness code. Keep all
+  test-related code in the contract package's `tests/` directory, including
+  validators and the command that drives dataset execution. Wrappers in
+  `tests/` dispatch interface IDs to public functions in the implementation.
+  Keep dataset data files at the contract package root, outside `tests/` and
+  outside `implementation.sources`; datasets are contract inputs owned and
+  read by the runner, not implementation or test-harness files.
+  Declare those root-level dataset files in the manifest's `datasets` list.
+- Declare `implementation.interface` as one or more contract-local JSON
+  interface schema files. Resolve no source or interface path above the
+  contract package. The manifest planner recursively expands each source
+  directory in sorted order before sending the source allowlist to adapters, so
+  adding a public implementation file below that directory cannot silently
+  omit it from coverage. Reject symlinks in declared directories, their
+  contents, and interface files.
 - Keep manifests isolation-backend agnostic: describe logical read and write
   paths, while the runner selects the backend at runtime and maps those paths to
   fresh per-check locations.
@@ -60,14 +77,21 @@ not consumer-specific contracts.
   contract at a fresh randomized root, so contracts must not rely on stable
   absolute paths.
 - Consumer Open Contract datasets have a version and one root `cases` list.
-  Each case is either one call (`id`, `input`, `expected`, optional sibling
-  `predicate`, optional `setup` fixture ID, and `coverage_fingerprint`) or an
-  ordered `steps` list containing those call fields. `input` is the actual
-  value passed to the public validator. `setup` is passed to the validator as
-  context and must not replace or change that input. Dataset fields must not
-  describe fixtures, harness operations, or alternate execution layers.
+  Each case is either one call (`id`, `interface_id`, `input`, `expected`,
+  optional sibling `predicate`, optional `fixture`, and
+  `coverage_fingerprint`) or an ordered `steps` list containing those call
+  fields. `interface_id` selects a public function, constructor, property, or
+  method declared in the manifest's interface files. `input` is passed
+  unchanged to the language adapter's function wrapper. A call fixture runs
+  before its call; a sequence fixture runs once before the first step, and
+  step fixtures run before their own calls. Adapters isolate state by dataset
+  and case, share it across sequence steps, and dispose it after the case.
+  Fixtures must not replace or change dataset input or fabricate results.
   Adjacent steps marked `parallel: true` form a concurrent group; other steps
-  execute in order. There is no sequence-level input, expected result,
+  execute in order. The Rust adapter serializes those groups only in its
+  coverage-instrumented fingerprint-collection path to capture a separate
+  counter snapshot per call; ordinary execution and fingerprint-disabled
+  coverage keep the calls concurrent. There is no sequence-level input, expected result,
   predicate, or fingerprint. The runner checks each call's returned result
   against its sibling `expected` and optional `predicate`.
 - Organize consumer datasets to help readers understand the contract's behavior:
@@ -146,8 +170,10 @@ not consumer-specific contracts.
   expected fingerprint, and baseline match in the runner output or
   `--coverage-report`. A mismatch fails that call and reports both values.
   Review the scope's covered lines before updating a fingerprint; do not
-  refresh fingerprints blindly. Parallel steps share their group's coverage
-  scope and each still pins its own fingerprint.
+  refresh fingerprints blindly. In the Rust adapter's fingerprint-enabled
+  coverage path, parallel-marked steps execute serially and each receives its
+  own call scope. Without fingerprint collection, the Rust adapter executes
+  them concurrently and has no per-call fingerprint scope.
 - Treat fingerprints as a dataset coverage duplication metric: repeated
   fingerprints mean cases reveal the same covered paths and lines, so review
   whether those cases are redundant and can be deduplicated. A match alone

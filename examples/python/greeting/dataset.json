@@ -9,14 +9,16 @@
       "expected": {
         "greeting": "hello, Ada"
       },
-      "coverage_fingerprint": "302d4cf9af98ba6bd5b6d09b1efd89bb"
+      "coverage_fingerprint": "6df5343e676022cf2aa3e4d4ff789025",
+      "interface_id": "greet"
     },
     {
       "id": "rejects-a-missing-name",
       "input": {},
-      "coverage_fingerprint": "cd9122570d15da57e10eefee1940f51e",
+      "coverage_fingerprint": "c7974e6028c38757021caf88821ae297",
       "expected": {},
-      "predicate": "contains(.error, 'ValueError: name must be a string')"
+      "predicate": "contains(.error, 'ValueError: name must be a string')",
+      "interface_id": "greet"
     }
   ]
 }

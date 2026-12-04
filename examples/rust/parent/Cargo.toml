@@ -2,10 +2,11 @@
 name = "rust-parent-contract-example"
 version = "0.1.0"
 edition = "2021"
+autotests = false
 
 [[bin]]
 name = "contract-command"
-path = "contract_command.rs"
+path = "tests/contract_command.rs"
 
 [dependencies]
 open-contract-language-rust.workspace = true

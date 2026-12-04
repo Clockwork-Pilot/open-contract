@@ -1,0 +1,10 @@
+{
+  "interface": {
+    "functions": {
+      "sum": {
+        "parameters": {"values": {"type": "array", "items": "integer"}},
+        "returns": {"type": "object", "properties": {"total": "integer"}}
+      }
+    }
+  }
+}

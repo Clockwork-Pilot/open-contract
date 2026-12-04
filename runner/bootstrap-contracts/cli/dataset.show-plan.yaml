@@ -177,11 +177,14 @@ cases:
     - none
     files:
       contract.yaml: "version: '1'\nname: cli-show-plan-fixture\nminimum_coverage_percent:\
-        \ 0\nfilesystem:\n  read:\n  - dataset.json\n  - validator.py\n  - adapter.py\n\
-        \  write: []\nexecution:\n  command:\n  - python3\n  - adapter.py\ndatasets:\n\
-        - dataset.json\ncoverage_sources:\n- validator.py\n"
-      dataset.json: '{"version":1,"cases":[{"id":"one","input":{"value":1},"expected":{"value":1},"coverage_fingerprint":"11111111111111111111111111111111"}]}'
-      validator.py: "def validate(value):\n    return value\n"
+        \ 0\nfilesystem:\n  read:\n  - dataset.json\n  - adapter.py\n  - src\n  -\
+        \ public-interface.json\n  write: []\nexecution:\n  command:\n  - python3\n\
+        \  - adapter.py\ndatasets:\n- dataset.json\nimplementation:\n  sources:\n\
+        \  - src\n  interface:\n  - public-interface.json"
+      dataset.json: "{\n  \"version\": 1,\n  \"cases\": [\n    {\n      \"id\": \"\
+        one\",\n      \"input\": {\n        \"value\": 1\n      },\n      \"expected\"\
+        : {\n        \"value\": 1\n      },\n      \"coverage_fingerprint\": \"11111111111111111111111111111111\"\
+        ,\n      \"interface_id\": \"validate\"\n    }\n  ]\n}"
       adapter.py: 'import json
 
         import sys
@@ -191,6 +194,9 @@ cases:
         print(json.dumps({"results": []}))
 
         '
+      public-interface.json: '{"interface": {"functions": {"validate": {"parameters":
+        {"value": "any"}, "returns": "any"}}}}'
+      src/validator.py: "def validate(value):\n    return value\n"
   predicate: .exit_code == 0 AND .stderr == "" AND .stdout != ""
   expected: {}
   coverage_fingerprint: cb5d5bfedd386fb737f054f71f0719b5
@@ -204,11 +210,14 @@ cases:
     - tempdir
     files:
       contract.yaml: "version: '1'\nname: cli-partial-plan-fixture\nfilesystem:\n\
-        \  read:\n  - dataset.json\n  - validator.py\n  - /etc/ssl/certs/ca-certificates.crt\n\
-        \  write: []\nexecution:\n  command:\n  - /bin/true\ndatasets:\n- dataset.json\n\
-        coverage_sources:\n- validator.py\n"
+        \  read:\n  - dataset.json\n  - /etc/ssl/certs/ca-certificates.crt\n  - src\n\
+        \  - public-interface.json\n  write: []\nexecution:\n  command:\n  - /bin/true\n\
+        datasets:\n- dataset.json\nimplementation:\n  sources:\n  - src\n  interface:\n\
+        \  - public-interface.json"
       dataset.json: '{"version":1,"cases":[]}'
-      validator.py: 'def validate(value): return value
+      public-interface.json: '{"interface": {"functions": {"validate": {"parameters":
+        {"value": "any"}, "returns": "any"}}}}'
+      src/validator.py: 'def validate(value): return value
 
         '
   predicate: .exit_code == 0 AND .stderr == "" AND contains(.stdout, "Contract read-only

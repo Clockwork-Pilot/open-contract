@@ -15,12 +15,16 @@ cases:
     environment:
       OPEN_CONTRACT_DISABLE_FINGERPRINTS: '1'
     files:
-      open-contract.yaml: "version: '1'\nname: cli-incomplete-coverage-fixture\nminimum_coverage_percent:\
-        \ 0\nfilesystem:\n  read:\n  - dataset.json\n  - validator.py\n  - adapter.py\n\
-        \  write: []\nexecution:\n  command:\n  - python3\n  - adapter.py\ndatasets:\n\
-        - dataset.json\ncoverage_sources:\n- validator.py\n"
-      dataset.json: '{"version":1,"cases":[{"id":"without-coverage","input":{"value":8},"expected":{"value":8},"coverage_fingerprint":"867714e81b27e269f9a7f3b13bdc37ae"}]}'
-      validator.py: ''
+      open-contract.yaml: "version: '1'\nname: cli.incomplete-coverage-fixture\nminimum_coverage_percent:\
+        \ 0\nfilesystem:\n  read:\n  - dataset.json\n  - adapter.py\n  - src\n  -\
+        \ public-interface.json\n  write: []\nexecution:\n  command:\n  - python3\n\
+        \  - adapter.py\ndatasets:\n- dataset.json\nimplementation:\n  sources:\n\
+        \  - src\n  interface:\n  - public-interface.json\n"
+      dataset.json: "{\n  \"version\": 1,\n  \"cases\": [\n    {\n      \"id\": \"\
+        without-coverage\",\n      \"input\": {\n        \"value\": 8\n      },\n\
+        \      \"expected\": {\n        \"value\": 8\n      },\n      \"coverage_fingerprint\"\
+        : \"404b1e07654ffe922eefb87f98c5a8a9\",\n      \"interface_id\": \"validate\"\
+        \n    }\n  ]\n}"
       adapter.py: 'import json, sys
 
         from pathlib import Path
@@ -28,54 +32,57 @@ cases:
         request = json.load(sys.stdin)
 
         if request.get("coverage_html_directory"): (Path(request["coverage_html_directory"])
-        / "index.html").write_text("<a href=\"validator.py.html\">validator.py</a>")
+        / "index.html").write_text("<a href=\"src/validator.py.html\">src/validator.py</a>")
 
         results = [{"key": item["key"], "output": item["input"]} for item in request["requests"]]
 
-        scopes = [{"key": item["key"], "files": [{"path": "validator.py", "lines":
+        scopes = [{"key": item["key"], "files": [{"path": "src/validator.py", "lines":
         [1]}]} for item in request["requests"]]
 
-        coverage = {"format": "v8-inspector", "sources": [], "result": [{"url": "validator.py",
+        coverage = {"format": "v8-inspector", "sources": [], "result": [{"url": "src/validator.py",
         "functions": [{"functionName": "validate", "ranges": [{"startOffset": 0, "endOffset":
         20, "count": 1}]}]}, {"url": "other.py", "functions": []}]}
 
         response = {"results": results, "coverage": coverage, "coverage_scopes": scopes,
-        "coverage_entities": [{"path": "validator.py", "metric": "line", "name": "line
-        1", "location": {"precision": "line", "start_line": 1, "start_column": None,
-        "end_line": 1, "end_column": None}, "status": "covered", "count": 4}, {"path":
-        "validator.py", "metric": "function", "name": "validate", "location": {"precision":
-        "line", "start_line": 1, "start_column": None, "end_line": 1, "end_column":
-        None}, "status": "covered", "count": 1}], "coverage_metrics": {"function":
-        {"covered": 1, "total": 1, "files": [{"path": "validator.py", "covered": 1,
-        "total": 1}]}}, "coverage_lines": []}
+        "coverage_entities": [{"path": "src/validator.py", "metric": "line", "name":
+        "line 1", "location": {"precision": "line", "start_line": 1, "start_column":
+        None, "end_line": 1, "end_column": None}, "status": "covered", "count": 4},
+        {"path": "src/validator.py", "metric": "function", "name": "validate", "location":
+        {"precision": "line", "start_line": 1, "start_column": None, "end_line": 1,
+        "end_column": None}, "status": "covered", "count": 1}], "coverage_metrics":
+        {"function": {"covered": 1, "total": 1, "files": [{"path": "src/validator.py",
+        "covered": 1, "total": 1}]}}, "coverage_lines": []}
 
         print(json.dumps(response))
 
         '
+      public-interface.json: '{"interface": {"functions": {"validate": {"parameters":
+        {"value": "any"}, "returns": "any"}}}}'
+      src/validator.py: ''
   expected:
     exit_code: 1
     coverage_report:
       version: 1
       contracts:
-      - contract: cli-incomplete-coverage-fixture
+      - contract: cli.incomplete-coverage-fixture
         status: failed
         sources:
           status: missing
           declared:
-          - validator.py
+          - src/validator.py
           covered: []
           missing:
-          - validator.py
-    stdout: "Isolation mode: none\nCoverage HTML report for cli-incomplete-coverage-fixture:\
-      \ coverage-html/contract-cli-incomplete-coverage-fixture/index.html\nCoverage\
-      \ fingerprints: disabled\nContracts executed:\n  cli-incomplete-coverage-fixture:\
+          - src/validator.py
+    stdout: "Isolation mode: none\nCoverage HTML report for cli.incomplete-coverage-fixture:\
+      \ coverage-html/contract-cli~2eincomplete-coverage-fixture/index.html\nCoverage\
+      \ fingerprints: disabled\nContracts executed:\n  cli.incomplete-coverage-fixture:\
       \ 1/1 cases passed\nDataset cases: 1/1 passed across 1 contract(s)\nCoverage\
       \ report: coverage.json\n"
     stderr: 'contract-runner: coverage requirements not met; see adapter coverage
       report
 
       '
-  coverage_fingerprint: 756051c9e7d6d3e204f40c6f3a59b09d
+  coverage_fingerprint: 6444ddcb706727c24c49e107dbc356e8
 - id: reports-coverage-write-failure
   setup: reports-coverage-write-failure
   input:
@@ -88,25 +95,44 @@ cases:
     - coverage.json
     files:
       open-contract.yaml: "version: '1'\nname: cli-smoke-fixture\nminimum_coverage_percent:\
-        \ 0\nfilesystem:\n  read:\n  - dataset.json\n  - validator.py\n  - adapter.py\n\
-        \  - tests/check.py\n  write: []\nexecution:\n  command:\n  - python3\n  -\
-        \ adapter.py\ndatasets:\n- dataset.json\ncoverage_sources:\n- validator.py\n\
-        supplemental_tests:\n- tests/check.py\n"
-      dataset.json: '{"version":1,"cases":[{"id":"echo","input":{"value":7},"expected":{"value":7},"coverage_fingerprint":"867714e81b27e269f9a7f3b13bdc37ae"},{"id":"echo-text","input":{"value":"text"},"expected":{"value":"text"},"coverage_fingerprint":"867714e81b27e269f9a7f3b13bdc37ae"},{"id":"sequence","steps":[{"id":"first","input":{"value":1},"expected":{"value":1},"coverage_fingerprint":"867714e81b27e269f9a7f3b13bdc37ae"},{"id":"second","input":{"value":2},"expected":{"value":2},"coverage_fingerprint":"867714e81b27e269f9a7f3b13bdc37ae"}]}]}'
-      validator.py: "def validate(value):\n    return value\n"
+        \ 0\nfilesystem:\n  read:\n  - dataset.json\n  - adapter.py\n  - tests/check.py\n\
+        \  - src\n  - public-interface.json\n  write: []\nexecution:\n  command:\n\
+        \  - python3\n  - adapter.py\ndatasets:\n- dataset.json\nsupplemental_tests:\n\
+        - tests/check.py\nimplementation:\n  sources:\n  - src\n  interface:\n  -\
+        \ public-interface.json"
+      dataset.json: "{\n  \"version\": 1,\n  \"cases\": [\n    {\n      \"id\": \"\
+        echo\",\n      \"input\": {\n        \"value\": 7\n      },\n      \"expected\"\
+        : {\n        \"value\": 7\n      },\n      \"coverage_fingerprint\": \"404b1e07654ffe922eefb87f98c5a8a9\"\
+        ,\n      \"interface_id\": \"validate\"\n    },\n    {\n      \"id\": \"echo-text\"\
+        ,\n      \"input\": {\n        \"value\": \"text\"\n      },\n      \"expected\"\
+        : {\n        \"value\": \"text\"\n      },\n      \"coverage_fingerprint\"\
+        : \"404b1e07654ffe922eefb87f98c5a8a9\",\n      \"interface_id\": \"validate\"\
+        \n    },\n    {\n      \"id\": \"sequence\",\n      \"steps\": [\n       \
+        \ {\n          \"id\": \"first\",\n          \"input\": {\n            \"\
+        value\": 1\n          },\n          \"expected\": {\n            \"value\"\
+        : 1\n          },\n          \"coverage_fingerprint\": \"404b1e07654ffe922eefb87f98c5a8a9\"\
+        ,\n          \"interface_id\": \"validate\"\n        },\n        {\n     \
+        \     \"id\": \"second\",\n          \"input\": {\n            \"value\":\
+        \ 2\n          },\n          \"expected\": {\n            \"value\": 2\n \
+        \         },\n          \"coverage_fingerprint\": \"404b1e07654ffe922eefb87f98c5a8a9\"\
+        ,\n          \"interface_id\": \"validate\"\n        }\n      ]\n    }\n \
+        \ ]\n}"
       adapter.py: "import json\nimport sys\nrequest = json.load(sys.stdin)\nresults\
         \ = []\nscopes = []\nfor item in request[\"requests\"]:\n    results.append({\"\
         key\": item[\"key\"], \"output\": item[\"input\"]})\n    scopes.append({\"\
-        key\": item[\"key\"], \"files\": [{\"path\": \"validator.py\", \"lines\":\
-        \ [1]}]})\nprint(json.dumps({\n    \"results\": results,\n    \"coverage\"\
-        : {\"sources\": [\"validator.py\"]},\n    \"coverage_scopes\": scopes,\n \
-        \   \"coverage_lines\": [{\"path\": \"validator.py\", \"executable_lines\"\
+        key\": item[\"key\"], \"files\": [{\"path\": \"src/validator.py\", \"lines\"\
+        : [1]}]})\nprint(json.dumps({\n    \"results\": results,\n    \"coverage\"\
+        : {\"sources\": [\"src/validator.py\"]},\n    \"coverage_scopes\": scopes,\n\
+        \    \"coverage_lines\": [{\"path\": \"src/validator.py\", \"executable_lines\"\
         : [1], \"covered_lines\": [1]}],\n    \"additional_test_coverage\": {\"executed\"\
         : True, \"passed\": True, \"native_report\": {\"format\": \"fixture\"}},\n\
-        \    \"additional_coverage_lines\": [{\"path\": \"validator.py\", \"executable_lines\"\
+        \    \"additional_coverage_lines\": [{\"path\": \"src/validator.py\", \"executable_lines\"\
         : [1], \"covered_lines\": [1]}]\n}))\n"
       tests/check.py: "def run():\n    return True\n"
       coverage.json/child: block report output path
+      public-interface.json: '{"interface": {"functions": {"validate": {"parameters":
+        {"value": "any"}, "returns": "any"}}}}'
+      src/validator.py: "def validate(value):\n    return value\n"
   expected:
     exit_code: 2
     stdout: 'Isolation mode: none
@@ -129,24 +155,43 @@ cases:
     - coverage.json
     files:
       open-contract.yaml: "version: '1'\nname: cli-smoke-fixture\nminimum_coverage_percent:\
-        \ 0\nfilesystem:\n  read:\n  - dataset.json\n  - validator.py\n  - adapter.py\n\
-        \  - tests/check.py\n  write: []\nexecution:\n  command:\n  - cli-command-that-does-not-exist\n\
-        datasets:\n- dataset.json\ncoverage_sources:\n- validator.py\nsupplemental_tests:\n\
-        - tests/check.py\n"
-      dataset.json: '{"version":1,"cases":[{"id":"echo","input":{"value":7},"expected":{"value":7},"coverage_fingerprint":"867714e81b27e269f9a7f3b13bdc37ae"},{"id":"echo-text","input":{"value":"text"},"expected":{"value":"text"},"coverage_fingerprint":"867714e81b27e269f9a7f3b13bdc37ae"},{"id":"sequence","steps":[{"id":"first","input":{"value":1},"expected":{"value":1},"coverage_fingerprint":"867714e81b27e269f9a7f3b13bdc37ae"},{"id":"second","input":{"value":2},"expected":{"value":2},"coverage_fingerprint":"867714e81b27e269f9a7f3b13bdc37ae"}]}]}'
-      validator.py: "def validate(value):\n    return value\n"
+        \ 0\nfilesystem:\n  read:\n  - dataset.json\n  - adapter.py\n  - tests/check.py\n\
+        \  - src\n  - public-interface.json\n  write: []\nexecution:\n  command:\n\
+        \  - cli-command-that-does-not-exist\ndatasets:\n- dataset.json\nsupplemental_tests:\n\
+        - tests/check.py\nimplementation:\n  sources:\n  - src\n  interface:\n  -\
+        \ public-interface.json"
+      dataset.json: "{\n  \"version\": 1,\n  \"cases\": [\n    {\n      \"id\": \"\
+        echo\",\n      \"input\": {\n        \"value\": 7\n      },\n      \"expected\"\
+        : {\n        \"value\": 7\n      },\n      \"coverage_fingerprint\": \"404b1e07654ffe922eefb87f98c5a8a9\"\
+        ,\n      \"interface_id\": \"validate\"\n    },\n    {\n      \"id\": \"echo-text\"\
+        ,\n      \"input\": {\n        \"value\": \"text\"\n      },\n      \"expected\"\
+        : {\n        \"value\": \"text\"\n      },\n      \"coverage_fingerprint\"\
+        : \"404b1e07654ffe922eefb87f98c5a8a9\",\n      \"interface_id\": \"validate\"\
+        \n    },\n    {\n      \"id\": \"sequence\",\n      \"steps\": [\n       \
+        \ {\n          \"id\": \"first\",\n          \"input\": {\n            \"\
+        value\": 1\n          },\n          \"expected\": {\n            \"value\"\
+        : 1\n          },\n          \"coverage_fingerprint\": \"404b1e07654ffe922eefb87f98c5a8a9\"\
+        ,\n          \"interface_id\": \"validate\"\n        },\n        {\n     \
+        \     \"id\": \"second\",\n          \"input\": {\n            \"value\":\
+        \ 2\n          },\n          \"expected\": {\n            \"value\": 2\n \
+        \         },\n          \"coverage_fingerprint\": \"404b1e07654ffe922eefb87f98c5a8a9\"\
+        ,\n          \"interface_id\": \"validate\"\n        }\n      ]\n    }\n \
+        \ ]\n}"
       adapter.py: "import json\nimport sys\nrequest = json.load(sys.stdin)\nresults\
         \ = []\nscopes = []\nfor item in request[\"requests\"]:\n    results.append({\"\
         key\": item[\"key\"], \"output\": item[\"input\"]})\n    scopes.append({\"\
-        key\": item[\"key\"], \"files\": [{\"path\": \"validator.py\", \"lines\":\
-        \ [1]}]})\nprint(json.dumps({\n    \"results\": results,\n    \"coverage\"\
-        : {\"sources\": [\"validator.py\"]},\n    \"coverage_scopes\": scopes,\n \
-        \   \"coverage_lines\": [{\"path\": \"validator.py\", \"executable_lines\"\
+        key\": item[\"key\"], \"files\": [{\"path\": \"src/validator.py\", \"lines\"\
+        : [1]}]})\nprint(json.dumps({\n    \"results\": results,\n    \"coverage\"\
+        : {\"sources\": [\"src/validator.py\"]},\n    \"coverage_scopes\": scopes,\n\
+        \    \"coverage_lines\": [{\"path\": \"src/validator.py\", \"executable_lines\"\
         : [1], \"covered_lines\": [1]}],\n    \"additional_test_coverage\": {\"executed\"\
         : True, \"passed\": True, \"native_report\": {\"format\": \"fixture\"}},\n\
-        \    \"additional_coverage_lines\": [{\"path\": \"validator.py\", \"executable_lines\"\
+        \    \"additional_coverage_lines\": [{\"path\": \"src/validator.py\", \"executable_lines\"\
         : [1], \"covered_lines\": [1]}]\n}))\n"
       tests/check.py: "def run():\n    return True\n"
+      public-interface.json: '{"interface": {"functions": {"validate": {"parameters":
+        {"value": "any"}, "returns": "any"}}}}'
+      src/validator.py: "def validate(value):\n    return value\n"
   expected:
     exit_code: 2
     stdout: 'Isolation mode: none
@@ -169,12 +214,27 @@ cases:
     - coverage.json
     files:
       open-contract.yaml: "version: '1'\nname: cli-smoke-fixture\nminimum_coverage_percent:\
-        \ 0\nfilesystem:\n  read:\n  - dataset.json\n  - validator.py\n  - adapter.py\n\
-        \  - tests/check.py\n  write: []\nexecution:\n  command:\n  - python3\n  -\
-        \ adapter.py\ndatasets:\n- dataset.json\ncoverage_sources:\n- validator.py\n\
-        supplemental_tests:\n- tests/check.py\n"
-      dataset.json: '{"version":1,"cases":[{"id":"echo","input":7,"expected":99,"coverage_fingerprint":"867714e81b27e269f9a7f3b13bdc37ae"},{"id":"echo-text","input":{"value":"text"},"expected":{"value":"text"},"coverage_fingerprint":"867714e81b27e269f9a7f3b13bdc37ae"},{"id":"sequence","steps":[{"id":"first","input":{"value":1},"expected":{"value":1},"coverage_fingerprint":"867714e81b27e269f9a7f3b13bdc37ae"},{"id":"second","input":{"value":2},"expected":{"value":2},"coverage_fingerprint":"867714e81b27e269f9a7f3b13bdc37ae"}]}]}'
-      validator.py: "def validate(value):\n    return value\n"
+        \ 0\nfilesystem:\n  read:\n  - dataset.json\n  - adapter.py\n  - tests/check.py\n\
+        \  - src\n  - public-interface.json\n  write: []\nexecution:\n  command:\n\
+        \  - python3\n  - adapter.py\ndatasets:\n- dataset.json\nsupplemental_tests:\n\
+        - tests/check.py\nimplementation:\n  sources:\n  - src\n  interface:\n  -\
+        \ public-interface.json"
+      dataset.json: "{\n  \"version\": 1,\n  \"cases\": [\n    {\n      \"id\": \"\
+        echo\",\n      \"input\": 7,\n      \"expected\": 99,\n      \"coverage_fingerprint\"\
+        : \"404b1e07654ffe922eefb87f98c5a8a9\",\n      \"interface_id\": \"validate\"\
+        \n    },\n    {\n      \"id\": \"echo-text\",\n      \"input\": {\n      \
+        \  \"value\": \"text\"\n      },\n      \"expected\": {\n        \"value\"\
+        : \"text\"\n      },\n      \"coverage_fingerprint\": \"404b1e07654ffe922eefb87f98c5a8a9\"\
+        ,\n      \"interface_id\": \"validate\"\n    },\n    {\n      \"id\": \"sequence\"\
+        ,\n      \"steps\": [\n        {\n          \"id\": \"first\",\n         \
+        \ \"input\": {\n            \"value\": 1\n          },\n          \"expected\"\
+        : {\n            \"value\": 1\n          },\n          \"coverage_fingerprint\"\
+        : \"404b1e07654ffe922eefb87f98c5a8a9\",\n          \"interface_id\": \"validate\"\
+        \n        },\n        {\n          \"id\": \"second\",\n          \"input\"\
+        : {\n            \"value\": 2\n          },\n          \"expected\": {\n \
+        \           \"value\": 2\n          },\n          \"coverage_fingerprint\"\
+        : \"404b1e07654ffe922eefb87f98c5a8a9\",\n          \"interface_id\": \"validate\"\
+        \n        }\n      ]\n    }\n  ]\n}"
       tests/check.py: "def run():\n    return True\n"
       adapter.py: 'import json, sys
 
@@ -182,28 +242,29 @@ cases:
 
         results = [{"key": item["key"], "output": item["input"]} for item in request["requests"]]
 
-        scopes = [{"key": item["key"], "files": [{"path": "validator.py", "lines":
+        scopes = [{"key": item["key"], "files": [{"path": "src/validator.py", "lines":
         [1]}]} for item in request["requests"]]
 
-        coverage = {''format'': ''coverage.py'', ''sources'': [''validator.py''],
-        ''files'': {''validator.py'': {''lines'': [1], ''arcs'': [[1, 2], [2, -1]]}}}
+        coverage = {''format'': ''coverage.py'', ''sources'': [''src/validator.py''],
+        ''files'': {''src/validator.py'': {''lines'': [1], ''arcs'': [[1, 2], [2,
+        -1]]}}}
 
         response = {"results": results, "coverage": coverage, "coverage_scopes": scopes,
-        "coverage_entities": [{''path'': ''validator.py'', ''metric'': ''branch'',
+        "coverage_entities": [{''path'': ''src/validator.py'', ''metric'': ''branch'',
         ''name'': ''branch 1 → 2'', ''location'': {''precision'': ''line'', ''start_line'':
         1, ''start_column'': None, ''end_line'': 2, ''end_column'': None}, ''status'':
-        ''covered'', ''count'': None}, {''path'': ''validator.py'', ''metric'': ''branch'',
-        ''name'': ''branch 1 → 3'', ''location'': {''precision'': ''region'', ''start_line'':
-        None, ''start_column'': None, ''end_line'': None, ''end_column'': None}, ''status'':
-        ''uncovered'', ''count'': None}], "coverage_metrics": {''branch'': {''covered'':
-        1, ''total'': 2, ''files'': [{''path'': ''validator.py'', ''covered'': 1,
-        ''total'': 2}]}}, "coverage_lines": [{''path'': ''validator.py'', ''executable_lines'':
-        [1], ''covered_lines'': [1]}]}
+        ''covered'', ''count'': None}, {''path'': ''src/validator.py'', ''metric'':
+        ''branch'', ''name'': ''branch 1 → 3'', ''location'': {''precision'': ''region'',
+        ''start_line'': None, ''start_column'': None, ''end_line'': None, ''end_column'':
+        None}, ''status'': ''uncovered'', ''count'': None}], "coverage_metrics": {''branch'':
+        {''covered'': 1, ''total'': 2, ''files'': [{''path'': ''src/validator.py'',
+        ''covered'': 1, ''total'': 2}]}}, "coverage_lines": [{''path'': ''src/validator.py'',
+        ''executable_lines'': [1], ''covered_lines'': [1]}]}
 
         response["additional_test_coverage"] = {"executed": True, "passed": True,
         "native_report": {"format": "fixture"}}
 
-        response["additional_coverage_lines"] = [{"path": "validator.py", "executable_lines":
+        response["additional_coverage_lines"] = [{"path": "src/validator.py", "executable_lines":
         [1], "covered_lines": [1]}]
 
         coverage["files"] = {}
@@ -211,6 +272,9 @@ cases:
         print(json.dumps(response))
 
         '
+      public-interface.json: '{"interface": {"functions": {"validate": {"parameters":
+        {"value": "any"}, "returns": "any"}}}}'
+      src/validator.py: "def validate(value):\n    return value\n"
   expected:
     exit_code: 1
     stdout: "Isolation mode: none\nContracts executed:\n  cli-smoke-fixture: 2/3 cases\
@@ -232,25 +296,44 @@ cases:
     - coverage.json
     files:
       open-contract.yaml: "version: '1'\nname: cli-smoke-fixture\nminimum_coverage_percent:\
-        \ 0\nfilesystem:\n  read:\n  - dataset.json\n  - validator.py\n  - adapter.py\n\
-        \  - tests/check.py\n  write: []\nexecution:\n  command:\n  - python3\n  -\
-        \ adapter.py\ndatasets:\n- dataset.json\ncoverage_sources:\n- validator.py\n\
-        supplemental_tests:\n- tests/check.py\n"
-      dataset.json: '{"version":1,"cases":[{"id":"echo","input":{"value":7},"expected":{"value":7},"coverage_fingerprint":"867714e81b27e269f9a7f3b13bdc37ae"},{"id":"echo-text","input":{"value":"text"},"expected":{"value":"text"},"coverage_fingerprint":"867714e81b27e269f9a7f3b13bdc37ae"},{"id":"sequence","steps":[{"id":"first","input":{"value":1},"expected":{"value":1},"coverage_fingerprint":"867714e81b27e269f9a7f3b13bdc37ae"},{"id":"second","input":{"value":2},"expected":{"value":2},"coverage_fingerprint":"867714e81b27e269f9a7f3b13bdc37ae"}]}]}'
-      validator.py: "def validate(value):\n    return value\n"
+        \ 0\nfilesystem:\n  read:\n  - dataset.json\n  - adapter.py\n  - tests/check.py\n\
+        \  - src\n  - public-interface.json\n  write: []\nexecution:\n  command:\n\
+        \  - python3\n  - adapter.py\ndatasets:\n- dataset.json\nsupplemental_tests:\n\
+        - tests/check.py\nimplementation:\n  sources:\n  - src\n  interface:\n  -\
+        \ public-interface.json"
+      dataset.json: "{\n  \"version\": 1,\n  \"cases\": [\n    {\n      \"id\": \"\
+        echo\",\n      \"input\": {\n        \"value\": 7\n      },\n      \"expected\"\
+        : {\n        \"value\": 7\n      },\n      \"coverage_fingerprint\": \"404b1e07654ffe922eefb87f98c5a8a9\"\
+        ,\n      \"interface_id\": \"validate\"\n    },\n    {\n      \"id\": \"echo-text\"\
+        ,\n      \"input\": {\n        \"value\": \"text\"\n      },\n      \"expected\"\
+        : {\n        \"value\": \"text\"\n      },\n      \"coverage_fingerprint\"\
+        : \"404b1e07654ffe922eefb87f98c5a8a9\",\n      \"interface_id\": \"validate\"\
+        \n    },\n    {\n      \"id\": \"sequence\",\n      \"steps\": [\n       \
+        \ {\n          \"id\": \"first\",\n          \"input\": {\n            \"\
+        value\": 1\n          },\n          \"expected\": {\n            \"value\"\
+        : 1\n          },\n          \"coverage_fingerprint\": \"404b1e07654ffe922eefb87f98c5a8a9\"\
+        ,\n          \"interface_id\": \"validate\"\n        },\n        {\n     \
+        \     \"id\": \"second\",\n          \"input\": {\n            \"value\":\
+        \ 2\n          },\n          \"expected\": {\n            \"value\": 2\n \
+        \         },\n          \"coverage_fingerprint\": \"404b1e07654ffe922eefb87f98c5a8a9\"\
+        ,\n          \"interface_id\": \"validate\"\n        }\n      ]\n    }\n \
+        \ ]\n}"
       adapter.py: "import json\nimport sys\nrequest = json.load(sys.stdin)\nresults\
         \ = []\nscopes = []\nfor item in request[\"requests\"]:\n    results.append({\"\
         key\": item[\"key\"], \"output\": item[\"input\"]})\n    scopes.append({\"\
-        key\": item[\"key\"], \"files\": [{\"path\": \"validator.py\", \"lines\":\
-        \ [1]}]})\nprint(json.dumps({\n    \"results\": results,\n    \"coverage\"\
-        : {\"sources\": [\"validator.py\"]},\n    \"coverage_scopes\": scopes,\n \
-        \   \"coverage_lines\": [{\"path\": \"validator.py\", \"executable_lines\"\
+        key\": item[\"key\"], \"files\": [{\"path\": \"src/validator.py\", \"lines\"\
+        : [1]}]})\nprint(json.dumps({\n    \"results\": results,\n    \"coverage\"\
+        : {\"sources\": [\"src/validator.py\"]},\n    \"coverage_scopes\": scopes,\n\
+        \    \"coverage_lines\": [{\"path\": \"src/validator.py\", \"executable_lines\"\
         : [1], \"covered_lines\": [1]}],\n    \"additional_test_coverage\": {\"executed\"\
         : True, \"passed\": False, \"error\": \"supplemental check failed\", \"native_report\"\
         : {\"format\": \"fixture\", \"error\": \"supplemental check failed\"}},\n\
-        \    \"additional_coverage_lines\": [{\"path\": \"validator.py\", \"executable_lines\"\
+        \    \"additional_coverage_lines\": [{\"path\": \"src/validator.py\", \"executable_lines\"\
         : [1], \"covered_lines\": [1]}]\n}))\n"
       tests/check.py: "def run():\n    return True\n"
+      public-interface.json: '{"interface": {"functions": {"validate": {"parameters":
+        {"value": "any"}, "returns": "any"}}}}'
+      src/validator.py: "def validate(value):\n    return value\n"
   expected:
     exit_code: 1
     stdout: "Isolation mode: none\nContracts executed:\n  cli-smoke-fixture: 3/3 cases\
@@ -272,25 +355,44 @@ cases:
     - blocked/report.json
     files:
       open-contract.yaml: "version: '1'\nname: cli-smoke-fixture\nminimum_coverage_percent:\
-        \ 0\nfilesystem:\n  read:\n  - dataset.json\n  - validator.py\n  - adapter.py\n\
-        \  - tests/check.py\n  write: []\nexecution:\n  command:\n  - python3\n  -\
-        \ adapter.py\ndatasets:\n- dataset.json\ncoverage_sources:\n- validator.py\n\
-        supplemental_tests:\n- tests/check.py\n"
-      dataset.json: '{"version":1,"cases":[{"id":"echo","input":{"value":7},"expected":{"value":7},"coverage_fingerprint":"867714e81b27e269f9a7f3b13bdc37ae"},{"id":"echo-text","input":{"value":"text"},"expected":{"value":"text"},"coverage_fingerprint":"867714e81b27e269f9a7f3b13bdc37ae"},{"id":"sequence","steps":[{"id":"first","input":{"value":1},"expected":{"value":1},"coverage_fingerprint":"867714e81b27e269f9a7f3b13bdc37ae"},{"id":"second","input":{"value":2},"expected":{"value":2},"coverage_fingerprint":"867714e81b27e269f9a7f3b13bdc37ae"}]}]}'
-      validator.py: "def validate(value):\n    return value\n"
+        \ 0\nfilesystem:\n  read:\n  - dataset.json\n  - adapter.py\n  - tests/check.py\n\
+        \  - src\n  - public-interface.json\n  write: []\nexecution:\n  command:\n\
+        \  - python3\n  - adapter.py\ndatasets:\n- dataset.json\nsupplemental_tests:\n\
+        - tests/check.py\nimplementation:\n  sources:\n  - src\n  interface:\n  -\
+        \ public-interface.json"
+      dataset.json: "{\n  \"version\": 1,\n  \"cases\": [\n    {\n      \"id\": \"\
+        echo\",\n      \"input\": {\n        \"value\": 7\n      },\n      \"expected\"\
+        : {\n        \"value\": 7\n      },\n      \"coverage_fingerprint\": \"404b1e07654ffe922eefb87f98c5a8a9\"\
+        ,\n      \"interface_id\": \"validate\"\n    },\n    {\n      \"id\": \"echo-text\"\
+        ,\n      \"input\": {\n        \"value\": \"text\"\n      },\n      \"expected\"\
+        : {\n        \"value\": \"text\"\n      },\n      \"coverage_fingerprint\"\
+        : \"404b1e07654ffe922eefb87f98c5a8a9\",\n      \"interface_id\": \"validate\"\
+        \n    },\n    {\n      \"id\": \"sequence\",\n      \"steps\": [\n       \
+        \ {\n          \"id\": \"first\",\n          \"input\": {\n            \"\
+        value\": 1\n          },\n          \"expected\": {\n            \"value\"\
+        : 1\n          },\n          \"coverage_fingerprint\": \"404b1e07654ffe922eefb87f98c5a8a9\"\
+        ,\n          \"interface_id\": \"validate\"\n        },\n        {\n     \
+        \     \"id\": \"second\",\n          \"input\": {\n            \"value\":\
+        \ 2\n          },\n          \"expected\": {\n            \"value\": 2\n \
+        \         },\n          \"coverage_fingerprint\": \"404b1e07654ffe922eefb87f98c5a8a9\"\
+        ,\n          \"interface_id\": \"validate\"\n        }\n      ]\n    }\n \
+        \ ]\n}"
       adapter.py: "import json\nimport sys\nrequest = json.load(sys.stdin)\nresults\
         \ = []\nscopes = []\nfor item in request[\"requests\"]:\n    results.append({\"\
         key\": item[\"key\"], \"output\": item[\"input\"]})\n    scopes.append({\"\
-        key\": item[\"key\"], \"files\": [{\"path\": \"validator.py\", \"lines\":\
-        \ [1]}]})\nprint(json.dumps({\n    \"results\": results,\n    \"coverage\"\
-        : {\"sources\": [\"validator.py\"]},\n    \"coverage_scopes\": scopes,\n \
-        \   \"coverage_lines\": [{\"path\": \"validator.py\", \"executable_lines\"\
+        key\": item[\"key\"], \"files\": [{\"path\": \"src/validator.py\", \"lines\"\
+        : [1]}]})\nprint(json.dumps({\n    \"results\": results,\n    \"coverage\"\
+        : {\"sources\": [\"src/validator.py\"]},\n    \"coverage_scopes\": scopes,\n\
+        \    \"coverage_lines\": [{\"path\": \"src/validator.py\", \"executable_lines\"\
         : [1], \"covered_lines\": [1]}],\n    \"additional_test_coverage\": {\"executed\"\
         : True, \"passed\": True, \"native_report\": {\"format\": \"fixture\"}},\n\
-        \    \"additional_coverage_lines\": [{\"path\": \"validator.py\", \"executable_lines\"\
+        \    \"additional_coverage_lines\": [{\"path\": \"src/validator.py\", \"executable_lines\"\
         : [1], \"covered_lines\": [1]}]\n}))\n"
       tests/check.py: "def run():\n    return True\n"
       blocked: an existing file blocks the report directory
+      public-interface.json: '{"interface": {"functions": {"validate": {"parameters":
+        {"value": "any"}, "returns": "any"}}}}'
+      src/validator.py: "def validate(value):\n    return value\n"
   expected:
     exit_code: 2
     stdout: 'Isolation mode: none
@@ -313,18 +415,25 @@ cases:
     - coverage.json
     files:
       open-contract.yaml: "version: '1'\nname: cli-validator-error-fixture\nminimum_coverage_percent:\
-        \ 0\nfilesystem:\n  read:\n  - dataset.json\n  - validator.py\n  - adapter.py\n\
-        \  write: []\nexecution:\n  command:\n  - python3\n  - adapter.py\ndatasets:\n\
-        - dataset.json\ncoverage_sources:\n- validator.py\n"
-      dataset.json: '{"version":1,"cases":[{"id":"invalid","input":{"value":-1},"expected":{"accepted":true},"coverage_fingerprint":"867714e81b27e269f9a7f3b13bdc37ae"}]}'
-      validator.py: "def validate(value):\n    return value\n"
+        \ 0\nfilesystem:\n  read:\n  - dataset.json\n  - adapter.py\n  - src\n  -\
+        \ public-interface.json\n  write: []\nexecution:\n  command:\n  - python3\n\
+        \  - adapter.py\ndatasets:\n- dataset.json\nimplementation:\n  sources:\n\
+        \  - src\n  interface:\n  - public-interface.json"
+      dataset.json: "{\n  \"version\": 1,\n  \"cases\": [\n    {\n      \"id\": \"\
+        invalid\",\n      \"input\": {\n        \"value\": -1\n      },\n      \"\
+        expected\": {\n        \"accepted\": true\n      },\n      \"coverage_fingerprint\"\
+        : \"404b1e07654ffe922eefb87f98c5a8a9\",\n      \"interface_id\": \"validate\"\
+        \n    }\n  ]\n}"
       adapter.py: "import json\nimport sys\nrequest = json.load(sys.stdin)\nitem =\
         \ request[\"requests\"][0]\nprint(json.dumps({\n    \"results\": [{\"key\"\
         : item[\"key\"], \"error\": \"ValueError: invalid input\"}],\n    \"coverage\"\
-        : {\"sources\": [\"validator.py\"]},\n    \"coverage_scopes\": [{\"key\":\
-        \ item[\"key\"], \"files\": [{\"path\": \"validator.py\", \"lines\": [1]}]}],\n\
-        \    \"coverage_lines\": [{\"path\": \"validator.py\", \"executable_lines\"\
+        : {\"sources\": [\"src/validator.py\"]},\n    \"coverage_scopes\": [{\"key\"\
+        : item[\"key\"], \"files\": [{\"path\": \"src/validator.py\", \"lines\": [1]}]}],\n\
+        \    \"coverage_lines\": [{\"path\": \"src/validator.py\", \"executable_lines\"\
         : [1], \"covered_lines\": [1]}]\n}))\n"
+      public-interface.json: '{"interface": {"functions": {"validate": {"parameters":
+        {"value": "any"}, "returns": "any"}}}}'
+      src/validator.py: "def validate(value):\n    return value\n"
   expected:
     exit_code: 1
     stdout: "Isolation mode: none\nContracts executed:\n  cli-validator-error-fixture:\
@@ -347,30 +456,36 @@ cases:
     - coverage.json
     files:
       open-contract.yaml: "version: '1'\nname: cli-smoke-fixture\nminimum_coverage_percent:\
-        \ 0\nfilesystem:\n  read:\n  - dataset.json\n  - validator.py\n  - adapter.py\n\
-        \  - tests/check.py\n  write: []\nexecution:\n  command:\n  - python3\n  -\
-        \ adapter.py\ndatasets:\n- dataset.json\ncoverage_sources:\n- validator.py\n\
-        supplemental_tests:\n- tests/check.py\n"
-      dataset.json: '{"version":1,"cases":[{"id":"echo","input":{"value":7},"expected":{"value":7},"coverage_fingerprint":"11111111111111111111111111111111"}]}'
-      validator.py: "def validate(value):\n    return value\n"
+        \ 0\nfilesystem:\n  read:\n  - dataset.json\n  - adapter.py\n  - tests/check.py\n\
+        \  - src\n  - public-interface.json\n  write: []\nexecution:\n  command:\n\
+        \  - python3\n  - adapter.py\ndatasets:\n- dataset.json\nsupplemental_tests:\n\
+        - tests/check.py\nimplementation:\n  sources:\n  - src\n  interface:\n  -\
+        \ public-interface.json"
+      dataset.json: "{\n  \"version\": 1,\n  \"cases\": [\n    {\n      \"id\": \"\
+        echo\",\n      \"input\": {\n        \"value\": 7\n      },\n      \"expected\"\
+        : {\n        \"value\": 7\n      },\n      \"coverage_fingerprint\": \"11111111111111111111111111111111\"\
+        ,\n      \"interface_id\": \"validate\"\n    }\n  ]\n}"
       adapter.py: "import json\nimport sys\nrequest = json.load(sys.stdin)\nresults\
         \ = []\nscopes = []\nfor item in request[\"requests\"]:\n    results.append({\"\
         key\": item[\"key\"], \"output\": item[\"input\"]})\n    scopes.append({\"\
-        key\": item[\"key\"], \"files\": [{\"path\": \"validator.py\", \"lines\":\
-        \ [1]}]})\nprint(json.dumps({\n    \"results\": results,\n    \"coverage\"\
-        : {\"sources\": [\"validator.py\"]},\n    \"coverage_scopes\": scopes,\n \
-        \   \"coverage_lines\": [{\"path\": \"validator.py\", \"executable_lines\"\
+        key\": item[\"key\"], \"files\": [{\"path\": \"src/validator.py\", \"lines\"\
+        : [1]}]})\nprint(json.dumps({\n    \"results\": results,\n    \"coverage\"\
+        : {\"sources\": [\"src/validator.py\"]},\n    \"coverage_scopes\": scopes,\n\
+        \    \"coverage_lines\": [{\"path\": \"src/validator.py\", \"executable_lines\"\
         : [1], \"covered_lines\": [1]}],\n    \"additional_test_coverage\": {\"executed\"\
         : True, \"passed\": True, \"native_report\": {\"format\": \"fixture\"}},\n\
-        \    \"additional_coverage_lines\": [{\"path\": \"validator.py\", \"executable_lines\"\
+        \    \"additional_coverage_lines\": [{\"path\": \"src/validator.py\", \"executable_lines\"\
         : [1], \"covered_lines\": [1]}]\n}))\n"
       tests/check.py: "def run():\n    return True\n"
+      public-interface.json: '{"interface": {"functions": {"validate": {"parameters":
+        {"value": "any"}, "returns": "any"}}}}'
+      src/validator.py: "def validate(value):\n    return value\n"
   expected:
     exit_code: 1
     stdout: "Isolation mode: none\nContracts executed:\n  cli-smoke-fixture: 0/1 cases\
       \ passed\nDataset cases: 0/1 passed across 1 contract(s)\n  FAIL cli-smoke-fixture/echo:\
       \ cli-smoke-fixture/echo: coverage fingerprint mismatch: expected 11111111111111111111111111111111,\
-      \ observed 867714e81b27e269f9a7f3b13bdc37ae\n    actual: {\"value\":7}\nCoverage\
+      \ observed 404b1e07654ffe922eefb87f98c5a8a9\n    actual: {\"value\":7}\nCoverage\
       \ report: coverage.json\n"
     stderr: 'contract-runner: 0/1 dataset cases passed across 1 contract(s)
 
@@ -388,30 +503,38 @@ cases:
     - coverage.json
     files:
       open-contract.yaml: "version: '1'\nname: cli-smoke-fixture\nminimum_coverage_percent:\
-        \ 0\nfilesystem:\n  read:\n  - dataset.json\n  - validator.py\n  - adapter.py\n\
-        \  - tests/check.py\n  write: []\nexecution:\n  command:\n  - python3\n  -\
-        \ adapter.py\ndatasets:\n- dataset.json\ncoverage_sources:\n- validator.py\n\
-        supplemental_tests:\n- tests/check.py\n"
-      dataset.json: '{"version":1,"cases":[{"id":"sequence","steps":[{"id":"one","input":{"value":1},"expected":{"value":1},"coverage_fingerprint":"11111111111111111111111111111111"}]}]}'
-      validator.py: "def validate(value):\n    return value\n"
+        \ 0\nfilesystem:\n  read:\n  - dataset.json\n  - adapter.py\n  - tests/check.py\n\
+        \  - src\n  - public-interface.json\n  write: []\nexecution:\n  command:\n\
+        \  - python3\n  - adapter.py\ndatasets:\n- dataset.json\nsupplemental_tests:\n\
+        - tests/check.py\nimplementation:\n  sources:\n  - src\n  interface:\n  -\
+        \ public-interface.json"
+      dataset.json: "{\n  \"version\": 1,\n  \"cases\": [\n    {\n      \"id\": \"\
+        sequence\",\n      \"steps\": [\n        {\n          \"id\": \"one\",\n \
+        \         \"input\": {\n            \"value\": 1\n          },\n         \
+        \ \"expected\": {\n            \"value\": 1\n          },\n          \"coverage_fingerprint\"\
+        : \"11111111111111111111111111111111\",\n          \"interface_id\": \"validate\"\
+        \n        }\n      ]\n    }\n  ]\n}"
       adapter.py: "import json\nimport sys\nrequest = json.load(sys.stdin)\nresults\
         \ = []\nscopes = []\nfor item in request[\"requests\"]:\n    results.append({\"\
         key\": item[\"key\"], \"output\": item[\"input\"]})\n    scopes.append({\"\
-        key\": item[\"key\"], \"files\": [{\"path\": \"validator.py\", \"lines\":\
-        \ [1]}]})\nprint(json.dumps({\n    \"results\": results,\n    \"coverage\"\
-        : {\"sources\": [\"validator.py\"]},\n    \"coverage_scopes\": scopes,\n \
-        \   \"coverage_lines\": [{\"path\": \"validator.py\", \"executable_lines\"\
+        key\": item[\"key\"], \"files\": [{\"path\": \"src/validator.py\", \"lines\"\
+        : [1]}]})\nprint(json.dumps({\n    \"results\": results,\n    \"coverage\"\
+        : {\"sources\": [\"src/validator.py\"]},\n    \"coverage_scopes\": scopes,\n\
+        \    \"coverage_lines\": [{\"path\": \"src/validator.py\", \"executable_lines\"\
         : [1], \"covered_lines\": [1]}],\n    \"additional_test_coverage\": {\"executed\"\
         : True, \"passed\": True, \"native_report\": {\"format\": \"fixture\"}},\n\
-        \    \"additional_coverage_lines\": [{\"path\": \"validator.py\", \"executable_lines\"\
+        \    \"additional_coverage_lines\": [{\"path\": \"src/validator.py\", \"executable_lines\"\
         : [1], \"covered_lines\": [1]}]\n}))\n"
       tests/check.py: "def run():\n    return True\n"
+      public-interface.json: '{"interface": {"functions": {"validate": {"parameters":
+        {"value": "any"}, "returns": "any"}}}}'
+      src/validator.py: "def validate(value):\n    return value\n"
   expected:
     exit_code: 1
     stdout: "Isolation mode: none\nContracts executed:\n  cli-smoke-fixture: 0/1 cases\
       \ passed\nDataset cases: 0/1 passed across 1 contract(s)\n  FAIL cli-smoke-fixture/sequence:\
       \ cli-smoke-fixture/sequence step one: coverage fingerprint mismatch: expected\
-      \ 11111111111111111111111111111111, observed 867714e81b27e269f9a7f3b13bdc37ae\n\
+      \ 11111111111111111111111111111111, observed 404b1e07654ffe922eefb87f98c5a8a9\n\
       \    actual: null\nCoverage report: coverage.json\n"
     stderr: 'contract-runner: 0/1 dataset cases passed across 1 contract(s)
 
@@ -429,24 +552,43 @@ cases:
     - coverage.json
     files:
       open-contract.yaml: "version: '1'\nname: cli-smoke-fixture\nminimum_coverage_percent:\
-        \ 0\nfilesystem:\n  read:\n  - dataset.json\n  - validator.py\n  - adapter.py\n\
-        \  - tests/check.py\n  write: []\nexecution:\n  command:\n  - python3\n  -\
-        \ adapter.py\ndatasets:\n- dataset.json\ncoverage_sources:\n- validator.py\n\
-        supplemental_tests:\n- tests/check.py\n"
-      dataset.json: '{"version":1,"cases":[{"id":"echo","input":{"value":7},"expected":{"value":7},"coverage_fingerprint":"867714e81b27e269f9a7f3b13bdc37ae"},{"id":"echo-text","input":{"value":"text"},"expected":{"value":"text"},"coverage_fingerprint":"867714e81b27e269f9a7f3b13bdc37ae"},{"id":"sequence","steps":[{"id":"first","input":{"value":1},"expected":{"value":1},"coverage_fingerprint":"867714e81b27e269f9a7f3b13bdc37ae"},{"id":"second","input":{"value":2},"expected":{"value":2},"coverage_fingerprint":"867714e81b27e269f9a7f3b13bdc37ae"}]}]}'
-      validator.py: "def validate(value):\n    return value\n"
+        \ 0\nfilesystem:\n  read:\n  - dataset.json\n  - adapter.py\n  - tests/check.py\n\
+        \  - src\n  - public-interface.json\n  write: []\nexecution:\n  command:\n\
+        \  - python3\n  - adapter.py\ndatasets:\n- dataset.json\nsupplemental_tests:\n\
+        - tests/check.py\nimplementation:\n  sources:\n  - src\n  interface:\n  -\
+        \ public-interface.json"
+      dataset.json: "{\n  \"version\": 1,\n  \"cases\": [\n    {\n      \"id\": \"\
+        echo\",\n      \"input\": {\n        \"value\": 7\n      },\n      \"expected\"\
+        : {\n        \"value\": 7\n      },\n      \"coverage_fingerprint\": \"404b1e07654ffe922eefb87f98c5a8a9\"\
+        ,\n      \"interface_id\": \"validate\"\n    },\n    {\n      \"id\": \"echo-text\"\
+        ,\n      \"input\": {\n        \"value\": \"text\"\n      },\n      \"expected\"\
+        : {\n        \"value\": \"text\"\n      },\n      \"coverage_fingerprint\"\
+        : \"404b1e07654ffe922eefb87f98c5a8a9\",\n      \"interface_id\": \"validate\"\
+        \n    },\n    {\n      \"id\": \"sequence\",\n      \"steps\": [\n       \
+        \ {\n          \"id\": \"first\",\n          \"input\": {\n            \"\
+        value\": 1\n          },\n          \"expected\": {\n            \"value\"\
+        : 1\n          },\n          \"coverage_fingerprint\": \"404b1e07654ffe922eefb87f98c5a8a9\"\
+        ,\n          \"interface_id\": \"validate\"\n        },\n        {\n     \
+        \     \"id\": \"second\",\n          \"input\": {\n            \"value\":\
+        \ 2\n          },\n          \"expected\": {\n            \"value\": 2\n \
+        \         },\n          \"coverage_fingerprint\": \"404b1e07654ffe922eefb87f98c5a8a9\"\
+        ,\n          \"interface_id\": \"validate\"\n        }\n      ]\n    }\n \
+        \ ]\n}"
       adapter.py: "import json\nimport sys\nrequest = json.load(sys.stdin)\nresults\
         \ = []\nscopes = []\nfor item in request[\"requests\"]:\n    results.append({\"\
         key\": item[\"key\"], \"output\": item[\"input\"]})\n    scopes.append({\"\
-        key\": item[\"key\"], \"files\": [{\"path\": \"validator.py\", \"lines\":\
-        \ [1]}]})\nprint(json.dumps({\n    \"results\": results,\n    \"coverage\"\
-        : {\"sources\": [\"validator.py\"]},\n    \"coverage_scopes\": [],\n    \"\
-        coverage_lines\": [{\"path\": \"validator.py\", \"executable_lines\": [1],\
-        \ \"covered_lines\": [1]}],\n    \"additional_test_coverage\": {\"executed\"\
+        key\": item[\"key\"], \"files\": [{\"path\": \"src/validator.py\", \"lines\"\
+        : [1]}]})\nprint(json.dumps({\n    \"results\": results,\n    \"coverage\"\
+        : {\"sources\": [\"src/validator.py\"]},\n    \"coverage_scopes\": [],\n \
+        \   \"coverage_lines\": [{\"path\": \"src/validator.py\", \"executable_lines\"\
+        : [1], \"covered_lines\": [1]}],\n    \"additional_test_coverage\": {\"executed\"\
         : True, \"passed\": True, \"native_report\": {\"format\": \"fixture\"}},\n\
-        \    \"additional_coverage_lines\": [{\"path\": \"validator.py\", \"executable_lines\"\
+        \    \"additional_coverage_lines\": [{\"path\": \"src/validator.py\", \"executable_lines\"\
         : [1], \"covered_lines\": [1]}]\n}))\n"
       tests/check.py: "def run():\n    return True\n"
+      public-interface.json: '{"interface": {"functions": {"validate": {"parameters":
+        {"value": "any"}, "returns": "any"}}}}'
+      src/validator.py: "def validate(value):\n    return value\n"
   expected:
     exit_code: 1
     stdout: "Isolation mode: none\nContracts executed:\n  cli-smoke-fixture: 0/3 cases\
@@ -474,33 +616,53 @@ cases:
     - coverage.json
     files:
       open-contract.yaml: "version: '1'\nname: cli-smoke-fixture\nminimum_coverage_percent:\
-        \ 100\nfilesystem:\n  read:\n  - dataset.json\n  - validator.py\n  - adapter.py\n\
-        \  write: []\nexecution:\n  command:\n  - python3\n  - adapter.py\ndatasets:\n\
-        - dataset.json\ncoverage_sources:\n- validator.py\n"
-      dataset.json: '{"version":1,"cases":[{"id":"echo","input":{"value":7},"expected":{"value":7},"coverage_fingerprint":"867714e81b27e269f9a7f3b13bdc37ae"},{"id":"echo-text","input":{"value":"text"},"expected":{"value":"text"},"coverage_fingerprint":"867714e81b27e269f9a7f3b13bdc37ae"},{"id":"sequence","steps":[{"id":"first","input":{"value":1},"expected":{"value":1},"coverage_fingerprint":"867714e81b27e269f9a7f3b13bdc37ae"},{"id":"second","input":{"value":2},"expected":{"value":2},"coverage_fingerprint":"867714e81b27e269f9a7f3b13bdc37ae"}]}]}'
-      validator.py: "def validate(value):\n    return value\n"
+        \ 100\nfilesystem:\n  read:\n  - dataset.json\n  - adapter.py\n  - src\n \
+        \ - public-interface.json\n  write: []\nexecution:\n  command:\n  - python3\n\
+        \  - adapter.py\ndatasets:\n- dataset.json\nimplementation:\n  sources:\n\
+        \  - src\n  interface:\n  - public-interface.json"
+      dataset.json: "{\n  \"version\": 1,\n  \"cases\": [\n    {\n      \"id\": \"\
+        echo\",\n      \"input\": {\n        \"value\": 7\n      },\n      \"expected\"\
+        : {\n        \"value\": 7\n      },\n      \"coverage_fingerprint\": \"404b1e07654ffe922eefb87f98c5a8a9\"\
+        ,\n      \"interface_id\": \"validate\"\n    },\n    {\n      \"id\": \"echo-text\"\
+        ,\n      \"input\": {\n        \"value\": \"text\"\n      },\n      \"expected\"\
+        : {\n        \"value\": \"text\"\n      },\n      \"coverage_fingerprint\"\
+        : \"404b1e07654ffe922eefb87f98c5a8a9\",\n      \"interface_id\": \"validate\"\
+        \n    },\n    {\n      \"id\": \"sequence\",\n      \"steps\": [\n       \
+        \ {\n          \"id\": \"first\",\n          \"input\": {\n            \"\
+        value\": 1\n          },\n          \"expected\": {\n            \"value\"\
+        : 1\n          },\n          \"coverage_fingerprint\": \"404b1e07654ffe922eefb87f98c5a8a9\"\
+        ,\n          \"interface_id\": \"validate\"\n        },\n        {\n     \
+        \     \"id\": \"second\",\n          \"input\": {\n            \"value\":\
+        \ 2\n          },\n          \"expected\": {\n            \"value\": 2\n \
+        \         },\n          \"coverage_fingerprint\": \"404b1e07654ffe922eefb87f98c5a8a9\"\
+        ,\n          \"interface_id\": \"validate\"\n        }\n      ]\n    }\n \
+        \ ]\n}"
       adapter.py: "import json, sys\nrequest = json.load(sys.stdin)\nresults = [{\"\
         key\": item[\"key\"], \"output\": item[\"input\"]} for item in request[\"\
         requests\"]]\nscopes = [{\"key\": item[\"key\"], \"files\": [{\"path\": \"\
-        validator.py\", \"lines\": [1]}]} for item in request[\"requests\"]]\ncoverage\
-        \ = {'format': 'llvm-cov-export', 'sources': ['validator.py'], 'report': {'data':\
-        \ [{'files': [{'filename': 'validator.py', 'segments': [[1, 1, 2, True, True,\
-        \ False]], 'regions': [], 'branches': []}]}]}}\nresponse = {\"results\": results,\
-        \ \"coverage\": coverage, \"coverage_scopes\": scopes, \"coverage_entities\"\
-        : [{'path': 'validator.py', 'metric': 'function', 'name': 'validate', 'location':\
-        \ {'precision': 'line', 'start_line': 1, 'start_column': 0, 'end_line': 1,\
-        \ 'end_column': None}, 'status': 'covered', 'count': 2}, {'path': 'validator.py',\
-        \ 'metric': 'region', 'name': 'region', 'location': {'precision': 'unavailable',\
-        \ 'start_line': None, 'start_column': None, 'end_line': None, 'end_column':\
-        \ None}, 'status': 'unavailable', 'count': None}], \"coverage_metrics\": {'function':\
-        \ {'covered': 1, 'total': 1, 'files': [{'path': 'validator.py', 'covered':\
-        \ 1, 'total': 1}]}, 'region': {'covered': 0, 'total': 0, 'files': [{'path':\
-        \ 'validator.py', 'covered': 0, 'total': 0}]}}, \"coverage_lines\": [{'path':\
-        \ 'validator.py', 'executable_lines': [1, 2], 'covered_lines': [1]}]}\ncoverage[\"\
-        report\"][\"data\"][0][\"files\"].extend([\n    {\"filename\": \"src/validator.py\"\
-        , \"segments\": [], \"regions\": [], \"branches\": []},\n    {\"filename\"\
-        : \"other.rs\", \"segments\": [], \"regions\": [], \"branches\": []},\n])\n\
-        response[\"coverage_entities\"] = []\nprint(json.dumps(response))\n"
+        src/validator.py\", \"lines\": [1]}]} for item in request[\"requests\"]]\n\
+        coverage = {'format': 'llvm-cov-export', 'sources': ['src/validator.py'],\
+        \ 'report': {'data': [{'files': [{'filename': 'src/validator.py', 'segments':\
+        \ [[1, 1, 2, True, True, False]], 'regions': [], 'branches': []}]}]}}\nresponse\
+        \ = {\"results\": results, \"coverage\": coverage, \"coverage_scopes\": scopes,\
+        \ \"coverage_entities\": [{'path': 'src/validator.py', 'metric': 'function',\
+        \ 'name': 'validate', 'location': {'precision': 'line', 'start_line': 1, 'start_column':\
+        \ 0, 'end_line': 1, 'end_column': None}, 'status': 'covered', 'count': 2},\
+        \ {'path': 'src/validator.py', 'metric': 'region', 'name': 'region', 'location':\
+        \ {'precision': 'unavailable', 'start_line': None, 'start_column': None, 'end_line':\
+        \ None, 'end_column': None}, 'status': 'unavailable', 'count': None}], \"\
+        coverage_metrics\": {'function': {'covered': 1, 'total': 1, 'files': [{'path':\
+        \ 'src/validator.py', 'covered': 1, 'total': 1}]}, 'region': {'covered': 0,\
+        \ 'total': 0, 'files': [{'path': 'src/validator.py', 'covered': 0, 'total':\
+        \ 0}]}}, \"coverage_lines\": [{'path': 'src/validator.py', 'executable_lines':\
+        \ [1, 2], 'covered_lines': [1]}]}\ncoverage[\"report\"][\"data\"][0][\"files\"\
+        ].extend([\n    {\"filename\": \"src/validator.py\", \"segments\": [], \"\
+        regions\": [], \"branches\": []},\n    {\"filename\": \"other.rs\", \"segments\"\
+        : [], \"regions\": [], \"branches\": []},\n])\nresponse[\"coverage_entities\"\
+        ] = []\nprint(json.dumps(response))\n"
+      public-interface.json: '{"interface": {"functions": {"validate": {"parameters":
+        {"value": "any"}, "returns": "any"}}}}'
+      src/validator.py: "def validate(value):\n    return value\n"
   expected:
     exit_code: 1
     coverage_report:
@@ -520,7 +682,7 @@ cases:
           percent: 50.0
           threshold_met: false
           files:
-          - path: validator.py
+          - path: src/validator.py
             executable_lines:
             - 1
             - 2
@@ -547,10 +709,27 @@ cases:
     - coverage.json
     files:
       open-contract.yaml: "version: '1'\nname: cli-smoke-fixture\nminimum_coverage_percent:\
-        \ 0\nfilesystem:\n  read:\n  - dataset.json\n  - src/validator.py\n  - adapter.py\n\
-        \  write: []\nexecution:\n  command:\n  - python3\n  - adapter.py\ndatasets:\n\
-        - dataset.json\ncoverage_sources:\n- src/validator.py\n"
-      dataset.json: '{"version":1,"cases":[{"id":"echo","input":{"value":7},"expected":{"value":7},"coverage_fingerprint":"404b1e07654ffe922eefb87f98c5a8a9"},{"id":"echo-text","input":{"value":"text"},"expected":{"value":"text"},"coverage_fingerprint":"404b1e07654ffe922eefb87f98c5a8a9"},{"id":"sequence","steps":[{"id":"first","input":{"value":1},"expected":{"value":1},"coverage_fingerprint":"404b1e07654ffe922eefb87f98c5a8a9"},{"id":"second","input":{"value":2},"expected":{"value":2},"coverage_fingerprint":"404b1e07654ffe922eefb87f98c5a8a9"}]}]}'
+        \ 0\nfilesystem:\n  read:\n  - dataset.json\n  - adapter.py\n  - src\n  -\
+        \ public-interface.json\n  write: []\nexecution:\n  command:\n  - python3\n\
+        \  - adapter.py\ndatasets:\n- dataset.json\nimplementation:\n  sources:\n\
+        \  - src\n  interface:\n  - public-interface.json"
+      dataset.json: "{\n  \"version\": 1,\n  \"cases\": [\n    {\n      \"id\": \"\
+        echo\",\n      \"input\": {\n        \"value\": 7\n      },\n      \"expected\"\
+        : {\n        \"value\": 7\n      },\n      \"coverage_fingerprint\": \"404b1e07654ffe922eefb87f98c5a8a9\"\
+        ,\n      \"interface_id\": \"validate\"\n    },\n    {\n      \"id\": \"echo-text\"\
+        ,\n      \"input\": {\n        \"value\": \"text\"\n      },\n      \"expected\"\
+        : {\n        \"value\": \"text\"\n      },\n      \"coverage_fingerprint\"\
+        : \"404b1e07654ffe922eefb87f98c5a8a9\",\n      \"interface_id\": \"validate\"\
+        \n    },\n    {\n      \"id\": \"sequence\",\n      \"steps\": [\n       \
+        \ {\n          \"id\": \"first\",\n          \"input\": {\n            \"\
+        value\": 1\n          },\n          \"expected\": {\n            \"value\"\
+        : 1\n          },\n          \"coverage_fingerprint\": \"404b1e07654ffe922eefb87f98c5a8a9\"\
+        ,\n          \"interface_id\": \"validate\"\n        },\n        {\n     \
+        \     \"id\": \"second\",\n          \"input\": {\n            \"value\":\
+        \ 2\n          },\n          \"expected\": {\n            \"value\": 2\n \
+        \         },\n          \"coverage_fingerprint\": \"404b1e07654ffe922eefb87f98c5a8a9\"\
+        ,\n          \"interface_id\": \"validate\"\n        }\n      ]\n    }\n \
+        \ ]\n}"
       adapter.py: "import json\nimport sys\nrequest = json.load(sys.stdin)\nresults\
         \ = []\nscopes = []\nfor item in request[\"requests\"]:\n    results.append({\"\
         key\": item[\"key\"], \"output\": item[\"input\"]})\n    scopes.append({\"\
@@ -559,6 +738,8 @@ cases:
         : {\"sources\": [\"src/validator.py\"]},\n    \"coverage_scopes\": scopes,\n\
         \    \"coverage_lines\": [{\"path\": \"src/validator.py\", \"executable_lines\"\
         : [1, 2], \"covered_lines\": [1]}]\n}))\n"
+      public-interface.json: '{"interface": {"functions": {"validate": {"parameters":
+        {"value": "any"}, "returns": "any"}}}}'
       src/validator.py: "def validate(value):\n    return value\n"
   expected:
     exit_code: 0
@@ -597,27 +778,31 @@ cases:
       OPEN_CONTRACT_DISABLE_FINGERPRINTS: '1'
     files:
       open-contract.yaml: "version: '1'\nname: cli-zero-line-coverage-fixture\nminimum_coverage_percent:\
-        \ 0\nfilesystem:\n  read:\n  - dataset.json\n  - validator.py\n  - adapter.py\n\
-        \  write: []\nexecution:\n  command:\n  - python3\n  - adapter.py\ndatasets:\n\
-        - dataset.json\ncoverage_sources:\n- validator.py\n"
-      dataset.json: '{"version":1,"cases":[{"id":"echo","input":{"value":1},"expected":{"value":1},"coverage_fingerprint":"11111111111111111111111111111111"}]}
-
-        '
-      validator.py: 'def validate(value): return value
-
-        '
+        \ 0\nfilesystem:\n  read:\n  - dataset.json\n  - adapter.py\n  - src\n  -\
+        \ public-interface.json\n  write: []\nexecution:\n  command:\n  - python3\n\
+        \  - adapter.py\ndatasets:\n- dataset.json\nimplementation:\n  sources:\n\
+        \  - src\n  interface:\n  - public-interface.json"
+      dataset.json: "{\n  \"version\": 1,\n  \"cases\": [\n    {\n      \"id\": \"\
+        echo\",\n      \"input\": {\n        \"value\": 1\n      },\n      \"expected\"\
+        : {\n        \"value\": 1\n      },\n      \"coverage_fingerprint\": \"11111111111111111111111111111111\"\
+        ,\n      \"interface_id\": \"validate\"\n    }\n  ]\n}"
       adapter.py: 'import json, sys
 
         request = json.load(sys.stdin)
 
         results = [{"key": item["key"], "output": item["input"]} for item in request["requests"]]
 
-        scopes = [{"key": item["key"], "files": [{"path": "validator.py", "lines":
+        scopes = [{"key": item["key"], "files": [{"path": "src/validator.py", "lines":
         []}]} for item in request["requests"]]
 
-        print(json.dumps({"results": results, "coverage": {"sources": ["validator.py"]},
-        "coverage_scopes": scopes, "coverage_lines": [{"path": "validator.py", "executable_lines":
-        [], "covered_lines": []}]}))
+        print(json.dumps({"results": results, "coverage": {"sources": ["src/validator.py"]},
+        "coverage_scopes": scopes, "coverage_lines": [{"path": "src/validator.py",
+        "executable_lines": [], "covered_lines": []}]}))
+
+        '
+      public-interface.json: '{"interface": {"functions": {"validate": {"parameters":
+        {"value": "any"}, "returns": "any"}}}}'
+      src/validator.py: 'def validate(value): return value
 
         '
   expected:
@@ -637,3 +822,67 @@ cases:
           threshold_met: false
   predicate: contains(.stderr, 'coverage requirements not met')
   coverage_fingerprint: 09d01b9b50fda8f57009c4deac811bed
+- id: reports-coverage-html-directory-creation-failure
+  setup: reports-coverage-html-directory-creation-failure
+  input:
+    args:
+    - run-manifest
+    - open-contract.yaml
+    - --isolation
+    - none
+    - --coverage-report
+    - coverage.json
+    - --coverage-html
+    - blocked-html
+    environment:
+      OPEN_CONTRACT_DISABLE_FINGERPRINTS: '1'
+    files:
+      open-contract.yaml: "version: '1'\nname: cli.incomplete-coverage-fixture\nminimum_coverage_percent:\
+        \ 0\nfilesystem:\n  read:\n  - dataset.json\n  - adapter.py\n  - src\n  -\
+        \ public-interface.json\n  write: []\nexecution:\n  command:\n  - python3\n\
+        \  - adapter.py\ndatasets:\n- dataset.json\nimplementation:\n  sources:\n\
+        \  - src\n  interface:\n  - public-interface.json\n"
+      dataset.json: "{\n  \"version\": 1,\n  \"cases\": [\n    {\n      \"id\": \"\
+        without-coverage\",\n      \"input\": {\n        \"value\": 8\n      },\n\
+        \      \"expected\": {\n        \"value\": 8\n      },\n      \"coverage_fingerprint\"\
+        : \"404b1e07654ffe922eefb87f98c5a8a9\",\n      \"interface_id\": \"validate\"\
+        \n    }\n  ]\n}"
+      adapter.py: 'import json, sys
+
+        from pathlib import Path
+
+        request = json.load(sys.stdin)
+
+        if request.get("coverage_html_directory"): (Path(request["coverage_html_directory"])
+        / "index.html").write_text("<a href=\"src/validator.py.html\">src/validator.py</a>")
+
+        results = [{"key": item["key"], "output": item["input"]} for item in request["requests"]]
+
+        scopes = [{"key": item["key"], "files": [{"path": "src/validator.py", "lines":
+        [1]}]} for item in request["requests"]]
+
+        coverage = {"format": "v8-inspector", "sources": [], "result": [{"url": "src/validator.py",
+        "functions": [{"functionName": "validate", "ranges": [{"startOffset": 0, "endOffset":
+        20, "count": 1}]}]}, {"url": "other.py", "functions": []}]}
+
+        response = {"results": results, "coverage": coverage, "coverage_scopes": scopes,
+        "coverage_entities": [{"path": "src/validator.py", "metric": "line", "name":
+        "line 1", "location": {"precision": "line", "start_line": 1, "start_column":
+        None, "end_line": 1, "end_column": None}, "status": "covered", "count": 4},
+        {"path": "src/validator.py", "metric": "function", "name": "validate", "location":
+        {"precision": "line", "start_line": 1, "start_column": None, "end_line": 1,
+        "end_column": None}, "status": "covered", "count": 1}], "coverage_metrics":
+        {"function": {"covered": 1, "total": 1, "files": [{"path": "src/validator.py",
+        "covered": 1, "total": 1}]}}, "coverage_lines": []}
+
+        print(json.dumps(response))
+
+        '
+      public-interface.json: '{"interface": {"functions": {"validate": {"parameters":
+        {"value": "any"}, "returns": "any"}}}}'
+      src/validator.py: ''
+      blocked-html: not a directory
+  expected:
+    exit_code: 2
+  predicate: contains(.stderr, 'cannot create coverage HTML directory')
+  coverage_fingerprint: c95cc6036d248f9a094e067a8b695c95

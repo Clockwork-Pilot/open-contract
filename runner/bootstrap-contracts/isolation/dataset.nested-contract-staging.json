@@ -144,7 +144,7 @@
         "success": true
       },
       "predicate": "contains(.stdout, 'nested-write-grant')",
-      "coverage_fingerprint": "db1f6e57019c15cdec5467e4476c1d41"
+      "coverage_fingerprint": "1aaaa8db1cc00fdf2b9a0e57d91570bd"
     },
     {
       "id": "nested-child-writes-parent-directory-landlock",

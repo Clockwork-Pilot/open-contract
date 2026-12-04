@@ -19,12 +19,12 @@ fn per_dataset_yaml_schemas_validate_calls_and_sequence_steps() {
     let second_schema = directory.path().join("second-schema.yaml");
     fs::write(
         &first_dataset,
-        "version: 1\ncases:\n  - id: direct\n    input: {name: Ada}\n    expected: {ok: true}\n  - id: sequence\n    steps:\n      - id: one\n        input: {name: Grace}\n        expected: {ok: false}\n      - id: two\n        input: {name: Lin}\n        expected: {ok: true}\n",
+        "version: 1\ncases:\n  - id: direct\n    interface_id: validate\n    input: {name: Ada}\n    expected: {ok: true}\n  - id: sequence\n    steps:\n      - id: one\n        interface_id: validate\n        input: {name: Grace}\n        expected: {ok: false}\n      - id: two\n        interface_id: validate\n        input: {name: Lin}\n        expected: {ok: true}\n",
     )
     .unwrap();
     fs::write(
         &second_dataset,
-        "version: 1\ncases:\n  - id: other-shape\n    input: 7\n    expected: done\n",
+        "version: 1\ncases:\n  - id: other-shape\n    interface_id: validate\n    input: 7\n    expected: done\n",
     )
     .unwrap();
     fs::write(
@@ -41,7 +41,7 @@ fn per_dataset_yaml_schemas_validate_calls_and_sequence_steps() {
 
     fs::write(
         &first_dataset,
-        "version: 1\ncases:\n  - id: bad-step\n    steps:\n      - id: invalid\n        input: {name: 42}\n        expected: {ok: true}\n",
+        "version: 1\ncases:\n  - id: bad-step\n    steps:\n      - id: invalid\n        interface_id: validate\n        input: {name: 42}\n        expected: {ok: true}\n",
     )
     .unwrap();
     let error = load_dataset_with_schema(&first_dataset, Some(&first_schema))
@@ -56,7 +56,7 @@ fn runner_dataset_schema_accepts_boolean_parallel_steps_and_rejects_group_form()
     let path = directory.path().join("dataset.yaml");
     fs::write(
         &path,
-        "version: 1\ncases:\n  - id: checks\n    steps:\n      - id: first\n        input: {value: 1}\n        expected: {accepted: true}\n        parallel: true\n      - id: second\n        input: {value: 2}\n        expected: {accepted: true}\n        parallel: true\n      - id: third\n        input: {value: 3}\n        expected: {accepted: true}\n",
+        "version: 1\ncases:\n  - id: checks\n    steps:\n      - id: first\n        interface_id: validate\n        input: {value: 1}\n        expected: {accepted: true}\n        parallel: true\n      - id: second\n        interface_id: validate\n        input: {value: 2}\n        expected: {accepted: true}\n        parallel: true\n      - id: third\n        interface_id: validate\n        input: {value: 3}\n        expected: {accepted: true}\n",
     )
     .unwrap();
     let dataset = load_dataset(&path).expect("boolean parallel steps match the shared schema");

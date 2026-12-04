@@ -69,6 +69,16 @@ An omitted fingerprint is reported as the all-zero sentinel
 Open Contract consumer datasets continue to follow the Open Contract schema,
 including their required coverage fingerprints.
 
+Bootstrap contract manifests are an internal subset of the Open Contract
+manifest. They declare `implementation.sources` with the package-local source
+directory or directories whose files contribute to dataset coverage. They do
+not need `implementation.interface`: bootstrap suites exercise runner
+components through the existing dataset harness and validators, rather than
+through the public callable-interface dispatch used by consumer contracts.
+Keep bootstrap manifest support limited to what these internal suites need;
+public interface schemas and their call semantics belong to Open Contract
+consumer packages.
+
 `datasets.manifest.json` is the authoritative list of bootstrap contracts and
 their ordered behavioral suites. Each suite has a stable ID, package-relative
 path, schema path (or `null` for the harness's adjacent-schema behavior), and a

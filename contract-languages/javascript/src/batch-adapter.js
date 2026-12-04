@@ -36,6 +36,8 @@ const results = [];
 const coverageSnapshots = [];
 const additionalCoverageSnapshots = [];
 const coverageScopes = new Map();
+const caseStates = new Map();
+const initializedCases = new Set();
 const datasetCoverageByFile = new Map();
 let coverageLines = [];
 const requests = request.requests ?? [];
@@ -53,8 +55,16 @@ try {
 	const loaded = validatorLoader
 		? await validatorLoader()
 		: await import(pathToFileURL(validator).href);
-	const validate = typeof loaded === 'function' ? loaded : loaded.validate ?? loaded.default;
-	if (typeof validate !== 'function') throw new Error('validator must export validate(input, context) or a default function');
+	const functionWrapper = loaded?.function_wrapper ?? loaded?.functionWrapper;
+	const validate = functionWrapper ?? (typeof loaded === 'function' ? loaded : loaded?.validate ?? loaded?.default);
+	if (typeof validate !== 'function') throw new Error('entrypoint must provide function_wrapper(interface_id, input, transform, context)');
+	const fixtureRunner = loaded?.run_fixture ?? loaded?.runFixture;
+	const transform = loaded?.transform ?? (value => value);
+	const remainingCalls = new Map();
+	for (const item of requests) {
+		const identity = JSON.stringify([item.key.dataset_id ?? null, item.key.case_id]);
+		remainingCalls.set(identity, (remainingCalls.get(identity) ?? 0) + 1);
+	}
 	const setupCoverage = onlyDeclaredScripts(await post('Profiler.takePreciseCoverage'), declaredSourcePaths);
 	coverageSnapshots.push(setupCoverage);
 	for (let index = 0; index < requests.length;) {
@@ -68,14 +78,36 @@ try {
 				batch.push(candidate);
 			}
 		}
+		const caseIdentity = JSON.stringify([first.key.dataset_id ?? null, first.key.case_id]);
+		const caseState = caseStates.get(caseIdentity) ?? {};
+		caseStates.set(caseIdentity, caseState);
+		if (!initializedCases.has(caseIdentity)) {
+			if (first.case_fixture != null && typeof fixtureRunner === 'function') {
+				await fixtureRunner(first.case_fixture, {
+					case_id: first.key.case_id, dataset_id: first.key.dataset_id ?? null,
+					state: caseState, fixture: first.case_fixture, input: first.input,
+				});
+			}
+			initializedCases.add(caseIdentity);
+		}
 		const batchResults = await Promise.all(batch.map(async (item) => {
 			try {
-				const output = await validate(item.input, {
+				const context = {
 					case_id: item.key.case_id,
+					dataset_id: item.key.dataset_id ?? null,
 					step_id: item.key.step_id,
-					setup: item.setup ?? null,
+					fixture: item.fixture ?? item.setup ?? null,
+					case_fixture: item.case_fixture ?? null,
+					state: caseState,
+					input: item.input,
 					parallel: item.parallel === true,
-				});
+				};
+				if (item.fixture != null && typeof fixtureRunner === 'function') {
+					await fixtureRunner(item.fixture, context);
+				}
+				const output = functionWrapper
+					? await validate(item.interface_id, item.input, transform, context)
+					: await validate(item.input, { ...context, setup: item.fixture ?? item.setup ?? null });
 				const serialized = JSON.stringify(output);
 				if (serialized === undefined) throw new TypeError('validator output is not JSON serializable');
 				return { item, result: { key: item.key, output: JSON.parse(serialized) } };
@@ -105,6 +137,14 @@ try {
 					key: item.key,
 					files: caseCoverage.map(({ path: source, covered_lines: lines }) => ({ path: source, lines })),
 				});
+			}
+			const identity = JSON.stringify([item.key.dataset_id ?? null, item.key.case_id]);
+			const remaining = (remainingCalls.get(identity) ?? 1) - 1;
+			remainingCalls.set(identity, remaining);
+			if (remaining === 0) {
+				if (typeof loaded?.dispose_case === 'function') await loaded.dispose_case(caseStates.get(identity), { dataset_id: item.key.dataset_id ?? null, case_id: item.key.case_id });
+				caseStates.delete(identity);
+				initializedCases.delete(identity);
 			}
 		}
 		index += batch.length;

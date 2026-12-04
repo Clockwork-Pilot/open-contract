@@ -4,13 +4,16 @@ minimum_coverage_percent: 100
 datasets:
   - path: dataset.yaml
     schema: value-schema.yaml
-coverage_sources: [src]
+implementation:
+  sources: [src]
+  interface: [public-interface.json]
 execution:
-  command: [node, run_contract.mjs]
+  command: [node, tests/contract_command.mjs]
 language_adapter: ../../contract-languages/javascript/runtime.yaml
 filesystem:
   read:
     - src
-    - run_contract.mjs
+    - tests
+    - public-interface.json
     - value-schema.yaml
   write: []

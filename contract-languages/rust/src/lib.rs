@@ -5,12 +5,32 @@
 //! and supplies the validator function it wants invoked for every request.
 
 use serde_json::{json, Value};
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
 #[cfg(coverage)]
 use std::path::{Path, PathBuf};
 
 /// LLVM profile snapshots shared with Rust bootstrap dataset coverage.
 #[cfg(coverage)]
 pub mod coverage_snapshot;
+
+/// Mutable state shared by calls in one dataset case. It is isolated from all
+/// other cases and can be safely shared by adjacent parallel calls.
+#[derive(Clone)]
+pub struct CallContext {
+    pub dataset_id: Option<String>,
+    pub case_id: String,
+    pub step_id: Option<String>,
+    pub fixture: Option<String>,
+    pub case_fixture: Option<String>,
+    pub parallel: bool,
+    pub input: Value,
+    pub state: Arc<Mutex<Value>>,
+}
+
+pub type Transform = dyn Fn(Value) -> Result<Value, String> + Sync;
+pub type FunctionWrapper = dyn Fn(&str, &Value, &Transform, &CallContext) -> Result<Value, String> + Sync;
+pub type FixtureRunner = dyn Fn(&str, &CallContext) -> Result<(), String> + Sync;
 
 /// Invoke a Rust validator for each flattened request and return the adapter
 /// protocol object expected by the Open Contract runner. The callback receives
@@ -19,6 +39,32 @@ pub mod coverage_snapshot;
 pub fn run_dataset(
     request: &Value,
     validate: impl Fn(&Value, &Value) -> Result<Value, String> + Sync,
+) -> Result<Value, String> {
+    run_interface_dataset(request, |_, input, _, context| {
+        validate(input, &json!({
+            "dataset_id": context.dataset_id,
+            "case_id": context.case_id,
+            "step_id": context.step_id,
+            "setup": context.fixture,
+            "parallel": context.parallel,
+        }))
+    })
+}
+
+/// Execute callable-interface requests with caller-provided dispatch.
+pub fn run_interface_dataset(
+    request: &Value,
+    function_wrapper: impl Fn(&str, &Value, &Transform, &CallContext) -> Result<Value, String> + Sync,
+) -> Result<Value, String> {
+    run_dataset_with_fixtures(request, function_wrapper, None, &|value| Ok(value), None)
+}
+
+pub fn run_dataset_with_fixtures(
+    request: &Value,
+    function_wrapper: impl Fn(&str, &Value, &Transform, &CallContext) -> Result<Value, String> + Sync,
+    fixture_runner: Option<&FixtureRunner>,
+    transform: &Transform,
+    dispose_case: Option<&(dyn Fn(&CallContext) -> Result<(), String> + Sync)>,
 ) -> Result<Value, String> {
     let requests = request
         .get("requests")
@@ -78,6 +124,13 @@ pub fn run_dataset(
             .ok_or_else(|| "batch request entry is missing input".to_string())?;
     }
     let mut index = 0;
+    let mut states: HashMap<(Option<String>, String), Arc<Mutex<Value>>> = HashMap::new();
+    let mut initialized = std::collections::HashSet::new();
+    let mut remaining = HashMap::new();
+    for item in requests {
+        let identity = (item["key"]["dataset_id"].as_str().map(str::to_owned), item["key"]["case_id"].as_str().unwrap_or_default().to_owned());
+        *remaining.entry(identity).or_insert(0usize) += 1;
+    }
     while index < requests.len() {
         let first = &requests[index];
         let case_id = first["key"]["case_id"]
@@ -93,41 +146,88 @@ pub fn run_dataset(
                 end += 1;
             }
         }
+        let identity = (first["key"]["dataset_id"].as_str().map(str::to_owned), case_id.to_owned());
+        let shared_state = states.entry(identity.clone()).or_insert_with(|| Arc::new(Mutex::new(json!({})))).clone();
+        let initialize_case = initialized.insert(identity.clone());
         #[cfg(coverage)]
-        if collect_fingerprints {
-            unsafe {
-                coverage_snapshot::reset_counters();
-            }
-        }
-        let group_results = if end - index > 1 {
-            std::thread::scope(|scope| {
-                let handles = requests[index..end]
-                    .iter()
-                    .map(|item| scope.spawn(|| invoke_validator(&validate, item)))
-                    .collect::<Vec<_>>();
-                handles
-                    .into_iter()
-                    .map(|handle| {
-                        handle
-                            .join()
-                            .map_err(|_| "parallel validator call panicked".to_string())
-                    })
-                    .collect::<Result<Vec<_>, _>>()
-            })?
-        } else {
-            vec![invoke_validator(&validate, first)]
-        };
-        #[cfg(coverage)]
-        if collect_fingerprints {
-            let snapshot = coverage_snapshot::snapshot()?;
-            for item in &requests[index..end] {
+        let group_results = if collect_fingerprints {
+            let mut group_results = Vec::with_capacity(end - index);
+            for (offset, item) in requests[index..end].iter().enumerate() {
+                unsafe { coverage_snapshot::reset_counters() };
+                if offset == 0 && initialize_case {
+                    if let (Some(name), Some(runner)) = (first["case_fixture"].as_str(), fixture_runner) {
+                        runner(name, &context_for(first, shared_state.clone()))?;
+                    }
+                }
+                group_results.push(invoke_wrapper(
+                    &function_wrapper,
+                    transform,
+                    fixture_runner,
+                    item,
+                    shared_state.clone(),
+                ));
+                let snapshot = coverage_snapshot::snapshot()?;
                 snapshots.push((
                     serde_json::to_string(&item["key"]).map_err(|error| error.to_string())?,
-                    snapshot.clone(),
+                    snapshot,
                 ));
             }
-        }
+            group_results
+        } else {
+            if initialize_case {
+                if let (Some(name), Some(runner)) = (first["case_fixture"].as_str(), fixture_runner) {
+                    runner(name, &context_for(first, shared_state.clone()))?;
+                }
+            }
+            if end - index > 1 {
+                std::thread::scope(|scope| {
+                    let handles = requests[index..end]
+                        .iter()
+                        .map(|item| scope.spawn(|| invoke_wrapper(&function_wrapper, transform, fixture_runner, item, shared_state.clone())))
+                        .collect::<Vec<_>>();
+                    handles
+                        .into_iter()
+                        .map(|handle| handle.join().map_err(|_| "parallel validator call panicked".to_string()))
+                        .collect::<Result<Vec<_>, _>>()
+                })?
+            } else {
+                vec![invoke_wrapper(&function_wrapper, transform, fixture_runner, first, shared_state.clone())]
+            }
+        };
+        #[cfg(not(coverage))]
+        let group_results = {
+            if initialize_case {
+                if let (Some(name), Some(runner)) = (first["case_fixture"].as_str(), fixture_runner) {
+                    runner(name, &context_for(first, shared_state.clone()))?;
+                }
+            }
+            if end - index > 1 {
+                std::thread::scope(|scope| {
+                    let handles = requests[index..end]
+                        .iter()
+                        .map(|item| scope.spawn(|| invoke_wrapper(&function_wrapper, transform, fixture_runner, item, shared_state.clone())))
+                        .collect::<Vec<_>>();
+                    handles
+                        .into_iter()
+                        .map(|handle| handle.join().map_err(|_| "parallel validator call panicked".to_string()))
+                        .collect::<Result<Vec<_>, _>>()
+                })?
+            } else {
+                vec![invoke_wrapper(&function_wrapper, transform, fixture_runner, first, shared_state.clone())]
+            }
+        };
         results.extend(group_results);
+        for item in &requests[index..end] {
+            let count = remaining.entry(identity.clone()).or_insert(1);
+            *count = count.saturating_sub(1);
+            if *count == 0 {
+                if let Some(dispose) = dispose_case {
+                    dispose(&context_for(item, shared_state.clone()))?;
+                }
+                states.remove(&identity);
+                initialized.remove(&identity);
+            }
+        }
         index = end;
     }
 
@@ -159,17 +259,34 @@ pub fn run_dataset(
     }))
 }
 
-fn invoke_validator(
-    validate: &(impl Fn(&Value, &Value) -> Result<Value, String> + Sync),
+fn context_for(item: &Value, state: Arc<Mutex<Value>>) -> CallContext {
+    CallContext {
+        dataset_id: item["key"]["dataset_id"].as_str().map(str::to_owned),
+        case_id: item["key"]["case_id"].as_str().unwrap_or_default().to_owned(),
+        step_id: item["key"]["step_id"].as_str().map(str::to_owned),
+        fixture: item["fixture"].as_str().or_else(|| item["setup"].as_str()).map(str::to_owned),
+        case_fixture: item["case_fixture"].as_str().map(str::to_owned),
+        parallel: item["parallel"].as_bool().unwrap_or(false),
+        input: item["input"].clone(),
+        state,
+    }
+}
+
+fn invoke_wrapper(
+    function_wrapper: &(impl Fn(&str, &Value, &Transform, &CallContext) -> Result<Value, String> + Sync),
+    transform: &Transform,
+    fixture_runner: Option<&FixtureRunner>,
     item: &Value,
+    state: Arc<Mutex<Value>>,
 ) -> Value {
-    let context = json!({
-        "case_id": item["key"]["case_id"],
-        "step_id": item["key"]["step_id"],
-        "setup": item["setup"],
-        "parallel": item["parallel"].as_bool().unwrap_or(false),
-    });
-    match validate(&item["input"], &context) {
+    let context = context_for(item, state);
+    if let (Some(name), Some(runner)) = (context.fixture.as_deref(), fixture_runner) {
+        if let Err(error) = runner(name, &context) {
+            return json!({ "key": item["key"], "error": error });
+        }
+    }
+    let interface_id = item["interface_id"].as_str().unwrap_or_default();
+    match function_wrapper(interface_id, &item["input"], transform, &context) {
         Ok(output) => json!({ "key": item["key"], "output": output }),
         Err(error) => json!({ "key": item["key"], "error": error }),
     }
@@ -1222,7 +1339,7 @@ mod llvm_coverage {
 
 #[cfg(test)]
 mod tests {
-    use super::run_dataset;
+    use super::{run_dataset, run_dataset_with_fixtures, CallContext, FixtureRunner, Transform};
     use serde_json::{json, Value};
 
     #[test]
@@ -1283,7 +1400,7 @@ mod tests {
     #[test]
     fn invokes_sequential_requests_with_public_input_and_setup_context() {
         let request = json!({
-            "coverage_sources": ["src/validator.rs"],
+            "coverage_sources": ["src/lib.rs"],
             "requests": [
                 {"key":{"case_id":"one","step_id":null},"input":{"value":1},"setup":"fixture-one","parallel":false},
                 {"key":{"case_id":"two","step_id":"check"},"input":{"value":2},"setup":null,"parallel":false}
@@ -1315,11 +1432,30 @@ mod tests {
         let request = json!({"requests":[
             {"key":{"case_id":"flow","step_id":"left"},"input":{"value":1},"parallel":true},
             {"key":{"case_id":"flow","step_id":"right"},"input":{"value":2},"parallel":true}
-        ]});
+        ], "coverage_sources":["src/lib.rs"]});
+        #[cfg(not(coverage))]
         let barrier = std::sync::Barrier::new(2);
+        #[cfg(coverage)]
+        let active = std::sync::atomic::AtomicUsize::new(0);
+        #[cfg(coverage)]
+        let max_active = std::sync::atomic::AtomicUsize::new(0);
         let report = run_dataset(&request, |input, context| {
             assert_eq!(context["parallel"], true);
+            #[cfg(not(coverage))]
             barrier.wait();
+            #[cfg(coverage)]
+            {
+                use std::sync::atomic::Ordering;
+                let now_active = active.fetch_add(1, Ordering::SeqCst) + 1;
+                max_active.fetch_max(now_active, Ordering::SeqCst);
+                if input["value"] == 1 {
+                    left_coverage_marker();
+                } else {
+                    right_coverage_marker();
+                }
+                std::thread::sleep(std::time::Duration::from_millis(10));
+                active.fetch_sub(1, Ordering::SeqCst);
+            }
             Ok(input.clone())
         })
         .unwrap();
@@ -1327,11 +1463,103 @@ mod tests {
         assert_eq!(report["results"].as_array().unwrap().len(), 2);
         assert_eq!(report["results"][0]["key"]["step_id"], "left");
         assert_eq!(report["results"][1]["key"]["step_id"], "right");
+        #[cfg(coverage)]
+        {
+            let scopes = report["coverage_scopes"].as_array().unwrap();
+            assert_eq!(scopes.len(), 2, "fingerprints are collected for every call");
+            assert_eq!(scopes[0]["key"]["step_id"], "left");
+            assert_eq!(scopes[1]["key"]["step_id"], "right");
+            assert_eq!(max_active.load(std::sync::atomic::Ordering::SeqCst), 1,
+                "fingerprint-enabled groups run sequentially so each call gets its own counters");
+            assert_ne!(scopes[0]["files"], scopes[1]["files"],
+                "different call paths should produce distinct per-call coverage scopes");
+        }
+    }
+
+    #[cfg(coverage)]
+    #[inline(never)]
+    fn left_coverage_marker() {
+        std::hint::black_box(11);
+    }
+
+    #[cfg(coverage)]
+    #[inline(never)]
+    fn right_coverage_marker() {
+        std::hint::black_box(22);
+    }
+
+    #[cfg(coverage)]
+    #[test]
+    fn fingerprint_disabled_parallel_steps_remain_concurrent() {
+        let request = json!({
+            "coverage_sources": ["src/lib.rs"],
+            "coverage_fingerprints": false,
+            "requests": [
+                {"key":{"case_id":"flow","step_id":"left"},"input":{"value":1},"parallel":true},
+                {"key":{"case_id":"flow","step_id":"right"},"input":{"value":2},"parallel":true}
+            ]
+        });
+        let barrier = std::sync::Barrier::new(2);
+        let report = run_dataset(&request, |input, context| {
+            assert_eq!(context["parallel"], true);
+            barrier.wait();
+            Ok(input.clone())
+        }).unwrap();
+
+        assert_eq!(report["results"].as_array().unwrap().len(), 2);
+        assert!(report["coverage_scopes"].as_array().unwrap().is_empty());
+    }
+
+    #[test]
+    fn interface_wrapper_shares_case_state_and_applies_fixtures_and_transform() {
+        let request = json!({"coverage_sources":["src/lib.rs"],"requests":[
+            {"key":{"dataset_id":"0","case_id":"calculator","step_id":"construct"},"interface_id":"Calculator.constructor","input":{"initialValue":2},"case_fixture":"seed","parallel":false},
+            {"key":{"dataset_id":"0","case_id":"calculator","step_id":"add"},"interface_id":"Calculator.add","input":{"amount":3},"fixture":"increment","parallel":false}
+        ]});
+        let fixture_calls = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let fixture_calls_for_hook = fixture_calls.clone();
+        let disposed = std::sync::Arc::new(std::sync::Mutex::new(false));
+        let disposed_for_hook = disposed.clone();
+        let fixture_hook = move |name: &str, context: &CallContext| {
+            fixture_calls_for_hook.lock().unwrap().push(name.to_owned());
+            let mut state = context.state.lock().map_err(|error| error.to_string())?;
+            let delta = if name == "seed" { context.input["initialValue"].as_i64().unwrap_or(0) } else { 1 };
+            state["value"] = json!(state["value"].as_i64().unwrap_or(0) + delta);
+            Ok(())
+        };
+        let fixture: &FixtureRunner = &fixture_hook;
+        let transform: &Transform = &|value| Ok(json!({"transformed": value}));
+        let dispose = move |context: &CallContext| {
+            context.state.lock().map_err(|error| error.to_string())?.as_object_mut().map(|state| state.clear());
+            *disposed_for_hook.lock().map_err(|error| error.to_string())? = true;
+            Ok(())
+        };
+        let report = run_dataset_with_fixtures(
+            &request,
+            |interface_id, input, transform, context| {
+                assert_eq!(context.dataset_id.as_deref(), Some("0"));
+                let state = context.state.lock().map_err(|error| error.to_string())?;
+                if interface_id == "Calculator.constructor" {
+                    assert_eq!(input, &json!({"initialValue":2}));
+                } else {
+                    assert_eq!(interface_id, "Calculator.add");
+                    assert_eq!(state["value"], 3);
+                }
+                transform(json!(state["value"].as_i64().unwrap_or(0) + input.get("amount").and_then(Value::as_i64).unwrap_or(0)))
+            },
+            Some(fixture),
+            transform,
+            Some(&dispose),
+        ).unwrap();
+        assert_eq!(*fixture_calls.lock().unwrap(), ["seed", "increment"]);
+        assert_eq!(report["results"][0]["output"], json!({"transformed": 2}));
+        assert_eq!(report["results"][1]["output"], json!({"transformed": 6}));
+        assert!(*disposed.lock().unwrap());
     }
 
     #[test]
     fn returns_validator_errors_as_keyed_results_and_continues() {
-        let request = json!({"requests":[
+        let request = json!({"coverage_sources":["src/lib.rs"],"requests":[
             {"key":{"case_id":"bad","step_id":null},"input":{},"parallel":false},
             {"key":{"case_id":"good","step_id":null},"input":{},"parallel":false}
         ]});

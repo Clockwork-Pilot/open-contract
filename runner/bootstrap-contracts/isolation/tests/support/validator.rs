@@ -4,6 +4,8 @@ use runner_manifest::ManifestPlan;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 
+const PUBLIC_INTERFACE: &str = r#"{"interface":{"functions":{"validate":{"parameters":{"value":"any"},"returns":"any"}}}}"#;
+
 macro_rules! ensure {
     ($condition:expr, $($message:tt)*) => {
         if !$condition {
@@ -74,13 +76,15 @@ fn execute_selected_dataset(source: PathBuf) -> Result<usize, String> {
         .join("runner/bootstrap-contracts/isolation");
     for relative in [
         "isolation-package.fixture.yaml",
+        "public-interface.json",
         "Cargo.toml",
         "src/lib.rs",
         "src/backend.rs",
         "support/helper.py",
         "nested/contract.yaml",
         "nested/dataset.json",
-        "nested/validator.py",
+        "nested/public-interface.json",
+        "nested/src/validator.py",
         "private-source.txt",
     ] {
         let target = package.join(relative);
@@ -231,27 +235,37 @@ pub(crate) fn validate_case(
 fn check_root_only_staging(expected: &Value) -> Result<(), String> {
     let package = tempfile::tempdir().map_err(|error| error.to_string())?;
     write(package.path().join("dataset.json"), "{}")?;
+    std::fs::create_dir_all(package.path().join("src")).map_err(|error| error.to_string())?;
     write(
-        package.path().join("validator.py"),
+        package.path().join("src/validator.py"),
         "def validate(value): return value\n",
     )?;
+    write(package.path().join("public-interface.json"), PUBLIC_INTERFACE)?;
     std::fs::create_dir_all(package.path().join("child")).map_err(|error| error.to_string())?;
     write(package.path().join("child/dataset.json"), "{}")?;
+    std::fs::create_dir_all(package.path().join("child/src")).map_err(|error| error.to_string())?;
     write(
-        package.path().join("child/validator.py"),
+        package.path().join("child/src/validator.py"),
         "def validate(value): return value\n",
     )?;
+    write(package.path().join("child/public-interface.json"), PUBLIC_INTERFACE)?;
     write(
         package.path().join("child/contract.yaml"),
-        "version: '1'\nname: child\ndatasets: [dataset.json]\ncoverage_sources: [validator.py]\nfilesystem: {read: [dataset.json, validator.py], write: []}\n",
+        "version: '1'\nname: child\ndatasets: [dataset.json]\nimplementation: {sources: [src], interface: [public-interface.json]}\nfilesystem: {read: [dataset.json, public-interface.json, src], write: []}\n",
     )?;
     write(
         package.path().join("contract.yaml"),
-        "version: '1'\nname: root\ndatasets: [dataset.json]\ncoverage_sources: [validator.py]\nnested_contracts: [child/contract.yaml]\nfilesystem: {read: [dataset.json, validator.py, child/contract.yaml], write: []}\n",
+        "version: '1'\nname: root\ndatasets: [dataset.json]\nimplementation: {sources: [src], interface: [public-interface.json]}\nnested_contracts: [child/contract.yaml]\nfilesystem: {read: [dataset.json, public-interface.json, src, child/contract.yaml], write: []}\n",
     )?;
-    let plan = ManifestPlan::load(package.path().join("contract.yaml"))?;
-    let tree =
-        StagedTree::create_for_backend_with_nested_contracts(&plan, Backend::TempDir, None, false)?;
+    let plan = ManifestPlan::load(package.path().join("contract.yaml"))
+        .map_err(|error| format!("root-only fixture {}: {error}", package.path().display()))?;
+    let tree = StagedTree::create_for_backend_with_nested_contracts(
+        &plan,
+        Backend::TempDir,
+        None,
+        false,
+    )
+    .map_err(|error| format!("root-only fixture staging: {error}"))?;
     let names = tree
         .manifests
         .iter()
@@ -276,10 +290,12 @@ fn check_root_only_staging(expected: &Value) -> Result<(), String> {
         let package_root = graph.path().join(directory);
         std::fs::create_dir_all(&package_root).map_err(|error| error.to_string())?;
         write(package_root.join("dataset.json"), "{}")?;
+        std::fs::create_dir_all(package_root.join("src")).map_err(|error| error.to_string())?;
         write(
-            package_root.join("validator.py"),
+            package_root.join("src/validator.py"),
             "def validate(value): return value\n",
         )?;
+        write(package_root.join("public-interface.json"), PUBLIC_INTERFACE)?;
         let nested_section = nested.map_or(String::new(), |path| {
             format!("nested_contracts: [{path}]\n")
         });
@@ -287,19 +303,21 @@ fn check_root_only_staging(expected: &Value) -> Result<(), String> {
         write(
             package_root.join("contract.yaml"),
             &format!(
-                "version: '1'\nname: {name}\ndatasets: [dataset.json]\ncoverage_sources: [validator.py]\n{nested_section}filesystem: {{read: [dataset.json, validator.py{read_nested}], write: []}}\n"
+                "version: '1'\nname: {name}\ndatasets: [dataset.json]\nimplementation: {{sources: [src], interface: [public-interface.json]}}\n{nested_section}filesystem: {{read: [dataset.json, public-interface.json, src{read_nested}], write: []}}\n"
             ),
         )?;
     }
     std::fs::create_dir_all(graph.path()).map_err(|error| error.to_string())?;
     write(graph.path().join("dataset.json"), "{}")?;
+    std::fs::create_dir_all(graph.path().join("src")).map_err(|error| error.to_string())?;
     write(
-        graph.path().join("validator.py"),
+        graph.path().join("src/validator.py"),
         "def validate(value): return value\n",
     )?;
+    write(graph.path().join("public-interface.json"), PUBLIC_INTERFACE)?;
     write(
         graph.path().join("contract.yaml"),
-        "version: '1'\nname: graph-root\ndatasets: [dataset.json]\ncoverage_sources: [validator.py]\nnested_contracts: [left/contract.yaml, right/contract.yaml]\nfilesystem: {read: [dataset.json, validator.py, left/contract.yaml, right/contract.yaml], write: []}\n",
+        "version: '1'\nname: graph-root\ndatasets: [dataset.json]\nimplementation: {sources: [src], interface: [public-interface.json]}\nnested_contracts: [left/contract.yaml, right/contract.yaml]\nfilesystem: {read: [dataset.json, public-interface.json, src, left/contract.yaml, right/contract.yaml], write: []}\n",
     )?;
     let graph_plan = ManifestPlan::load(graph.path().join("contract.yaml"))?;
     let graph_tree = StagedTree::create_for_backend_with_nested_contracts(
@@ -467,12 +485,13 @@ fn exercise_language_adapter_runtime_manifest(expected: &Value) -> Result<(), St
     std::fs::create_dir_all(package.path().join("src")).map_err(|error| error.to_string())?;
     write(package.path().join("dataset.yaml"), "cases: []\n")?;
     write(package.path().join("src/api.rs"), "pub fn api() {}\n")?;
+    write(package.path().join("public-interface.json"), PUBLIC_INTERFACE)?;
     write(adapter.join("helper.py"), "# adapter fixture\n")?;
     write(adapter.join("other.py"), "# undeclared adapter fixture\n")?;
     let manifest = package.path().join("contract.yaml");
     write(
         &manifest,
-        "version: '1'\nname: language-adapter-fixture\ndatasets: [dataset.yaml]\ncoverage_sources: [src/api.rs]\nlanguage_adapter: adapter/runtime.yaml\nfilesystem: {read: [dataset.yaml, src, adapter], write: []}\n",
+        "version: '1'\nname: language-adapter-fixture\ndatasets: [dataset.yaml]\nimplementation: {sources: [src], interface: [public-interface.json]}\nlanguage_adapter: adapter/runtime.yaml\nfilesystem: {read: [dataset.yaml, public-interface.json, src, adapter], write: []}\n",
     )?;
     let runtime_manifest = adapter.join("runtime.yaml");
     let valid_runtime = "version: 1\nentrypoint: helper.py\nfiles: [helper.py]\nenvironment: {OPEN_CONTRACT_LANGUAGE_RUNTIME_MARKER: loaded}\nenvironment_paths: {OPEN_CONTRACT_LANGUAGE_RUNTIME_FILE: helper.py}\n";
@@ -636,13 +655,15 @@ fn check_command_runtime_resolution(
 fn check_cycle_and_escape(expected: &Value) -> Result<(), String> {
     let cycle_root = tempfile::tempdir().map_err(|error| error.to_string())?;
     write(cycle_root.path().join("dataset.json"), "{}")?;
+    std::fs::create_dir_all(cycle_root.path().join("src")).map_err(|error| error.to_string())?;
     write(
-        cycle_root.path().join("validator.py"),
+        cycle_root.path().join("src/validator.py"),
         "def validate(x): return x\n",
     )?;
+    write(cycle_root.path().join("public-interface.json"), PUBLIC_INTERFACE)?;
     write(
         cycle_root.path().join("contract.yaml"),
-        "version: '1'\nname: cycle\ndatasets: [dataset.json]\ncoverage_sources: [validator.py]\nnested_contracts: [contract.yaml]\nfilesystem: {read: [dataset.json, validator.py, contract.yaml], write: []}\n",
+        "version: '1'\nname: cycle\ndatasets: [dataset.json]\nimplementation: {sources: [src], interface: [public-interface.json]}\nnested_contracts: [contract.yaml]\nfilesystem: {read: [dataset.json, public-interface.json, src, contract.yaml], write: []}\n",
     )?;
     let cycle = ManifestPlan::load(cycle_root.path().join("contract.yaml"))
         .map_err(|error| format!("cycle fixture manifest: {error}"))?;
@@ -659,16 +680,18 @@ fn check_cycle_and_escape(expected: &Value) -> Result<(), String> {
         let package = tempfile::tempdir().map_err(|error| error.to_string())?;
         let outside = tempfile::tempdir().map_err(|error| error.to_string())?;
         write(package.path().join("dataset.json"), "{}")?;
+        std::fs::create_dir_all(package.path().join("src")).map_err(|error| error.to_string())?;
         write(
-            package.path().join("validator.py"),
+            package.path().join("src/validator.py"),
             "def validate(x): return x\n",
         )?;
+        write(package.path().join("public-interface.json"), PUBLIC_INTERFACE)?;
         std::fs::create_dir(package.path().join("escape")).map_err(|error| error.to_string())?;
         write(package.path().join("escape/child"), "inside")?;
         write(outside.path().join("secret"), "secret")?;
         write(
             package.path().join("contract.yaml"),
-            "version: '1'\nname: symlink-escape\ndatasets: [dataset.json]\ncoverage_sources: [validator.py]\nfilesystem: {read: [dataset.json, validator.py, escape], write: []}\n",
+            "version: '1'\nname: symlink-escape\ndatasets: [dataset.json]\nimplementation: {sources: [src], interface: [public-interface.json]}\nfilesystem: {read: [dataset.json, public-interface.json, src, escape], write: []}\n",
         )?;
         let plan = ManifestPlan::load(package.path().join("contract.yaml"))
             .map_err(|error| format!("symlink fixture manifest: {error}"))?;

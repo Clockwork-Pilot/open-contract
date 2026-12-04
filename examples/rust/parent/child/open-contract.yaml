@@ -2,7 +2,9 @@ version: "1"
 name: rust-child-example
 minimum_coverage_percent: 100
 datasets: [dataset.yaml]
-coverage_sources: [src]
+implementation:
+  sources: [src]
+  interface: [public-interface.json]
 execution:
   command:
     - env
@@ -15,10 +17,10 @@ execution:
 language_adapter: ../../../../contract-languages/rust/runtime.yaml
 filesystem:
   read:
-    - contract_command.rs
-    - src/validator.rs
-    - src/implementation.rs
+    - tests
+    - src
     - contract-command
+    - public-interface.json
     - .deps
     - .open-contract-work
   write:

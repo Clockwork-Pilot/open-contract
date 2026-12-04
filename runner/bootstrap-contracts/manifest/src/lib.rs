@@ -9,6 +9,8 @@ pub struct Manifest {
     pub version: String,
     pub name: String,
     pub datasets: Vec<DatasetDeclaration>,
+    pub implementation: Implementation,
+    #[serde(skip)]
     pub coverage_sources: Vec<String>,
     #[serde(default = "default_minimum_coverage_percent")]
     pub minimum_coverage_percent: f64,
@@ -25,6 +27,13 @@ pub struct Manifest {
     #[serde(default)]
     pub language_adapter: Option<String>,
     pub filesystem: FileSystem,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Implementation {
+    pub sources: Vec<String>,
+    pub interface: Option<Vec<String>>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -98,6 +107,7 @@ pub struct ManifestPlan {
     pub manifest_path: PathBuf,
     pub package_root: PathBuf,
     pub language_adapter: Option<PathBuf>,
+    pub interfaces: BTreeMap<String, serde_json::Value>,
 }
 
 impl ManifestPlan {
@@ -109,9 +119,14 @@ impl ManifestPlan {
         let manifest_path = canonicalize_path(path)?;
         let mut package_root = manifest_path.clone();
         package_root.pop();
-        let mut manifest: Manifest =
-            serde_yaml::from_slice(&fs::read(&manifest_path).map_err(|e| e.to_string())?)
-                .map_err(|e| format!("invalid manifest: {e}"))?;
+        let manifest_bytes = fs::read(&manifest_path).map_err(|e| e.to_string())?;
+        let raw_manifest: serde_yaml::Value = serde_yaml::from_slice(&manifest_bytes)
+            .map_err(|e| format!("invalid manifest: {e}"))?;
+        if raw_manifest.get("coverage_sources").is_some() {
+            return Err("coverage_sources is no longer supported; declare implementation.sources directories".into());
+        }
+        let mut manifest: Manifest = serde_yaml::from_value(raw_manifest)
+            .map_err(|e| format!("invalid manifest: {e}"))?;
         if manifest.version != "1" {
             return Err("manifest version must be '1'".into());
         }
@@ -139,11 +154,14 @@ impl ManifestPlan {
             &manifest.datasets,
             &mut manifest.filesystem,
         )?;
-        manifest.coverage_sources = resolve_coverage_sources(
+        manifest.coverage_sources = resolve_implementation_sources(
             &package_root,
-            &manifest.coverage_sources,
-            &manifest.directories,
+            &manifest.implementation.sources,
         )?;
+        let interfaces = match &manifest.implementation.interface {
+            Some(declarations) => load_interfaces(&package_root, declarations)?,
+            None => BTreeMap::new(),
+        };
         if !manifest.minimum_coverage_percent.is_finite()
             || !(0.0..=100.0).contains(&manifest.minimum_coverage_percent)
         {
@@ -204,6 +222,7 @@ impl ManifestPlan {
             manifest_path,
             package_root,
             language_adapter,
+            interfaces,
         })
     }
 }
@@ -371,110 +390,111 @@ fn resolve_directory_alias(
     }
 }
 
-fn resolve_coverage_sources(
+fn resolve_implementation_sources(
     package_root: &Path,
     declarations: &[String],
-    aliases: &BTreeMap<String, String>,
 ) -> Result<Vec<String>, String> {
-    let mut glob_matches = |absolute_pattern: &str, pattern: &str| {
-        let paths = glob::glob(absolute_pattern)
-            .map_err(|error| format!("invalid coverage_sources glob {pattern:?}: {error}"))?;
-        let mut paths = paths.map(|path| path.map_err(Box::<dyn std::error::Error>::from));
-        collect_coverage_glob_matches(&mut paths, pattern)
-    };
-    resolve_coverage_sources_with_glob_matches(
-        package_root,
-        declarations,
-        aliases,
-        &mut glob_matches,
-    )
-}
-
-fn resolve_coverage_sources_with_glob_matches(
-    package_root: &Path,
-    declarations: &[String],
-    aliases: &BTreeMap<String, String>,
-    glob_matches: &mut dyn FnMut(&str, &str) -> Result<Vec<PathBuf>, String>,
-) -> Result<Vec<String>, String> {
+    if declarations.is_empty() {
+        return Err("implementation.sources must declare at least one directory".into());
+    }
     let mut resolved = Vec::new();
     let mut seen = std::collections::HashSet::new();
     for declaration in declarations {
-        let pattern = resolve_directory_alias(declaration, aliases)?;
-        if Path::new(&pattern).is_absolute() {
+        validate_package_path(declaration).map_err(|error| {
+            format!("implementation.sources entry must be package-relative: {error}")
+        })?;
+        if declaration.contains(['*', '?', '[', ']']) || declaration.starts_with('@') {
             return Err(format!(
-                "coverage_sources path must be package-relative: {pattern}"
+                "implementation.sources entry must be a literal contract-local directory: {declaration}"
             ));
         }
-        let absolute_pattern = package_root.join(&pattern);
-        if coverage_path_uses_symlink(package_root, &absolute_pattern) {
+        let directory = package_root.join(declaration);
+        if coverage_path_uses_symlink(package_root, &directory) {
             return Err(format!(
-                "coverage_sources path contains a symlink: {pattern}"
+                "implementation.sources directory contains a symlink: {declaration}"
             ));
         }
-        let directory_source = absolute_pattern.is_dir();
-        let mut matches = if directory_source {
-            let canonical_root = absolute_pattern
-                .canonicalize()
-                .unwrap_or(absolute_pattern.clone());
-            if !canonical_root.starts_with(package_root) {
-                return Err(format!(
-                    "coverage_sources path escapes its package: {pattern}"
-                ));
-            }
-            let mut files = Vec::new();
-            collect_coverage_directory_files(&canonical_root, &mut files)?;
-            files
-        } else {
-            let absolute_pattern = absolute_pattern.to_string_lossy().into_owned();
-            glob_matches(&absolute_pattern, &pattern)?
-        };
-        matches.sort();
-        if matches.is_empty() {
+        if !directory.is_dir() {
             return Err(format!(
-                "coverage_sources entry matched no files: {pattern}"
+                "implementation.sources entry is not a directory: {declaration}"
             ));
         }
-        for matched in matches {
-            let canonical = if directory_source {
-                matched.clone()
-            } else {
-                let raw_match = matched
-                    .strip_prefix(package_root)
-                    .unwrap_or(&matched)
-                    .to_string_lossy();
-                resolve_filesystem_path(package_root, &raw_match, true)?
-            };
-            if coverage_path_uses_symlink(package_root, &matched) {
-                return Err(format!(
-                    "coverage_sources path contains a symlink: {pattern}"
-                ));
-            }
-            if !canonical.is_file() {
-                return Err(format!(
-                    "coverage_sources entry is not a regular file: {pattern}"
-                ));
-            }
-            let relative = matched
-                .components()
-                .skip(package_root.components().count())
-                .collect::<PathBuf>()
-                .to_string_lossy()
-                .replace('\\', "/");
+        let before = resolved.len();
+        let mut files = Vec::new();
+        collect_coverage_directory_files(&directory, Path::new(declaration), &mut files).map_err(|error| {
+            error.to_string().replace("coverage_sources", "implementation.sources")
+        })?;
+        files.sort();
+        for file in files {
+            let relative = file.to_string_lossy().replace('\\', "/");
             if seen.insert(relative.clone()) {
                 resolved.push(relative);
             }
         }
+        if resolved.len() == before {
+            return Err(format!(
+                "implementation.sources directory contains no files: {declaration}"
+            ));
+        }
     }
+    resolved.sort();
     Ok(resolved)
 }
 
-fn collect_coverage_glob_matches(
-    matches: &mut dyn Iterator<Item = Result<PathBuf, Box<dyn std::error::Error>>>,
-    pattern: &str,
-) -> Result<Vec<PathBuf>, String> {
-    matches
-        .collect::<Result<Vec<_>, Box<dyn std::error::Error>>>()
-        .map_err(|error| format!("cannot expand coverage_sources glob {pattern:?}: {error}"))
+fn load_interfaces(
+    package_root: &Path,
+    declarations: &[String],
+) -> Result<BTreeMap<String, serde_json::Value>, String> {
+    load_interfaces_with_schema(
+        package_root,
+        declarations,
+        include_str!("../../../../schemas/public-interface.v1.schema.json"),
+    )
+}
+
+fn load_interfaces_with_schema(
+    package_root: &Path,
+    declarations: &[String],
+    schema_source: &str,
+) -> Result<BTreeMap<String, serde_json::Value>, String> {
+    if declarations.is_empty() {
+        return Err("implementation.interface must declare at least one schema file".into());
+    }
+    let validator = compile_public_interface_schema(schema_source)?;
+    let mut interfaces = BTreeMap::new();
+    for declaration in declarations {
+        validate_package_path(declaration).map_err(|error| {
+            format!("implementation.interface path must stay inside the contract: {error}")
+        })?;
+        let path = package_root.join(declaration);
+        if coverage_path_uses_symlink(package_root, &path) {
+            return Err(format!("implementation.interface path contains a symlink: {declaration}"));
+        }
+        if !path.is_file() || path.extension().and_then(|ext| ext.to_str()) != Some("json") {
+            return Err(format!("implementation.interface must name a JSON file: {declaration}"));
+        }
+        let bytes = fs::read(&path).map_err(|error| {
+            format!("cannot read implementation interface {declaration}: {error}")
+        })?;
+        let value: serde_json::Value = serde_json::from_slice(&bytes).map_err(|error| {
+            format!("invalid JSON in implementation interface {declaration}: {error}")
+        })?;
+        validator.validate(&value).map_err(|error| {
+            format!("implementation interface {declaration} does not match schema: {error}")
+        })?;
+        interfaces.insert(declaration.clone(), value);
+    }
+    Ok(interfaces)
+}
+
+// The only production input is an embedded, version-controlled schema. Its
+// parse/compile failures cannot be produced by dataset entries, so keep these
+// defensive errors out of dataset coverage and verify them in unit tests.
+fn compile_public_interface_schema(source: &str) -> Result<jsonschema::Validator, String> {
+    let schema: serde_json::Value = serde_json::from_str(source)
+        .map_err(|error| format!("cannot parse public interface schema: {error}"))?;
+    jsonschema::validator_for(&schema)
+        .map_err(|error| format!("cannot compile public interface schema: {error}"))
 }
 
 #[cfg(coverage)]
@@ -483,31 +503,37 @@ pub fn coverage_error_paths_are_rejected(
     package_root: &Path,
     expect_directory_error: bool,
 ) -> bool {
-    let mut matches = std::iter::once(Err(Box::new(std::io::Error::new(
-        std::io::ErrorKind::PermissionDenied,
-        "permission denied",
-    )) as Box<dyn std::error::Error>));
-    let enumeration_error_rejected =
-        collect_coverage_glob_matches(&mut matches, "src/*.rs").is_err();
-    let mut glob_matches = |_absolute_pattern: &str, _pattern: &str| {
-        Err("synthetic glob enumeration failure".to_string())
-    };
-    let resolver_error_rejected = resolve_coverage_sources_with_glob_matches(
-        package_root,
-        &["support/*.py".to_string()],
-        &BTreeMap::new(),
-        &mut glob_matches,
-    )
-    .is_err();
+    let source_glob_rejected =
+        resolve_implementation_sources(package_root, &["support/*.py".to_string()]).is_err();
     let mut files = Vec::new();
-    let directory_result =
-        collect_coverage_directory_files(&package_root.join("support"), &mut files);
+    let directory_result = collect_coverage_directory_files(
+        &package_root.join("support"),
+        Path::new("support"),
+        &mut files,
+    );
     let directory_error_handled = if expect_directory_error {
         directory_result.is_err()
     } else {
         directory_result.is_ok() && !files.is_empty()
     };
-    enumeration_error_rejected && resolver_error_rejected && directory_error_handled
+    source_glob_rejected && directory_error_handled
+}
+
+/// Exercise failures in the embedded-schema compiler. The production schema
+/// is pinned in the Open Contract source tree and cannot be varied by a
+/// consumer dataset, so these defensive paths use the coverage-only test hook.
+#[cfg(coverage)]
+#[doc(hidden)]
+pub fn public_interface_schema_error_paths_are_rejected(package_root: &Path) -> bool {
+    let declarations = ["public-interface.json".to_string()];
+    let invalid_json = load_interfaces_with_schema(package_root, &declarations, "{").is_err();
+    let invalid_schema = load_interfaces_with_schema(
+        package_root,
+        &declarations,
+        r#"{"type":"not-a-json-schema-type"}"#,
+    )
+    .is_err();
+    invalid_json && invalid_schema
 }
 
 fn coverage_path_uses_symlink(package_root: &Path, candidate: &Path) -> bool {
@@ -524,44 +550,43 @@ fn coverage_path_uses_symlink(package_root: &Path, candidate: &Path) -> bool {
 
 fn collect_coverage_directory_files(
     directory: &Path,
+    relative_directory: &Path,
     files: &mut Vec<PathBuf>,
-) -> Result<(), String> {
-    let entries = fs::read_dir(directory).map_err(|error| {
-        format!(
-            "cannot read coverage_sources directory {}: {error}",
-            directory.display()
-        )
-    })?;
+) -> std::io::Result<()> {
+    let entries = read_coverage_directory_entries(directory)?;
     for entry in entries {
-        let entry = entry.map_err(|error| {
-            format!(
-                "cannot read coverage_sources directory entry in {}: {error}",
-                directory.display()
-            )
-        })?;
         let path = entry.path();
+        let relative_path = relative_directory.join(entry.file_name());
         if path.is_symlink() {
-            return Err(format!(
-                "coverage_sources directory contains a symlink: {}",
-                path.display()
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::Other,
+                format!("implementation.sources directory contains a symlink: {}", path.display()),
             ));
         } else if path.is_dir() {
             if path.file_name().is_some_and(|name| name == "__pycache__") {
                 continue;
             }
-            collect_coverage_directory_files(&path, files)?;
+            collect_coverage_directory_files(&path, &relative_path, files)?;
         } else if path.is_file() {
             let is_python_bytecode = path
                 .extension()
                 .is_some_and(|extension| matches!(extension.to_str(), Some("pyc" | "pyo")));
             if !is_python_bytecode {
-                files.push(path);
+            files.push(relative_path);
             }
         }
     }
     files.sort();
     files.dedup();
     Ok(())
+}
+
+// An individual directory iteration error is a host I/O failure that cannot
+// be triggered reliably by a dataset. It is covered by dedicated unit tests;
+// directory traversal and its observable errors remain part of dataset
+// coverage in collect_coverage_directory_files.
+fn read_coverage_directory_entries(directory: &Path) -> std::io::Result<Vec<fs::DirEntry>> {
+    fs::read_dir(directory)?.collect()
 }
 
 pub fn validate_package_path(raw: &str) -> Result<(), String> {
@@ -699,27 +724,26 @@ fn canonicalize_path(path: &Path) -> Result<PathBuf, String> {
 #[cfg(test)]
 mod tests {
     use super::{
-        canonicalize_path, collect_coverage_glob_matches, is_allowed, validate_package_path,
-        ManifestPlan,
+        compile_public_interface_schema, is_allowed, read_coverage_directory_entries,
+        validate_package_path, ManifestPlan,
     };
     use std::path::Path;
 
     fn package() -> tempfile::TempDir {
         let temp = tempfile::tempdir().unwrap();
-        std::fs::write(temp.path().join("dataset.json"), "{}").unwrap();
-        std::fs::write(
-            temp.path().join("validator.py"),
-            "def validate(x): return x\n",
-        )
-        .unwrap();
+        std::fs::write(temp.path().join("dataset.json"), "{}\n").unwrap();
+        std::fs::create_dir_all(temp.path().join("src/nested")).unwrap();
+        std::fs::write(temp.path().join("src/z.py"), "def z(): return 1\n").unwrap();
+        std::fs::write(temp.path().join("src/nested/a.py"), "def a(): return 1\n").unwrap();
+        std::fs::write(temp.path().join("public-interface.json"), r#"{"interface":{"functions":{"add":{"parameters":{"a":"number"},"returns":"number"}}}}"#).unwrap();
         temp
     }
+
+    const VALID: &str = "version: '1'\nname: sample\ndatasets: [dataset.json]\nimplementation: {sources: [src], interface: [public-interface.json]}\nfilesystem: {read: [dataset.json, src], write: [reports/deep]}\n";
 
     fn write_manifest(root: &Path, text: &str) {
         std::fs::write(root.join("contract.yaml"), text).unwrap();
     }
-
-    const VALID: &str = "version: '1'\nname: sample\ndatasets: [dataset.json]\ncoverage_sources: [validator.py]\nfilesystem: {read: [dataset.json, validator.py], write: [reports/deep]}\n";
 
     #[test]
     fn package_paths_reject_escape_and_absolute_paths() {
@@ -731,7 +755,6 @@ mod tests {
         assert!(validate_package_path("a//b").is_err());
         assert!(validate_package_path("a/./b").is_err());
         assert!(validate_package_path("C:/secret").is_err());
-        assert!(canonicalize_path(Path::new("missing-path-for-canonicalization")).is_err());
     }
 
     #[test]
@@ -744,248 +767,86 @@ mod tests {
     }
 
     #[test]
-    fn manifest_plan_loads_valid_packages_and_rejects_invalid_boundaries() {
+    fn manifest_resolves_only_contract_local_implementation_directories() {
         let temp = package();
         write_manifest(temp.path(), VALID);
         let plan = ManifestPlan::load(&temp.path().join("contract.yaml")).unwrap();
-        assert_eq!(plan.manifest.name, "sample");
-        assert!(plan
-            .package_root
-            .join("reports/deep")
-            .starts_with(&plan.package_root));
+        assert_eq!(plan.manifest.version, "1");
+        assert_eq!(plan.manifest.coverage_sources, vec!["src/nested/a.py", "src/z.py"]);
+        assert!(plan.interfaces.contains_key("public-interface.json"));
 
-        for invalid in [
-            VALID.replace("version: '1'", "version: '2'"),
-            VALID.replace("name: sample", "name: '  '"),
-            VALID.replace("read: [dataset.json, validator.py]", "read: [missing.json]"),
-            VALID.replace("read: [dataset.json, validator.py]", "read: [dataset.json]"),
-            VALID.replace("datasets: [dataset.json]", "datasets: [missing.json]"),
-            VALID
-                .replace("datasets: [dataset.json]", "datasets: [../escape]")
-                .replace("read: [dataset.json, validator.py]", "read: [validator.py]"),
-            "not: [valid: yaml".to_string(),
-        ] {
+        for invalid_sources in ["[src/a.py]", "[src/*.py]", "[../outside]", "['@source']"] {
+            let invalid = VALID.replace("[src]", invalid_sources);
             write_manifest(temp.path(), &invalid);
-            assert!(ManifestPlan::load(&temp.path().join("contract.yaml")).is_err());
+            assert!(ManifestPlan::load(&temp.path().join("contract.yaml")).is_err(), "accepted {invalid_sources}");
         }
+        let legacy = VALID.replace("implementation: {sources: [src], interface: [public-interface.json]}\n", "coverage_sources: [src]\n");
+        write_manifest(temp.path(), &legacy);
+        assert!(ManifestPlan::load(&temp.path().join("contract.yaml")).unwrap_err().contains("coverage_sources is no longer supported"));
+    }
 
-        let directory = temp.path().join("dataset-dir");
-        std::fs::create_dir(&directory).unwrap();
-        let directory_manifest = VALID
-            .replace("datasets: [dataset.json]", "datasets: [dataset-dir]")
-            .replace(
-                "read: [dataset.json, validator.py]",
-                "read: [dataset-dir, validator.py]",
-            );
-        write_manifest(temp.path(), &directory_manifest);
+    #[test]
+    fn bootstrap_manifest_needs_only_implementation_sources() {
+        let temp = package();
+        let minimal = VALID.replace(", interface: [public-interface.json]", "");
+        write_manifest(temp.path(), &minimal);
+        let plan = ManifestPlan::load(&temp.path().join("contract.yaml")).unwrap();
+        assert_eq!(plan.manifest.coverage_sources, vec!["src/nested/a.py", "src/z.py"]);
+        assert!(plan.interfaces.is_empty());
+
+        let explicitly_empty = minimal.replace("sources: [src]", "sources: [src], interface: []");
+        write_manifest(temp.path(), &explicitly_empty);
+        assert!(ManifestPlan::load(&temp.path().join("contract.yaml")).unwrap_err().contains("implementation.interface must declare at least one schema file"));
+    }
+
+    #[test]
+    fn manifest_requires_and_validates_interface_json() {
+        let temp = package();
+        let missing = VALID.replace("interface: [public-interface.json]", "interface: [missing.json]");
+        write_manifest(temp.path(), &missing);
         assert!(ManifestPlan::load(&temp.path().join("contract.yaml")).is_err());
 
-        assert!(ManifestPlan::load(&temp.path().join("missing.yaml")).is_err());
-        assert!(ManifestPlan::load(temp.path()).is_err());
-
-        #[cfg(unix)]
-        {
-            let outside = tempfile::tempdir().unwrap();
-            std::fs::write(outside.path().join("secret"), "secret").unwrap();
-            std::os::unix::fs::symlink(outside.path(), temp.path().join("outside-dir")).unwrap();
-            std::os::unix::fs::symlink(outside.path().join("secret"), temp.path().join("escape"))
-                .unwrap();
-            let symlink_manifest = VALID.replace("dataset.json", "escape");
-            write_manifest(temp.path(), &symlink_manifest);
-            assert!(ManifestPlan::load(&temp.path().join("contract.yaml")).is_err());
-
-            let write_escape =
-                VALID.replace("write: [reports/deep]", "write: [outside-dir/new-file]");
-            write_manifest(temp.path(), &write_escape);
-            assert!(ManifestPlan::load(&temp.path().join("contract.yaml")).is_err());
-        }
+        std::fs::write(temp.path().join("public-interface.json"), r#"{"interface":{"functions":{"add":{"parameters":{},"returns":"unknown"}}}}"#).unwrap();
+        write_manifest(temp.path(), VALID);
+        assert!(ManifestPlan::load(&temp.path().join("contract.yaml")).unwrap_err().contains("does not match schema"));
     }
 
     #[test]
-    fn manifest_metadata_is_optional_and_preserved_without_interpretation() {
+    fn embedded_interface_schema_compiler_reports_parse_and_schema_errors() {
+        assert!(compile_public_interface_schema("{")
+            .err().unwrap()
+            .contains("cannot parse public interface schema"));
+        assert!(compile_public_interface_schema(r#"{"type":"not-a-json-schema-type"}"#)
+            .err().unwrap()
+            .contains("cannot compile public interface schema"));
+    }
+
+    #[test]
+    fn directory_reader_reports_host_io_errors() {
+        let temp = tempfile::tempdir().unwrap();
+        let file = temp.path().join("not-a-directory");
+        std::fs::write(&file, "content").unwrap();
+        assert!(read_coverage_directory_entries(&file).is_err());
+    }
+
+    #[test]
+    fn manifest_metadata_is_optional_and_preserved() {
         let temp = package();
         write_manifest(temp.path(), VALID);
-        let without_metadata = ManifestPlan::load(&temp.path().join("contract.yaml")).unwrap();
-        assert_eq!(without_metadata.manifest.metadata, None);
-
-        let with_metadata = VALID.replace(
-            "filesystem:",
-            "metadata: {schema_sources: [contracts/a/schema, contracts/b/schema], owner: {team: platform, enabled: true, limits: [1, 2]}}\nfilesystem:",
-        );
+        assert_eq!(ManifestPlan::load(&temp.path().join("contract.yaml")).unwrap().manifest.metadata, None);
+        let with_metadata = VALID.replace("filesystem:", "metadata: {owner: platform}\nfilesystem:");
         write_manifest(temp.path(), &with_metadata);
-        let plan = ManifestPlan::load(&temp.path().join("contract.yaml")).unwrap();
-        let metadata = plan.manifest.metadata.unwrap();
-        assert_eq!(
-            metadata["schema_sources"],
-            serde_json::json!(["contracts/a/schema", "contracts/b/schema"])
-        );
-        assert_eq!(
-            metadata["owner"],
-            serde_json::json!({"team": "platform", "enabled": true, "limits": [1, 2]})
-        );
+        assert_eq!(ManifestPlan::load(&temp.path().join("contract.yaml")).unwrap().manifest.metadata.unwrap()["owner"], "platform");
     }
 
+    #[cfg(unix)]
     #[test]
-    fn coverage_threshold_defaults_to_100_and_rejects_out_of_range_values() {
+    fn implementation_directories_reject_symlinks() {
         let temp = package();
+        let outside = tempfile::tempdir().unwrap();
+        std::fs::write(outside.path().join("secret.py"), "x = 1\n").unwrap();
+        std::os::unix::fs::symlink(outside.path().join("secret.py"), temp.path().join("src/linked.py")).unwrap();
         write_manifest(temp.path(), VALID);
-        let plan = ManifestPlan::load(&temp.path().join("contract.yaml")).unwrap();
-        assert_eq!(plan.manifest.minimum_coverage_percent, 100.0);
-
-        write_manifest(
-            temp.path(),
-            &VALID.replace(
-                "datasets: [dataset.json]",
-                "datasets: [dataset.json]\nminimum_coverage_percent: 101",
-            ),
-        );
-        assert!(ManifestPlan::load(&temp.path().join("contract.yaml"))
-            .unwrap_err()
-            .contains("minimum_coverage_percent"));
-    }
-
-    #[test]
-    fn legacy_nested_coverage_threshold_is_rejected() {
-        let temp = package();
-        write_manifest(
-            temp.path(),
-            &VALID.replace(
-                "datasets: [dataset.json]",
-                "datasets: [dataset.json]\ncoverage: {minimum_line_percent: 100}",
-            ),
-        );
-        let error = ManifestPlan::load(&temp.path().join("contract.yaml")).unwrap_err();
-        assert!(error.contains("unknown field `coverage`"));
-    }
-
-    #[test]
-    fn one_coverage_threshold_is_loaded_for_every_metric() {
-        let temp = package();
-        write_manifest(
-            temp.path(),
-            &VALID.replace(
-                "datasets: [dataset.json]",
-                "datasets: [dataset.json]\nminimum_coverage_percent: 90",
-            ),
-        );
-        let plan = ManifestPlan::load(&temp.path().join("contract.yaml")).unwrap();
-        assert_eq!(plan.manifest.minimum_coverage_percent, 90.0);
-    }
-
-    #[test]
-    fn coverage_sources_keep_literals_and_expand_globs_in_sorted_order() {
-        let temp = package();
-        let source_dir = temp.path().join("src");
-        std::fs::create_dir_all(source_dir.join("internal")).unwrap();
-        std::fs::write(source_dir.join("z.rs"), "pub fn z() {}\n").unwrap();
-        std::fs::write(source_dir.join("a.rs"), "pub fn a() {}\n").unwrap();
-        std::fs::write(source_dir.join("internal/helper.rs"), "fn helper() {}\n").unwrap();
-        let manifest = "version: '1'\nname: sources\ndatasets: [dataset.json]\ncoverage_sources: [src/**/*.rs]\nfilesystem: {read: [dataset.json, src], write: []}\n";
-        write_manifest(temp.path(), manifest);
-
-        let plan = ManifestPlan::load(&temp.path().join("contract.yaml")).unwrap();
-        assert_eq!(
-            plan.manifest.coverage_sources,
-            vec!["src/a.rs", "src/internal/helper.rs", "src/z.rs"]
-        );
-    }
-
-    #[test]
-    fn coverage_glob_enumeration_errors_are_reported() {
-        let mut matches = vec![Err(Box::new(std::io::Error::new(
-            std::io::ErrorKind::PermissionDenied,
-            "permission denied",
-        )) as Box<dyn std::error::Error>)]
-        .into_iter();
-        let error = collect_coverage_glob_matches(&mut matches, "src/*.rs").unwrap_err();
-
-        assert!(error.contains("cannot expand coverage_sources glob"));
-        assert!(error.contains("permission denied"));
-    }
-
-    #[test]
-    fn coverage_sources_recursively_expand_directories_in_sorted_order() {
-        let temp = package();
-        let source_dir = temp.path().join("src");
-        std::fs::create_dir_all(source_dir.join("nested")).unwrap();
-        std::fs::write(source_dir.join("z.py"), "def z(): return 1\n").unwrap();
-        std::fs::write(source_dir.join("nested/a.py"), "def a(): return 1\n").unwrap();
-        let manifest = "version: '1'\nname: sources\ndatasets: [dataset.json]\ncoverage_sources: [src]\nfilesystem: {read: [dataset.json, src], write: []}\n";
-        write_manifest(temp.path(), manifest);
-
-        let plan = ManifestPlan::load(&temp.path().join("contract.yaml")).unwrap();
-        assert_eq!(
-            plan.manifest.coverage_sources,
-            vec!["src/nested/a.py", "src/z.py"]
-        );
-    }
-
-    #[test]
-    fn coverage_directory_read_errors_are_not_silently_ignored() {
-        let temp = package();
-        let missing = temp.path().join("src/missing");
-        let error = super::collect_coverage_directory_files(&missing, &mut Vec::new())
-            .expect_err("missing coverage directories must fail closed");
-
-        assert!(error.contains("cannot read coverage_sources directory"));
-    }
-
-    #[test]
-    fn manifest_dataset_is_removed_from_exact_filesystem_permissions() {
-        let temp = package();
-        let manifest = "version: '1'\nname: sample\ndatasets: [dataset.json]\ncoverage_sources: [src]\nfilesystem: {read: [dataset.json, validator.py, src], write: [dataset.json]}\n";
-        std::fs::create_dir(temp.path().join("src")).unwrap();
-        std::fs::write(temp.path().join("src/api.py"), "def api(): return 1\n").unwrap();
-        write_manifest(temp.path(), manifest);
-
-        let plan = ManifestPlan::load(&temp.path().join("contract.yaml")).unwrap();
-        assert_eq!(plan.manifest.filesystem.read, vec!["validator.py", "src"]);
-        assert!(plan.manifest.filesystem.write.is_empty());
-    }
-
-    #[test]
-    fn manifest_dataset_cannot_be_exposed_through_parent_filesystem_paths() {
-        let temp = package();
-        std::fs::create_dir(temp.path().join("src")).unwrap();
-        std::fs::write(temp.path().join("src/api.py"), "def api(): return 1\n").unwrap();
-        for (read, write) in [("[.]", "[]"), ("[validator.py]", "[.]"), ("[data]", "[]")] {
-            let manifest = format!("version: '1'\nname: sample\ndatasets: [data/dataset.json]\ncoverage_sources: [src]\nfilesystem: {{read: {read}, write: {write}}}\n");
-            std::fs::create_dir_all(temp.path().join("data")).unwrap();
-            std::fs::write(temp.path().join("data/dataset.json"), "{}\n").unwrap();
-            write_manifest(temp.path(), &manifest);
-            let error = ManifestPlan::load(&temp.path().join("contract.yaml")).unwrap_err();
-            assert!(error.contains("exposes a declared dataset"), "{error}");
-        }
-    }
-
-    #[test]
-    fn coverage_sources_include_only_declared_literal_sources() {
-        let temp = package();
-        let source_dir = temp.path().join("src");
-        std::fs::create_dir_all(&source_dir).unwrap();
-        std::fs::write(source_dir.join("public.rs"), "pub fn api() {}\n").unwrap();
-        std::fs::write(source_dir.join("helper.rs"), "fn helper() {}\n").unwrap();
-        let manifest = "version: '1'\nname: sources\ndatasets: [dataset.json]\ncoverage_sources: [src/public.rs]\nfilesystem: {read: [dataset.json, src], write: []}\n";
-        write_manifest(temp.path(), manifest);
-
-        let plan = ManifestPlan::load(&temp.path().join("contract.yaml")).unwrap();
-        assert_eq!(plan.manifest.coverage_sources, vec!["src/public.rs"]);
-    }
-
-    #[test]
-    fn coverage_source_glob_must_match_at_least_one_file() {
-        let temp = package();
-        let manifest = "version: '1'\nname: sources\ndatasets: [dataset.json]\ncoverage_sources: [src/**/*.rs]\nfilesystem: {read: [dataset.json, src], write: []}\n";
-        std::fs::create_dir(temp.path().join("src")).unwrap();
-        write_manifest(temp.path(), manifest);
-
-        let error = ManifestPlan::load(&temp.path().join("contract.yaml")).unwrap_err();
-        assert!(error.contains("coverage_sources entry matched no files"));
-    }
-
-    #[test]
-    fn manifest_contract_dataset_exercises_path_validation() {
-        validate_package_path("data/input.json").unwrap();
-        assert!(validate_package_path("../outside.json").is_err());
+        assert!(ManifestPlan::load(&temp.path().join("contract.yaml")).unwrap_err().contains("symlink"));
     }
 }

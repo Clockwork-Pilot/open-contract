@@ -4,20 +4,22 @@ This crate is linked into a contract-owned Rust executable. It provides
 `run_dataset`, which invokes the contract validator once for each flattened
 request and returns keyed outputs or errors. The callback receives the real
 input and a context object with `case_id`, optional `step_id`, optional `setup`
-fixture ID, and `parallel`. Adjacent parallel steps in a case run concurrently;
-the other calls run in order. The adapter does not evaluate expected values or
-predicates.
+fixture ID, and `parallel`. Adjacent parallel steps normally run concurrently.
+In a coverage-instrumented build with fingerprint collection enabled, the Rust
+adapter runs those groups sequentially so each call gets a separate LLVM
+counter snapshot. With fingerprint collection disabled, groups remain
+concurrent. The adapter does not evaluate expected values or predicates.
 
-With Rust coverage instrumentation enabled, the adapter snapshots LLVM
-counters around each validator call, then uses `llvm-profdata` and `llvm-cov`
-to return per-request line scopes, aggregate executable and covered lines, and
-the native LLVM export. Per-request profile merges and exports run in parallel
-with up to four workers by default; `OPEN_CONTRACT_COVERAGE_WORKERS` sets a
-positive worker limit. Results retain request order. The aggregate profile is
-still exported once after the per-request reports are collected. The crate
-exposes the `OCOVCASE` raw-profile bundle format used by Rust dataset
-fingerprint tooling. The Rust runner hashes the returned case scopes against
-manifest fingerprints.
+With Rust coverage instrumentation and fingerprint collection enabled, the
+adapter resets and snapshots LLVM counters around each call, then uses
+`llvm-profdata` and `llvm-cov` to return per-call line scopes, aggregate
+executable and covered lines, and the native LLVM export. Profile merges and
+exports run in parallel with up to four workers by default;
+`OPEN_CONTRACT_COVERAGE_WORKERS` sets a positive worker limit. Results retain
+request order. The aggregate profile is still exported once after the per-call
+reports are collected. The crate exposes the `OCOVCASE` raw-profile bundle
+format used by Rust dataset fingerprint tooling. The Rust runner hashes the
+returned case scopes against manifest fingerprints.
 
 The adapter also normalizes supported entity data from the LLVM export: line,
 function, and region locations with hit counts. Branch and individual

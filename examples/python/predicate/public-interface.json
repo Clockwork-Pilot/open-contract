@@ -1,0 +1,10 @@
+{
+  "interface": {
+    "functions": {
+      "evaluate": {
+        "parameters": {"value": "any"},
+        "returns": "any"
+      }
+    }
+  }
+}

@@ -1,148 +1,155 @@
 version: 1
 cases:
 - id: missing-readable-path
-  coverage_fingerprint: 25d20f82ac9ab392f8f7c197161ea852
+  coverage_fingerprint: cefefc0ff6034e62f94a5d97e0fe0523
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - dataset.json\n  -\
-      \ validator.py\n  - missing.json\n  write: []\ndatasets:\n- dataset.json\ncoverage_sources:\n\
-      - validator.py\n"
+      \ src\n  - missing.json\n  - public-interface.json\n  write: []\ndatasets:\n\
+      - dataset.json\nimplementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
 - id: accepts-absolute-write-path
-  coverage_fingerprint: 1d3852fc986f1129e302e88d07d467bd
+  coverage_fingerprint: 5f99423e7a681144c3506932eb34a2a3
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - dataset.json\n  -\
-      \ validator.py\n  write:\n  - /tmp/open-contract-write-report.json\ndatasets:\n\
-      - dataset.json\ncoverage_sources:\n- validator.py\n"
+      \ src\n  - public-interface.json\n  write:\n  - /tmp/open-contract-write-report.json\n\
+      datasets:\n- dataset.json\nimplementation:\n  sources:\n  - src\n  interface:\n\
+      \  - public-interface.json\n"
   expected:
     valid: true
 - id: accepts-absolute-read-path
-  coverage_fingerprint: 64204ed97c0884895834392d56bfa4c8
+  coverage_fingerprint: f3754b7dfd73a3944163c827316c5447
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - /\n  - dataset.json\n\
-      \  - validator.py\n  write: []\ndatasets:\n- dataset.json\ncoverage_sources:\n\
-      - validator.py\n"
+      \  - src\n  - public-interface.json\n  write: []\ndatasets:\n- dataset.json\n\
+      implementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
 - id: rejects-empty-filesystem-path
-  coverage_fingerprint: 47a4c55106bb628ee23e3db7b1fc2868
+  coverage_fingerprint: 842b4b28700d9f682bb57aa5bb49902f
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - ''\n  - dataset.json\n\
-      \  - validator.py\n  write: []\ndatasets:\n- dataset.json\ncoverage_sources:\n\
-      - validator.py\n"
+      \  - src\n  - public-interface.json\n  write: []\ndatasets:\n- dataset.json\n\
+      implementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
 - id: rejects-nul-filesystem-path
-  coverage_fingerprint: 61c805be95356f79b1f3a91026275faa
+  coverage_fingerprint: 7dcfd991fac3281f444855d70fdfe8d6
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - \\0\n  - dataset.json\n\
-      \  - validator.py\n  write: []\ndatasets:\n- dataset.json\ncoverage_sources:\n\
-      - validator.py\n"
+      \  - src\n  - public-interface.json\n  write: []\ndatasets:\n- dataset.json\n\
+      implementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
 - id: accepts-relative-read-path-outside-package
-  coverage_fingerprint: 806afad870e0c27d1c126ff62209a38c
+  coverage_fingerprint: 0f6b28f8af2edbd6a03b9abd4d8be3a4
   setup: accepts-relative-read-path-outside-package
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - ../outside.json\n\
-      \  - dataset.json\n  - validator.py\n  write: []\ndatasets:\n- dataset.json\n\
-      coverage_sources:\n- validator.py\n"
+      \  - dataset.json\n  - src\n  - public-interface.json\n  write: []\ndatasets:\n\
+      - dataset.json\nimplementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
   expected:
     valid: true
 - id: accepts-relative-write-path-outside-package
-  coverage_fingerprint: b97bd6a8b097166eb668012fce1b8651
+  coverage_fingerprint: 8c479397222f97adf07800f3adeb286d
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - dataset.json\n  -\
-      \ validator.py\n  write:\n  - ../outside/report.json\ndatasets:\n- dataset.json\n\
-      coverage_sources:\n- validator.py\n"
+      \ src\n  - public-interface.json\n  write:\n  - ../outside/report.json\ndatasets:\n\
+      - dataset.json\nimplementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
   expected:
     valid: true
 - id: accepts-normalized-relative-write-path
-  coverage_fingerprint: 8880840f83d213d20182eaef6cb2e1fb
+  coverage_fingerprint: ae4f2a97dfef6ae5e0198701f1606384
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - dataset.json\n  -\
-      \ validator.py\n  write:\n  - nested/../reports/report.json\ndatasets:\n- dataset.json\n\
-      coverage_sources:\n- validator.py\n"
+      \ src\n  - public-interface.json\n  write:\n  - nested/../reports/report.json\n\
+      datasets:\n- dataset.json\nimplementation:\n  sources:\n  - src\n  interface:\n\
+      \  - public-interface.json\n"
   expected:
     valid: true
 - id: accepts-current-directory-write-path
-  coverage_fingerprint: 63c0cba4cf68ce3d2a77f461f5a88274
+  coverage_fingerprint: 047b2d575f28c0d2173bb5f17166bf2e
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - dataset.json\n  -\
-      \ validator.py\n  write:\n  - .\ndatasets:\n- dataset.json\ncoverage_sources:\n\
-      - validator.py\n"
+      \ src\n  - public-interface.json\n  write:\n  - .\ndatasets:\n- dataset.json\n\
+      implementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
 - id: undeclared-validator-read
-  coverage_fingerprint: 141116fa03972e6099ba22775d490cf7
+  coverage_fingerprint: 839c7cc3e1c3d959feb1f27d9589272b
   input:
     operation: manifest
-    yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - dataset.json\n  write:\
-      \ []\ndatasets:\n- dataset.json\ncoverage_sources:\n- validator.py\n"
+    yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - dataset.json\n  -\
+      \ public-interface.json\n  write: []\ndatasets:\n- dataset.json\nimplementation:\n\
+      \  sources:\n  - src\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
 - id: directory-is-not-a-manifest-file
-  coverage_fingerprint: f065c0ec0f992098f7d2fd179381359d
+  coverage_fingerprint: 0711bc333f743580cc3f0b610bd27c12
   input:
     operation: manifest
-    yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - directory\n  - validator.py\n\
-      \  write: []\ndatasets:\n- directory\ncoverage_sources:\n- validator.py\n"
+    yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - directory\n  - src\n\
+      \  - public-interface.json\n  write: []\ndatasets:\n- directory\nimplementation:\n\
+      \  sources:\n  - src\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
 - id: missing-supplemental-file
   input:
     operation: manifest
-    yaml: "version: '1'\nname: sample\nfilesystem:\n  read: [dataset.json, validator.py]\n\
-      \  write: []\ndatasets: [dataset.json]\ncoverage_sources: [validator.py]\nsupplemental_tests:\
-      \ [missing.rs]\n"
+    yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - dataset.json\n  -\
+      \ src\n  - public-interface.json\n  write: []\ndatasets:\n- dataset.json\nsupplemental_tests:\n\
+      - missing.rs\nimplementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
-  coverage_fingerprint: 9f74a6596fcc6f7fa2f7a26056120dca
+  coverage_fingerprint: 6e03bbede9a0e69ed9aff10bb7578494
 - id: supplemental-directory-is-not-a-file
   input:
     operation: manifest
-    yaml: "version: '1'\nname: sample\nfilesystem:\n  read: [dataset.json, validator.py,\
-      \ support]\n  write: []\ndatasets: [dataset.json]\ncoverage_sources: [validator.py]\n\
-      supplemental_tests: [support]\n"
+    yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - dataset.json\n  -\
+      \ src\n  - support\n  - public-interface.json\n  write: []\ndatasets:\n- dataset.json\n\
+      supplemental_tests:\n- support\nimplementation:\n  sources:\n  - src\n  interface:\n\
+      \  - public-interface.json\n"
   expected:
     valid: false
-  coverage_fingerprint: 5c4e6211d50487b70d6c6e29ac943d9e
+  coverage_fingerprint: 89ea1c8eac732d8a7fab9ded440bf2a4
 - id: read-path-symlink-escape
-  coverage_fingerprint: aa3cf6d647d5c256a4e8160318f61af5
+  coverage_fingerprint: c3f36119c2993b71b74adbcc6813978c
   setup: read-path-symlink-escape
   input:
     operation: manifest
-    yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - escape\n  - validator.py\n\
-      \  write: []\ndatasets:\n- dataset.json\ncoverage_sources:\n- validator.py\n"
+    yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - escape\n  - src\n\
+      \  - public-interface.json\n  write: []\ndatasets:\n- dataset.json\nimplementation:\n\
+      \  sources:\n  - src\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
 - id: declared-file-symlink-escape
-  coverage_fingerprint: e1eddbcd5aa667993f617556e7662409
+  coverage_fingerprint: 2a3adb751618abd4dbb4fea9287b6669
   setup: declared-file-symlink-escape
   input:
     operation: manifest
-    yaml: "version: '1'\nname: sample\nfilesystem:\n  read: [dataset.json, validator.py,\
-      \ support]\n  write: []\ndatasets: [dataset.json]\ncoverage_sources: [validator.py]\n\
-      supplemental_tests: [support/escape.py]\n"
+    yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - dataset.json\n  -\
+      \ src\n  - support\n  - public-interface.json\n  write: []\ndatasets:\n- dataset.json\n\
+      supplemental_tests:\n- support/escape.py\nimplementation:\n  sources:\n  - src\n\
+      \  interface:\n  - public-interface.json\n"
   expected:
     valid: false
 - id: write-path-symlink-escape
-  coverage_fingerprint: de3ffbe882e316ac16edc829424db832
+  coverage_fingerprint: 8e916414773a8cb0ce107f0120cf7fca
   setup: write-path-symlink-escape
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - dataset.json\n  -\
-      \ validator.py\n  write:\n  - escape/outside.txt\ndatasets:\n- dataset.json\n\
-      coverage_sources:\n- validator.py\n"
+      \ src\n  - public-interface.json\n  write:\n  - escape/outside.txt\ndatasets:\n\
+      - dataset.json\nimplementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
 - id: missing-manifest-path
@@ -153,96 +160,98 @@ cases:
   expected:
     valid: false
 - id: directory-is-not-a-manifest
-  coverage_fingerprint: deeaa45d0d943fb20b1bb89998e28698
+  coverage_fingerprint: 5bc1f209313805c68b47ebe807b354e0
   input:
     operation: directory-manifest
     path: .
   expected:
     valid: false
 - id: filesystem-root-is-not-a-manifest-package
-  coverage_fingerprint: deeaa45d0d943fb20b1bb89998e28698
+  coverage_fingerprint: 5bc1f209313805c68b47ebe807b354e0
   input:
     operation: root-manifest
     path: /
   expected:
     valid: false
 - id: filesystem-root-string-is-not-a-manifest-package
-  coverage_fingerprint: deeaa45d0d943fb20b1bb89998e28698
+  coverage_fingerprint: 5bc1f209313805c68b47ebe807b354e0
   input:
     operation: string-manifest
     path: /
   expected:
     valid: false
 - id: invalid-readable-package-path
-  coverage_fingerprint: b322d6a3785ddca0f5b76711082376ad
+  coverage_fingerprint: 757948bd901941020379acb0ae6cbe51
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - ../secret\n  - dataset.json\n\
-      \  - validator.py\n  write: []\ndatasets:\n- dataset.json\ncoverage_sources:\n\
-      - validator.py\n"
+      \  - src\n  - public-interface.json\n  write: []\ndatasets:\n- dataset.json\n\
+      implementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
 - id: invalid-declared-file-path
-  coverage_fingerprint: 0fcf090c6c4d8dd133588e4386c0375b
+  coverage_fingerprint: 3f12ec47787b1ea43f92754a661510c6
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - dataset.json\n  -\
-      \ validator.py\n  write: []\ndatasets:\n- ../secret\ncoverage_sources:\n- validator.py\n"
+      \ src\n  - public-interface.json\n  write: []\ndatasets:\n- ../secret\nimplementation:\n\
+      \  sources:\n  - src\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
 - id: rejects-package-name-with-separator
-  coverage_fingerprint: 2ee163302105a19bd0a55ff426fd9ea5
+  coverage_fingerprint: a3dbfac0c65bb2502c3a2e972f91e533
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nlanguage_package: node/package\nfilesystem:\n\
-      \  read:\n  - dataset.json\n  - validator.py\n  write: []\ndatasets:\n- dataset.json\n\
-      coverage_sources:\n- validator.py\n"
+      \  read:\n  - dataset.json\n  - src\n  - public-interface.json\n  write: []\n\
+      datasets:\n- dataset.json\nimplementation:\n  sources:\n  - src\n  interface:\n\
+      \  - public-interface.json\n"
   expected:
     valid: false
 - id: declared-file-missing-outside-read-list
-  coverage_fingerprint: d988903457abbee19653b3b43eca07e0
+  coverage_fingerprint: df8617da910c3521b473a6e3b59a215e
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - dataset.json\n  -\
-      \ validator.py\n  write: []\ndatasets:\n- missing.json\ncoverage_sources:\n\
-      - validator.py\n"
+      \ src\n  - public-interface.json\n  write: []\ndatasets:\n- missing.json\nimplementation:\n\
+      \  sources:\n  - src\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
 - id: write-path-dangling-symlink
-  coverage_fingerprint: e4f201a8fca769d06e406797094abd42
+  coverage_fingerprint: 9e129a012ed55fa337273914fe1ee75a
   setup: write-path-dangling-symlink
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - dataset.json\n  -\
-      \ validator.py\n  write:\n  - dangling/new-file\ndatasets:\n- dataset.json\n\
-      coverage_sources:\n- validator.py\n"
+      \ src\n  - public-interface.json\n  write:\n  - dangling/new-file\ndatasets:\n\
+      - dataset.json\nimplementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
 - id: write-path-existing-directory
-  coverage_fingerprint: 3af49290adf1f2be1468260bf2affd2f
+  coverage_fingerprint: 43a248d28f905daa9cd0f118116d71ad
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - dataset.json\n  -\
-      \ validator.py\n  write:\n  - directory\ndatasets:\n- dataset.json\ncoverage_sources:\n\
-      - validator.py\n"
+      \ src\n  - public-interface.json\n  write:\n  - directory\ndatasets:\n- dataset.json\n\
+      implementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
   expected:
     valid: true
 - id: write-path-inaccessible-ancestor
-  coverage_fingerprint: 5d7381763a439580b73d0f2fcb881fa8
+  coverage_fingerprint: 53a97e8ddeab5b9cd3a16008e9540e83
   setup: write-path-inaccessible-ancestor
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - dataset.json\n  -\
-      \ validator.py\n  write:\n  - blocked/new-file\ndatasets:\n- dataset.json\n\
-      coverage_sources:\n- validator.py\n"
+      \ src\n  - public-interface.json\n  write:\n  - blocked/new-file\ndatasets:\n\
+      - dataset.json\nimplementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
 - id: write-path-parent-is-file
-  coverage_fingerprint: 5d7381763a439580b73d0f2fcb881fa8
+  coverage_fingerprint: 53a97e8ddeab5b9cd3a16008e9540e83
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - dataset.json\n  -\
-      \ validator.py\n  write:\n  - dataset.json/child\ndatasets:\n- dataset.json\n\
-      coverage_sources:\n- validator.py\n"
+      \ src\n  - public-interface.json\n  write:\n  - dataset.json/child\ndatasets:\n\
+      - dataset.json\nimplementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false

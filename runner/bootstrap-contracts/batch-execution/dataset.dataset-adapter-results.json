@@ -27,7 +27,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "4c02c41945d96043fc32b105204d1033"
+      "coverage_fingerprint": "eae2c8c71aa3ed4498456aa2195d48ed"
     },
     {
       "id": "dataset-adapter-unexpected-error",
@@ -56,7 +56,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "e9578baea2877a965f2c67fda3394d19",
+      "coverage_fingerprint": "ee55e3c917f58a743f6d48c167656e8f",
       "predicate": "contains(.results.0.error, 'output did not match expected subset')"
     },
     {
@@ -86,7 +86,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "279a5ed64ff9f85c8cc4280f727552e5",
+      "coverage_fingerprint": "9897e13b949372344a00b258fd8450be",
       "predicate": "contains(.results.0.error, 'neither output nor error')"
     },
     {
@@ -110,7 +110,7 @@
         }
       },
       "expected": {},
-      "coverage_fingerprint": "d412f1a58fcb041ae3cf35864e443743",
+      "coverage_fingerprint": "7c6c1880658e6be2c934fcf882c16f2a",
       "predicate": "contains(.error, 'adapter omitted result')"
     },
     {
@@ -140,7 +140,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "2c61176b533f052a0a0fcbcde8e19306",
+      "coverage_fingerprint": "0d665cf80591cef6c9896d1c026dc456",
       "predicate": "contains(.results.0.error, 'coverage fingerprint unavailable')"
     },
     {
@@ -164,7 +164,7 @@
         }
       },
       "expected": {},
-      "coverage_fingerprint": "b77e50f2378625c5d8911f6be43cb9b2",
+      "coverage_fingerprint": "85c37be98ae50379565fd30d3ca7b8db",
       "predicate": "contains(.error, 'duplicate result keys')"
     },
     {
@@ -188,7 +188,7 @@
         }
       },
       "expected": {},
-      "coverage_fingerprint": "af79c045bd2cab311ecd72ffc61c3507",
+      "coverage_fingerprint": "94b995558e09b6bcb538e52fdb49fbdd",
       "predicate": "contains(.error, 'results that were not requested')"
     },
     {
@@ -212,7 +212,7 @@
         }
       },
       "expected": {},
-      "coverage_fingerprint": "941d433556b6e634f975a694af20d5e7",
+      "coverage_fingerprint": "42595f8f3ae674d88457fe6e6f6e2a5f",
       "predicate": "contains(.error, 'must stay within the package')"
     },
     {
@@ -236,7 +236,7 @@
         }
       },
       "expected": {},
-      "coverage_fingerprint": "1b3bc53c36e137766da36661be56548f",
+      "coverage_fingerprint": "408baee412751f03e61981a8615ce60c",
       "predicate": "contains(.error, 'unrequested execution key')"
     },
     {
@@ -260,7 +260,7 @@
         }
       },
       "expected": {},
-      "coverage_fingerprint": "f6e43ad960cdb5a81f3fb17b7dc5037c",
+      "coverage_fingerprint": "5d4ea0f5ecc9031bd69af3972fdb9143",
       "predicate": "contains(.error, 'duplicate coverage scope')"
     },
     {
@@ -284,7 +284,7 @@
         }
       },
       "expected": {},
-      "coverage_fingerprint": "118a14fe6044cc9548425fcb89282a90",
+      "coverage_fingerprint": "76c7607d0e2bd610a7cb238d1c4b72a4",
       "predicate": "contains(.error, 'line numbers must be positive')"
     },
     {
@@ -313,7 +313,7 @@
         }
       },
       "expected": {},
-      "coverage_fingerprint": "bc251e04d5422be12f043bf1ac912b34",
+      "coverage_fingerprint": "3e3b2b997847531778e4e6f9cb5df042",
       "predicate": "contains(.error, 'adapter omitted result')"
     },
     {
@@ -337,7 +337,7 @@
         }
       },
       "expected": {},
-      "coverage_fingerprint": "e542ab78cdf20d779b25da739ff410cf",
+      "coverage_fingerprint": "bc3cba6c1def174155b5f3a11c5304e4",
       "predicate": "contains(.error, 'fixture adapter failure')"
     },
     {
@@ -361,7 +361,7 @@
         }
       },
       "expected": {},
-      "coverage_fingerprint": "d60748dde8d1b1f58d422b2504af43cf",
+      "coverage_fingerprint": "2a10e85df6b072606fda69ff5a5c65a4",
       "predicate": "contains(.error, 'adapter returned 0 contract batches')"
     },
     {
@@ -386,7 +386,7 @@
       },
       "expected": {},
       "predicate": "contains(.error, 'every covered line must be executable')",
-      "coverage_fingerprint": "1ac97e8e1e222fe61ea354c2f35dcaa7"
+      "coverage_fingerprint": "449de47ecb812fd3a01f267612bc1c5c"
     },
     {
       "id": "dataset-adapter-no-line-coverage",
@@ -415,7 +415,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "90b4307bdcaedfcc2dabe1290a521dce"
+      "coverage_fingerprint": "1d64f1a1ffe141a3790d2ace608d43fc"
     },
     {
       "id": "dataset-adapter-empty-coverage-scope",
@@ -444,7 +444,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "fe8b21471d32ea8d42edaec96d06dee5",
+      "coverage_fingerprint": "0b9d200db1c18ab29f275a1bee0b360a",
       "predicate": "contains(.results.0.error, 'zero covered lines')"
     },
     {
@@ -475,7 +475,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "e9578baea2877a965f2c67fda3394d19",
+      "coverage_fingerprint": "ee55e3c917f58a743f6d48c167656e8f",
       "predicate": "contains(.results.0.error, 'output did not match expected subset')"
     },
     {
@@ -510,7 +510,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "ba23989e061986d80de9aebf632f4f0b",
+      "coverage_fingerprint": "c089f80de5fb0b12976cf219df403cb9",
       "predicate": "contains(.results.0.error, 'coverage fingerprint unavailable')"
     },
     {
@@ -547,7 +547,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "e1cb2b7df5a9a12d0111c4d15c6a5a09"
+      "coverage_fingerprint": "9b6d71d21f0f489a28598aa98e411ac6"
     },
     {
       "id": "dataset-adapter-empty-coverage-files",
@@ -576,7 +576,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "6d9b6662a2b22fbae936320801e4c003",
+      "coverage_fingerprint": "b0063e58d2cce3161dedc00fcc1642b6",
       "predicate": "contains(.results.0.error, 'zero covered lines')"
     },
     {
@@ -600,7 +600,7 @@
         }
       },
       "expected": {},
-      "coverage_fingerprint": "81062146f5612427c3dbd45fb8cc73f1",
+      "coverage_fingerprint": "6b35913bbe90fbe19264c0cd3fe3d9d1",
       "predicate": "contains(.error, 'undeclared contract source')"
     },
     {
@@ -630,7 +630,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "4759ecd5200641cc8f6f92c6b87e243d"
+      "coverage_fingerprint": "02eeda9e648da555473da50182176389"
     },
     {
       "id": "dataset-adapter-escaped-coverage-path",
@@ -659,7 +659,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "d35de2e8551a4e6a6e1f5aa7ae2cd70c"
+      "coverage_fingerprint": "02eeda9e648da555473da50182176389"
     },
     {
       "id": "dataset-adapter-native-coverage-no-sources",
@@ -692,7 +692,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "7bd89fabf625462bb796ccec742988de"
+      "coverage_fingerprint": "b445df036acd9e6b5c7362d1d63c5e59"
     },
     {
       "id": "dataset-adapter-native-coverage-non-string-source",
@@ -725,7 +725,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "50dfbb21678466fe95f9e9fcd8aa75a0"
+      "coverage_fingerprint": "c79a7c70ad3f1a9f126f799dff82403c"
     },
     {
       "id": "dataset-adapter-native-coverage-undeclared-source",
@@ -749,7 +749,7 @@
         }
       },
       "expected": {},
-      "coverage_fingerprint": "39e4a56b194c65b60897f76bfdfbe0f9",
+      "coverage_fingerprint": "c1a83db9c89556cbb16c6589ce783208",
       "predicate": "contains(.error, 'outside coverage_sources')"
     },
     {
@@ -780,7 +780,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "4759ecd5200641cc8f6f92c6b87e243d"
+      "coverage_fingerprint": "02eeda9e648da555473da50182176389"
     },
     {
       "id": "dataset-adapter-preserves-input-and-context",
@@ -803,9 +803,10 @@
                     "setup": "left-fixture",
                     "parallel": true
                   },
-                  "setup": "left-fixture",
                   "parallel": true,
-                  "coverage_fingerprint": "880ae786fa1c0630fe9158b7962fd8a2"
+                  "coverage_fingerprint": "ac91d6f8373846f2075b2d06ebb36e5f",
+                  "fixture": "left-fixture",
+                  "interface_id": "validate"
                 },
                 {
                   "id": "right",
@@ -819,9 +820,10 @@
                     "setup": "right-fixture",
                     "parallel": true
                   },
-                  "setup": "right-fixture",
                   "parallel": true,
-                  "coverage_fingerprint": "880ae786fa1c0630fe9158b7962fd8a2"
+                  "coverage_fingerprint": "ac91d6f8373846f2075b2d06ebb36e5f",
+                  "fixture": "right-fixture",
+                  "interface_id": "validate"
                 },
                 {
                   "id": "after",
@@ -835,7 +837,8 @@
                     "setup": null,
                     "parallel": false
                   },
-                  "coverage_fingerprint": "880ae786fa1c0630fe9158b7962fd8a2"
+                  "coverage_fingerprint": "ac91d6f8373846f2075b2d06ebb36e5f",
+                  "interface_id": "validate"
                 }
               ]
             }
@@ -851,8 +854,10 @@
                   "input": {
                     "value": "left"
                   },
-                  "setup": "left-fixture",
-                  "parallel": true
+                  "parallel": true,
+                  "fixture": "left-fixture",
+                  "case_fixture": null,
+                  "interface_id": "validate"
                 }
               },
               {
@@ -860,8 +865,10 @@
                   "input": {
                     "value": "right"
                   },
-                  "setup": "right-fixture",
-                  "parallel": true
+                  "parallel": true,
+                  "fixture": "right-fixture",
+                  "case_fixture": null,
+                  "interface_id": "validate"
                 }
               },
               {
@@ -869,15 +876,17 @@
                   "input": {
                     "value": "after"
                   },
-                  "setup": null,
-                  "parallel": false
+                  "parallel": false,
+                  "fixture": null,
+                  "case_fixture": null,
+                  "interface_id": "validate"
                 }
               }
             ]
           }
         ]
       },
-      "coverage_fingerprint": "95e2b83b74463987d1cdbbc822dbbbc9"
+      "coverage_fingerprint": "75faa7497e89138d3a51dcee0f84d9a5"
     },
     {
       "id": "dataset-adapter-union-coverage",
@@ -918,7 +927,7 @@
             "total": 2,
             "files": [
               {
-                "path": "validator.py",
+                "path": "src/validator.py",
                 "covered": 2,
                 "total": 2
               }
@@ -947,7 +956,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "fb4eb5c8d37d7be4126b7f466b11964f"
+      "coverage_fingerprint": "fc7d6e3c9047deb653fed67a8359ee87"
     },
     {
       "id": "dataset-adapter-missing-result-dataset-identity",
@@ -970,7 +979,7 @@
       },
       "expected": {},
       "predicate": "contains(.error, 'adapter result has no dataset identity')",
-      "coverage_fingerprint": "a6aa7a5e7c5b1eee72154b922eaf1e03"
+      "coverage_fingerprint": "fa0c54592a1f0b6969564f4798cfd9e4"
     },
     {
       "id": "dataset-adapter-missing-scope-dataset-identity",
@@ -993,7 +1002,7 @@
       },
       "expected": {},
       "predicate": "contains(.error, 'coverage scope has no dataset identity')",
-      "coverage_fingerprint": "396c1a6eabe0802a6d4ada614993d95b"
+      "coverage_fingerprint": "b42ae9d8ba20e8dec68745f3062b9c90"
     },
     {
       "id": "dataset-adapter-invalid-result-dataset-identity",
@@ -1016,7 +1025,7 @@
       },
       "expected": {},
       "predicate": "contains(.error, 'adapter result has invalid dataset identity')",
-      "coverage_fingerprint": "e7e0a09d2576495e3438b00b5cf7aa34"
+      "coverage_fingerprint": "a3e6e2c09c5f21b89fdf35b943c6f0f4"
     },
     {
       "id": "dataset-adapter-invalid-scope-dataset-identity",
@@ -1039,7 +1048,7 @@
       },
       "expected": {},
       "predicate": "contains(.error, 'coverage scope has invalid dataset identity')",
-      "coverage_fingerprint": "184df4f7e247f0a29f557e1fc7ef09a2"
+      "coverage_fingerprint": "b321b9bd5ed4991126762a98d544a00f"
     },
     {
       "id": "dataset-adapter-entity-coverage-source-undeclared",
@@ -1079,7 +1088,154 @@
       },
       "expected": {},
       "predicate": "contains(.error, 'entity coverage for source outside coverage_sources')",
-      "coverage_fingerprint": "465294114278fbccea4d9b7696fa3798"
+      "coverage_fingerprint": "24137655a7218d2b36d56a817b1b805a"
+    },
+    {
+      "id": "dataset-adapter-validates-public-class-interface-ids",
+      "input": {
+        "public_interface": {
+          "interface": {
+            "classes": {
+              "Calculator": {
+                "constructor": {
+                  "parameters": {
+                    "initialValue": "number"
+                  }
+                },
+                "properties": {
+                  "value": {
+                    "type": "number",
+                    "readonly": true
+                  }
+                },
+                "methods": {
+                  "add": {
+                    "parameters": {
+                      "amount": "number"
+                    },
+                    "returns": "number"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "dataset": {
+          "version": 1,
+          "cases": [
+            {
+              "id": "constructor",
+              "interface_id": "Calculator.constructor",
+              "input": {
+                "initialValue": 0
+              },
+              "expected": {
+                "initialValue": 0
+              },
+              "coverage_fingerprint": "880ae786fa1c0630fe9158b7962fd8a2"
+            },
+            {
+              "id": "property",
+              "interface_id": "Calculator.value",
+              "input": {},
+              "expected": {},
+              "coverage_fingerprint": "880ae786fa1c0630fe9158b7962fd8a2"
+            },
+            {
+              "id": "method",
+              "interface_id": "Calculator.add",
+              "input": {
+                "amount": 2
+              },
+              "expected": {
+                "amount": 2
+              },
+              "coverage_fingerprint": "880ae786fa1c0630fe9158b7962fd8a2"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "results": [
+          {
+            "passed": true
+          },
+          {
+            "passed": true
+          },
+          {
+            "passed": true
+          }
+        ]
+      },
+      "coverage_fingerprint": "faa9fa7fb5be979a9387dc412742e1ac"
+    },
+    {
+      "id": "coverage-fingerprint-escapes-source-path-characters",
+      "input": {
+        "support_path": "quote\" backspace\b tab\t newline\n formfeed\f return\r control\u0001.py",
+        "fingerprint_mode": "update",
+        "dataset": {
+          "version": 1,
+          "cases": [
+            {
+              "id": "case",
+              "interface_id": "validate",
+              "input": {
+                "value": "escaped path"
+              },
+              "expected": {
+                "value": "escaped path"
+              },
+              "coverage_fingerprint": "00000000000000000000000000000000"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "results": [
+          {
+            "passed": true
+          }
+        ]
+      },
+      "coverage_fingerprint": "243c0371f9267915a2647415a519e8ff"
+    },
+    {
+      "id": "dataset-adapter-validates-constructor-only-class-interface",
+      "input": {
+        "public_interface": {
+          "interface": {
+            "classes": {
+              "Calculator": {
+                "constructor": {
+                  "parameters": {}
+                }
+              }
+            }
+          }
+        },
+        "dataset": {
+          "version": 1,
+          "cases": [
+            {
+              "id": "construct",
+              "interface_id": "Calculator.constructor",
+              "input": {},
+              "expected": {},
+              "coverage_fingerprint": "880ae786fa1c0630fe9158b7962fd8a2"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "results": [
+          {
+            "passed": true
+          }
+        ]
+      },
+      "coverage_fingerprint": "d095bbada55ede32d931fcdee4ab3c5e"
     }
   ]
 }

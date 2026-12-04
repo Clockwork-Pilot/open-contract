@@ -19,8 +19,10 @@ This directory contains schemas for two related, but distinct, documents:
 - [`dataset.v1.schema.json`](dataset.v1.schema.json) describes the version 1
   dataset document accepted by the runner's `run-manifest` path. It has a
   `version` and `cases`; each case is a call or a sequence of steps. Calls
-  and steps support `input`, an `expected` value or `predicate`, an optional
-  `setup` fixture name, and an optional `coverage_fingerprint`.
+  and steps select a declared callable with `interface_id`, keep their actual
+  value in `input`, and support an `expected` value or `predicate`, an optional
+  `fixture`, and an optional `coverage_fingerprint`. A sequence-level fixture
+  initializes shared case state before its first step.
 
 The bundle schema describes the Open Contracts bundle format. The dataset
 schema describes the dataset shape the runner loads. They are not
@@ -78,3 +80,23 @@ The batch-execution bootstrap contract exercises the runner against
 `dataset.v1.schema.json`. The runner compiles that shared schema at build time
 and validates JSON and YAML datasets against it before deserializing them.
 It then applies any per-dataset YAML value schemas before adapter execution.
+
+## Callable public interface files
+
+Manifests use `implementation.sources` for contract-local source directories
+and may use `implementation.interface` for contract-local JSON interface
+files. The runner recursively expands only the declared directories for
+coverage and loads each declared interface file before isolation. Dataset
+`interface_id` values select a declared function, class constructor, property,
+or method when callable interface dispatch is used. Internal dataset-driven
+contracts, such as the runner's bootstrap suites, may omit `interface` because
+they do not use that dispatch model. See
+[`public-interface.v1.schema.json`](public-interface.v1.schema.json) for the
+supported function, class, parameter, and JSON-compatible type shapes.
+
+`implementation.sources` contains only public production code under test.
+Dataset validators, wrapper dispatch, command entrypoints, fixtures, and test
+helpers live under the contract package's `tests/` directory. Dataset data
+files stay at the package root. The current unreleased manifest, dataset, and
+public-interface formats remain version 1; retain their version markers so a
+later released format can introduce a distinct version if needed.

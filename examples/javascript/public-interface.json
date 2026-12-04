@@ -1,0 +1,10 @@
+{
+  "interface": {
+    "functions": {
+      "greet": {
+        "parameters": {"name": "string"},
+        "returns": {"type": "object", "properties": {"greeting": "string"}}
+      }
+    }
+  }
+}

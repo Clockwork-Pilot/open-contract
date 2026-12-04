@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://open-contracts.dev/schemas/public-interface.v1.schema.json",
+  "title": "Open Contract public interface v1",
+  "type": "object",
+  "required": ["interface"],
+  "additionalProperties": false,
+  "properties": {
+    "interface": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "functions": {"$ref": "#/$defs/functionMap"},
+        "classes": {"$ref": "#/$defs/classMap"}
+      }
+    }
+  },
+  "$defs": {
+    "type": {
+      "oneOf": [
+        {"enum": ["any", "null", "boolean", "number", "integer", "string", "void"]},
+        {"type": "object", "required": ["type"], "additionalProperties": false,
+          "properties": {"type": {"enum": ["array"]}, "items": {"$ref": "#/$defs/type"}}},
+        {"type": "object", "required": ["type"], "additionalProperties": false,
+          "properties": {"type": {"enum": ["object"]}, "properties": {"type": "object", "additionalProperties": {"$ref": "#/$defs/type"}}, "additionalProperties": {"$ref": "#/$defs/type"}}}
+      ]
+    },
+    "parameters": {"type": "object", "additionalProperties": {"$ref": "#/$defs/type"}},
+    "function": {"type": "object", "required": ["parameters", "returns"], "additionalProperties": false,
+      "properties": {"parameters": {"$ref": "#/$defs/parameters"}, "returns": {"$ref": "#/$defs/type"}}},
+    "functionMap": {"type": "object", "minProperties": 1, "additionalProperties": {"$ref": "#/$defs/function"}},
+    "property": {"type": "object", "required": ["type"], "additionalProperties": false,
+      "properties": {"type": {"$ref": "#/$defs/type"}, "readonly": {"type": "boolean", "default": false}}},
+    "class": {"type": "object", "required": ["constructor"], "additionalProperties": false,
+      "properties": {"constructor": {"type": "object", "required": ["parameters"], "additionalProperties": false, "properties": {"parameters": {"$ref": "#/$defs/parameters"}}}, "properties": {"type": "object", "additionalProperties": {"$ref": "#/$defs/property"}}, "methods": {"$ref": "#/$defs/functionMap"}}},
+    "classMap": {"type": "object", "minProperties": 1, "additionalProperties": {"$ref": "#/$defs/class"}}
+  }
+}

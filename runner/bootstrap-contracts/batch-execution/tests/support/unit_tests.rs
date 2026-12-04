@@ -7,6 +7,7 @@ fn declared_plan_paths_deduplicates_repeated_filesystem_entries() {
             version: "1".into(),
             name: "duplicate-paths".into(),
             datasets: Vec::new(),
+            implementation: runner_manifest::Implementation { sources: Vec::new(), interface: Vec::new() },
             coverage_sources: Vec::new(),
             minimum_coverage_percent: 100.0,
             metadata: None,
@@ -23,6 +24,7 @@ fn declared_plan_paths_deduplicates_repeated_filesystem_entries() {
         manifest_path: PathBuf::from("/package/open-contract.yaml"),
         package_root: PathBuf::from("/package"),
         language_adapter: None,
+        interfaces: Default::default(),
     };
 
     assert_eq!(

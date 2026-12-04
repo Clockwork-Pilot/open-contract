@@ -22,7 +22,7 @@
       },
       "expected": {},
       "predicate": "exists(.results)",
-      "coverage_fingerprint": "03864da70eb94c5b7f57c46cfd29a1b2"
+      "coverage_fingerprint": "957ed8ddba240d44afabf8bc3f01dbc2"
     },
     {
       "id": "per-dataset-yaml-schema-rejects-invalid-input-before-adapter",
@@ -738,6 +738,18 @@
       },
       "coverage_fingerprint": "dad3de6779a198b5bde424ef64bfc52e",
       "predicate": "contains(.error, 'expected string')"
+    },
+    {
+      "id": "value-schema-json-integer-version-float-is-rejected-by-deserializer",
+      "input": {
+        "schema": "input: {type: object, fields: {value: integer}}\nexpected: {type: object, fields: {value: integer}}\n",
+        "dataset": "version: 1.0\ncases:\n  - id: call\n    input: {value: 1}\n    expected: {value: 1}\n"
+      },
+      "expected": {
+        "valid": false
+      },
+      "predicate": "contains(.error, 'expected u32')",
+      "coverage_fingerprint": "9d0f91cd64788219ba12676cb5cb2f27"
     }
   ]
 }

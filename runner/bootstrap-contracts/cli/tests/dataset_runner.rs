@@ -7,10 +7,14 @@ mod validator;
 fn dataset_entries_exercise_public_api() {
     let cases = validator::execute_dataset().expect("CLI dataset cases should pass");
     assert!(cases > 0, "CLI dataset must contain cases");
-    coverage_html_comes_from_adapter_in_a_contract_scoped_directory();
 }
 
+#[test]
 fn coverage_html_comes_from_adapter_in_a_contract_scoped_directory() {
+    check_coverage_html_fixture();
+}
+
+fn check_coverage_html_fixture() {
     let root = tempfile::tempdir().expect("temporary CLI fixture directory");
     write_html_fixture(root.path(), include_str!("../fixtures/adapter.py"));
     let result = run_html_fixture(root.path(), "html-output");
@@ -20,8 +24,8 @@ fn coverage_html_comes_from_adapter_in_a_contract_scoped_directory() {
         .join("html-output/contract-cli~2esmoke-fixture/index.html");
     assert!(report.is_file(), "{}", result.stdout);
     let index = std::fs::read_to_string(&report).expect("adapter report index");
-    assert!(index.contains("validator.py.html"));
-    let source = report.parent().unwrap().join("validator.py.html");
+    assert!(index.contains("src/validator.py.html"));
+    let source = report.parent().unwrap().join("src/validator.py.html");
     assert!(
         source.is_file(),
         "adapter should generate an annotated source page"
@@ -53,10 +57,14 @@ fn write_html_fixture(root: &std::path::Path, adapter: &str) {
         ),
         (
             "dataset.json",
-            r#"{"version":1,"cases":[{"id":"echo","input":{"value":7},"expected":{"value":7}}]}"#,
+            r#"{"version":1,"cases":[{"id":"echo","interface_id":"validate","input":{"value":7},"expected":{"value":7}}]}"#,
         ),
         ("adapter.py", adapter),
-        ("validator.py", include_str!("../fixtures/validator.py")),
+        ("src/validator.py", include_str!("../fixtures/validator.py")),
+        (
+            "public-interface.json",
+            r#"{"interface":{"functions":{"validate":{"parameters":{"value":"any"},"returns":"any"}}}}"#,
+        ),
         ("tests/check.py", include_str!("../fixtures/tests/check.py")),
     ] {
         let path = root.join(path);

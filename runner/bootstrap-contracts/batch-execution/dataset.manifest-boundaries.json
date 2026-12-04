@@ -102,7 +102,7 @@
         "nested_contracts": [
           "child/open-contract.yaml"
         ],
-        "child_manifest": "version: '1'\nname: child\ndatasets: [dataset.json]\ncoverage_sources: [validator.py]\nnested_contracts: [open-contract.yaml]\nfilesystem: {read: [dataset.json, validator.py, open-contract.yaml], write: []}\n"
+        "child_manifest": "version: '1'\nname: child\ndatasets: [dataset.json]\nimplementation: {sources: [src], interface: [public-interface.json]}\nnested_contracts: [open-contract.yaml]\nfilesystem: {read: [dataset.json, src, src/validator.py, public-interface.json, open-contract.yaml], write: []}\n"
       },
       "expected": {},
       "predicate": ".valid == false AND contains(.error, 'nested contract cycle detected')",

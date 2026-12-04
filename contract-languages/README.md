@@ -1,17 +1,20 @@
 # Contract language adapters
 
-Language adapters receive flattened calls from the Rust runner and invoke the
-contract's public validator with the real `input` plus a context object. The
-context contains `case_id`, optional `step_id`, optional `setup` fixture ID,
-and the `parallel` marker. Adapters execute unmarked calls and steps in order;
+Language adapters receive flattened calls and declared interface schemas from
+the Rust runner. They invoke a caller-provided `function_wrapper` with the
+selected `interface_id`, unchanged `input`, a result transform, and call-local
+context. Context contains dataset/case/step identity, fixture IDs, the
+`parallel` marker, and state isolated to that dataset case. Adapters execute
+unmarked calls and steps in order;
 adjacent `parallel: true` steps in one case form a concurrent group. They
 return one raw output or error per request, keyed by case and step, plus native
 coverage, normalized `coverage_lines`, and adapter-reported `coverage_entities`.
 Entities carry a relative source path, metric, status, and the location/count
 precision supported by that adapter. The runner validates these payloads against
-`schemas/adapter-coverage.v1.schema.json` before calculating thresholds. They do
-not interpret setup IDs or replace
-public calls with harness operations. The Rust runner checks each result
+`schemas/adapter-coverage.v1.schema.json` before calculating thresholds.
+Fixtures run before their associated call; a sequence fixture runs once before
+its first step. An optional caller transform defaults to identity. Adapters do
+not replace public calls with harness operations. The Rust runner checks each result
 against that call's sibling `expected` and optional `predicate` after execution.
 
 The runner may set `coverage_fingerprints` to `false` in the batch request for

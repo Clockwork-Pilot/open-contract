@@ -1,10 +1,13 @@
 version: "1"
 name: nested-isolation-fixture
 datasets: [dataset.json]
-coverage_sources: [validator.py]
+implementation:
+  sources: [src]
+  interface: [public-interface.json]
 filesystem:
   read:
     - dataset.json
-    - validator.py
+    - public-interface.json
+    - src
   write:
     - reports/result.json

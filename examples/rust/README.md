@@ -1,8 +1,8 @@
 # Nested Rust contracts
 
 This example has a parent contract and a physically independent child contract.
-Each owns its dataset, public validator, and Rust command. Both commands call
-`open-contract-language-rust::run_dataset`; the runner executes each contract's
+Each owns its root-level dataset, test wrapper, and Rust command. Both commands
+call `open-contract-language-rust::run_interface_dataset`; the runner executes each contract's
 complete dataset batch and verifies the returned values and coverage.
 
 From the `open-contract` directory, build each contract command with LLVM
@@ -28,9 +28,10 @@ not load Rust-adapter package metadata.
 
 The runner writes the combined report to `.coverage/rust-nested-report.json`.
 
-`src/main.rs` reads the runner's batch request from stdin and passes each whole
-dataset entry to `src/validator.rs`. The validator extracts the real `input`
-and invokes the public function in `src/implementation.rs`. Both are declared
-as coverage sources; the command plumbing is outside that coverage scope.
-Contract commands are compiled before execution; the runner only stages the
-executable and files declared by each manifest.
+`tests/contract_command.rs` reads the runner's batch request and calls
+`tests/validator.rs` as the test wrapper. That wrapper calls the public
+function in `src/implementation.rs`. Only `src/` is declared in
+`implementation.sources`, so coverage measures the implementation and excludes
+command and wrapper code. Dataset files stay at the package root. Contract
+commands are compiled before execution; the runner only stages the executable
+and files declared by each manifest.

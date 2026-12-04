@@ -9,7 +9,7 @@
       "expected": {
         "root_only": true
       },
-      "coverage_fingerprint": "1b2cc83a2dcb26418c36c3abeecb7fa2"
+      "coverage_fingerprint": "3d9a9a13b5e6b915f88ba30dd65fa126"
     },
     {
       "id": "command-stdin-and-stdout",

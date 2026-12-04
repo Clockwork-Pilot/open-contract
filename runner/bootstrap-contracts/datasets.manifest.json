@@ -15,7 +15,7 @@
           "id": "dataset-adapter-results",
           "path": "dataset.dataset-adapter-results.json",
           "schema": null,
-          "case_ids_sha256": "771d415a0015b3ff48906950866d21766c5e229f1f369ebd398687fa9035507a"
+          "case_ids_sha256": "e213073604710eace549b2bf65bf52710f5cd68bc2693f00fcd82a64cf97aa0c"
         },
         {
           "id": "dataset-file-validation",
@@ -57,13 +57,13 @@
           "id": "sequence-execution",
           "path": "dataset.sequence-execution.json",
           "schema": null,
-          "case_ids_sha256": "a172b267517fb1107ad2fbdb13d251bd25f09a99da5ff8b9967612d251e0fbf8"
+          "case_ids_sha256": "98082dd10e27264439b635897a7e11c9b4f92b8c74b20099e90721763c3b4ee2"
         },
         {
           "id": "value-schema-validation",
           "path": "dataset.value-schema-validation.json",
           "schema": null,
-          "case_ids_sha256": "0eb71c5357229729aa1b4d34829cf0cdd3d95c3457efd61dabc3d8f7495eda49"
+          "case_ids_sha256": "990c8a237583c4449fc8754ed576d190bf7f88bdec0506341ec2fd1dac8a5a98"
         }
       ]
     },
@@ -93,7 +93,7 @@
           "id": "coverage-reporting",
           "path": "dataset.coverage-reporting.yaml",
           "schema": null,
-          "case_ids_sha256": "46d7871bd8c7f28af160448f35516351ca7474a08789db15835f7a154d68955f"
+          "case_ids_sha256": "83842ee108dddcd145b4f05f5117e37fe3c3dd06ad59fcfc60b127e6a03b6a39"
         },
         {
           "id": "fingerprint-management",
@@ -261,7 +261,7 @@
           "id": "directory-and-coverage-sources",
           "path": "dataset.directory-and-coverage-sources.yaml",
           "schema": null,
-          "case_ids_sha256": "b3d2486334db39fe06a86929cbb0d1edf2a070e7cddcc04964f0393fbc5ee226"
+          "case_ids_sha256": "9c0520f74d64d9b687e83120c4195a7436a68bea93fdef96ce3a410e6c8ce5c5"
         },
         {
           "id": "filesystem-declarations",
@@ -285,7 +285,7 @@
           "id": "manifest-structure-and-validation",
           "path": "dataset.manifest-structure-and-validation.yaml",
           "schema": null,
-          "case_ids_sha256": "a9fc0722deaf7a339acc068cf7f0be84233fab69953bf2a29a8e4d52b4961b56"
+          "case_ids_sha256": "5934db630d58ca76010f4cec25f250f72cca2d9e7c9d742436d7b179cf7fdbc6"
         },
         {
           "id": "nested-contract-declarations",

@@ -20,8 +20,8 @@
             }
           ]
         },
-        "manifest_yaml": "version: '1'\nname: parent\nfilesystem:\n  read:\n  - dataset.json\n  - validator.py\n  - child/open-contract.yaml\n  write: []\ndatasets:\n- dataset.json\ncoverage_sources:\n- validator.py\nnested_contracts:\n- child/open-contract.yaml\n",
-        "child_manifest_yaml": "version: '1'\nname: child\nfilesystem:\n  read:\n  - dataset.json\n  - validator.py\n  write: []\ndatasets:\n- dataset.json\ncoverage_sources:\n- validator.py\n",
+        "manifest_yaml": "version: '1'\nname: parent\nfilesystem:\n  read:\n  - dataset.json\n  - src\n  - src/validator.py\n  - public-interface.json\n  - child/open-contract.yaml\n  write: []\ndatasets:\n- dataset.json\nimplementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\nnested_contracts:\n- child/open-contract.yaml\n",
+        "child_manifest_yaml": "version: '1'\nname: child\nfilesystem:\n  read:\n  - dataset.json\n  - src\n  - src/validator.py\n  - public-interface.json\n  write: []\ndatasets:\n- dataset.json\nimplementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n",
         "child_dataset": {
           "version": 1,
           "cases": [
@@ -39,7 +39,7 @@
         },
         "coverage_entities": [
           {
-            "path": "validator.py",
+            "path": "src/validator.py",
             "metric": "function",
             "name": "validate",
             "location": {
@@ -67,20 +67,20 @@
           {
             "coverage_entities": [
               {
-                "path": "validator.py"
+                "path": "src/validator.py"
               }
             ]
           },
           {
             "coverage_entities": [
               {
-                "path": "child/validator.py"
+                "path": "child/src/validator.py"
               }
             ]
           }
         ]
       },
-      "coverage_fingerprint": "0c5f0a97a4e601b0e4978262bdddfb97"
+      "coverage_fingerprint": "2eb663af77165f2f1ed8893dceb10b9b"
     },
     {
       "id": "dataset-adapter-accepts-yml-nested-manifest",
@@ -99,7 +99,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "8f6f75be94d9fa7bec244c1eaa9d9436"
+      "coverage_fingerprint": "68c366d4a474415ab9a246adc13815b9"
     },
     {
       "id": "dataset-adapter-rejects-unmarked-nested-manifest",
@@ -167,7 +167,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "277fa85eca2bff62bd0c84a3422220af"
+      "coverage_fingerprint": "d9495c2ced43f26ed072f3f1749ded6b"
     },
     {
       "id": "dataset-adapter-duplicate-nested-name",
@@ -188,8 +188,8 @@
             }
           ]
         },
-        "manifest_yaml": "version: '1'\nname: parent\nfilesystem:\n  read:\n  - dataset.json\n  - validator.py\n  - child/open-contract.yaml\n  write: []\ndatasets:\n- dataset.json\ncoverage_sources:\n- validator.py\nnested_contracts:\n- child/open-contract.yaml\n",
-        "child_manifest_yaml": "version: '1'\nname: parent\nfilesystem:\n  read:\n  - dataset.json\n  - validator.py\n  write: []\ndatasets:\n- dataset.json\ncoverage_sources:\n- validator.py\n",
+        "manifest_yaml": "version: '1'\nname: parent\nfilesystem:\n  read:\n  - dataset.json\n  - src\n  - src/validator.py\n  - public-interface.json\n  - child/open-contract.yaml\n  write: []\ndatasets:\n- dataset.json\nimplementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\nnested_contracts:\n- child/open-contract.yaml\n",
+        "child_manifest_yaml": "version: '1'\nname: parent\nfilesystem:\n  read:\n  - dataset.json\n  - src\n  - src/validator.py\n  - public-interface.json\n  write: []\ndatasets:\n- dataset.json\nimplementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n",
         "child_dataset": {
           "version": 1,
           "cases": [
@@ -207,7 +207,7 @@
         }
       },
       "expected": {},
-      "coverage_fingerprint": "bebd4f287bdc4efdbb1b515ce4be8f7d",
+      "coverage_fingerprint": "b58558003be935915ba14c79d3327dd6",
       "predicate": "contains(.error, 'duplicate contract name')"
     },
     {
@@ -237,7 +237,7 @@
     {
       "id": "run-contract-tree-rejects-missing-staged-file",
       "input": {
-        "manifest_yaml": "version: '1'\nname: missing-source\nfilesystem:\n  read:\n  - dataset.json\n  - absent.py\n  write: []\ndatasets:\n- dataset.json\ncoverage_sources:\n- validator.py\n",
+        "manifest_yaml": "version: '1'\nname: missing-source\nfilesystem:\n  read:\n  - dataset.json\n  - absent.py\n  write: []\ndatasets:\n- dataset.json\nimplementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n",
         "dataset": {
           "version": 1,
           "cases": [
@@ -305,7 +305,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "b17ce61ed6a2b0d4d1d1010e95b64a35"
+      "coverage_fingerprint": "050f3e34e287d78d34568b8ea13e3d58"
     },
     {
       "id": "run-contract-tree-staging-rejects-symlink-escape",

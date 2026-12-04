@@ -1530,17 +1530,20 @@ mod unit_scenarios {
                             path: batch.manifest.manifest.coverage_sources[0].clone(),
                             lines: Vec::new(),
                         }],
-                        "multi-file-coverage" => std::iter::once(CoverageFile {
-                            path: batch.manifest.manifest.coverage_sources[0].clone(),
-                            lines: vec![1],
-                        })
-                        .chain(batch.manifest.manifest.coverage_sources.iter().skip(1).map(
-                            |path| CoverageFile {
+                        "multi-file-coverage" => batch
+                            .manifest
+                            .manifest
+                            .coverage_sources
+                            .iter()
+                            .map(|path| CoverageFile {
                                 path: path.clone(),
-                                lines: vec![1, 2],
-                            },
-                        ))
-                        .collect(),
+                                lines: if path.ends_with("support.py") {
+                                    vec![1, 2]
+                                } else {
+                                    vec![1]
+                                },
+                            })
+                            .collect(),
                         _ => vec![CoverageFile {
                             path: batch.manifest.manifest.coverage_sources[0].clone(),
                             lines: vec![1],

@@ -1,4 +1,4 @@
-"""Contract-owned entrypoint for the Python predicate contract example."""
+"""Contract-owned entrypoint for the Python greeting example."""
 
 from __future__ import annotations
 
@@ -9,10 +9,15 @@ import sys
 from pathlib import Path
 
 def load_validator():
-    # Imported after coverage starts so validator initialization is measured.
-    from src.validator import validate
-
-    return validate
+    # Import the test wrapper from the package root and the implementation from src.
+    package_root = Path(__file__).resolve().parent.parent
+    sys.path.insert(0, str(package_root / "src"))
+    spec = importlib.util.spec_from_file_location("contract_test_wrapper", package_root / "tests/validator.py")
+    if spec is None or spec.loader is None:
+        raise RuntimeError("cannot load contract test wrapper")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def main() -> int:

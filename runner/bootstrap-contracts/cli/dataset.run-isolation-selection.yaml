@@ -149,42 +149,46 @@ cases:
       OPEN_CONTRACT_DISABLE_FINGERPRINTS: '1'
     files:
       open-contract.yaml: "version: '1'\nname: cli-root-only\nminimum_coverage_percent:\
-        \ 0\nfilesystem:\n  read: [dataset.json, validator.py, adapter.py, child/open-contract.yaml]\n\
-        \  write: []\nexecution: {command: [python3, adapter.py]}\ndatasets: [dataset.json]\n\
-        coverage_sources: [validator.py]\nnested_contracts: [child/open-contract.yaml]\n"
-      dataset.json: '{"version":1,"cases":[{"id":"root","input":{"value":1},"expected":{"value":1},"coverage_fingerprint":"867714e81b27e269f9a7f3b13bdc37ae"}]}'
-      validator.py: "def validate(value):\n    return value\n"
+        \ 0\nfilesystem:\n  read:\n  - dataset.json\n  - adapter.py\n  - child/open-contract.yaml\n\
+        \  - src\n  - public-interface.json\n  write: []\nexecution:\n  command:\n\
+        \  - python3\n  - adapter.py\ndatasets:\n- dataset.json\nnested_contracts:\n\
+        - child/open-contract.yaml\nimplementation:\n  sources:\n  - src\n  interface:\n\
+        \  - public-interface.json"
+      dataset.json: "{\n  \"version\": 1,\n  \"cases\": [\n    {\n      \"id\": \"\
+        root\",\n      \"input\": {\n        \"value\": 1\n      },\n      \"expected\"\
+        : {\n        \"value\": 1\n      },\n      \"coverage_fingerprint\": \"404b1e07654ffe922eefb87f98c5a8a9\"\
+        ,\n      \"interface_id\": \"validate\"\n    }\n  ]\n}"
       adapter.py: "import json, sys\nrequest = json.load(sys.stdin)\nresults = []\n\
         scopes = []\nfor item in request[\"requests\"]:\n    results.append({\"key\"\
         : item[\"key\"], \"output\": item[\"input\"]})\n    scopes.append({\"key\"\
-        : item[\"key\"], \"files\": [{\"path\": \"validator.py\", \"lines\": [1]}]})\n\
-        print(json.dumps({\"results\": results, \"coverage\": {\"sources\": [\"validator.py\"\
-        ]}, \"coverage_scopes\": scopes, \"coverage_lines\": [{\"path\": \"validator.py\"\
+        : item[\"key\"], \"files\": [{\"path\": \"src/validator.py\", \"lines\": [1]}]})\n\
+        print(json.dumps({\"results\": results, \"coverage\": {\"sources\": [\"src/validator.py\"\
+        ]}, \"coverage_scopes\": scopes, \"coverage_lines\": [{\"path\": \"src/validator.py\"\
         , \"executable_lines\": [1], \"covered_lines\": [1]}]}))\n"
-      child/open-contract.yaml: 'version: ''1''
-
-        name: cli-child
-
-        minimum_coverage_percent: 0
-
-        filesystem: {read: [dataset.json, validator.py, adapter.py], write: []}
-
-        execution: {command: [python3, adapter.py]}
-
-        datasets: [dataset.json]
-
-        coverage_sources: [validator.py]
-
-        '
-      child/dataset.json: '{"version":1,"cases":[{"id":"child","input":{"value":2},"expected":{"value":2},"coverage_fingerprint":"867714e81b27e269f9a7f3b13bdc37ae"}]}'
-      child/validator.py: "def validate(value):\n    return value\n"
+      child/open-contract.yaml: "version: '1'\nname: cli-child\nminimum_coverage_percent:\
+        \ 0\nfilesystem:\n  read:\n  - dataset.json\n  - adapter.py\n  - src\n  -\
+        \ public-interface.json\n  write: []\nexecution:\n  command:\n  - python3\n\
+        \  - adapter.py\ndatasets:\n- dataset.json\nimplementation:\n  sources:\n\
+        \  - src\n  interface:\n  - public-interface.json"
+      child/dataset.json: "{\n  \"version\": 1,\n  \"cases\": [\n    {\n      \"id\"\
+        : \"child\",\n      \"input\": {\n        \"value\": 2\n      },\n      \"\
+        expected\": {\n        \"value\": 2\n      },\n      \"coverage_fingerprint\"\
+        : \"404b1e07654ffe922eefb87f98c5a8a9\",\n      \"interface_id\": \"validate\"\
+        \n    }\n  ]\n}"
       child/adapter.py: "import json, sys\nrequest = json.load(sys.stdin)\nresults\
         \ = []\nscopes = []\nfor item in request[\"requests\"]:\n    results.append({\"\
         key\": item[\"key\"], \"output\": item[\"input\"]})\n    scopes.append({\"\
-        key\": item[\"key\"], \"files\": [{\"path\": \"validator.py\", \"lines\":\
-        \ [1]}]})\nprint(json.dumps({\"results\": results, \"coverage\": {\"sources\"\
-        : [\"validator.py\"]}, \"coverage_scopes\": scopes, \"coverage_lines\": [{\"\
-        path\": \"validator.py\", \"executable_lines\": [1], \"covered_lines\": [1]}]}))\n"
+        key\": item[\"key\"], \"files\": [{\"path\": \"src/validator.py\", \"lines\"\
+        : [1]}]})\nprint(json.dumps({\"results\": results, \"coverage\": {\"sources\"\
+        : [\"src/validator.py\"]}, \"coverage_scopes\": scopes, \"coverage_lines\"\
+        : [{\"path\": \"src/validator.py\", \"executable_lines\": [1], \"covered_lines\"\
+        : [1]}]}))\n"
+      public-interface.json: '{"interface": {"functions": {"validate": {"parameters":
+        {"value": "any"}, "returns": "any"}}}}'
+      child/public-interface.json: '{"interface": {"functions": {"validate": {"parameters":
+        {"value": "any"}, "returns": "any"}}}}'
+      src/validator.py: "def validate(value):\n    return value\n"
+      child/src/validator.py: "def validate(value):\n    return value\n"
   expected:
     exit_code: 0
     stdout: "Isolation mode: none\nCoverage fingerprints: disabled\nContracts executed:\n\

@@ -4,14 +4,14 @@ version: "1"
 name: isolation-bootstrap
 minimum_coverage_percent: 100
 datasets: [dataset.json]
-coverage_sources:
-  - src/lib.rs
-  - src/backend.rs
+implementation:
+  sources: [src]
+  interface: [public-interface.json]
 filesystem:
   read:
     - dataset.json
-    - src/lib.rs
-    - src/backend.rs
+    - public-interface.json
+    - src
     - Cargo.toml
     - support
   write:

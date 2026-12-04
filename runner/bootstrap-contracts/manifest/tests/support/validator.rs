@@ -2,6 +2,7 @@ use bootstrap_dataset_harness::{run_dataset, DatasetCase};
 use runner_manifest::{is_allowed, validate_package_path, ManifestPlan};
 use runner_verification::match_output;
 use serde_json::{json, Value};
+use std::fs;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
@@ -89,6 +90,16 @@ fn validate_case(package: &PathBuf, case: &DatasetCase) -> Result<(), String> {
                 true
             }
         }
+        "public-interface-schema-error-paths" => {
+            #[cfg(coverage)]
+            {
+                runner_manifest::public_interface_schema_error_paths_are_rejected(package)
+            }
+            #[cfg(not(coverage))]
+            {
+                true
+            }
+        }
         "missing-manifest" => {
             let path = input["path"]
                 .as_str()
@@ -147,6 +158,12 @@ fn run_coverage_fixture(expect_directory_error: bool) -> Result<bool, String> {
         #[cfg(windows)]
         std::os::windows::fs::symlink_dir(&outside, nested.join("escape-dir"))
             .map_err(|error| error.to_string())?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&nested, std::fs::Permissions::from_mode(0))
+                .map_err(|error| error.to_string())?;
+        }
     }
     Ok(runner_manifest::coverage_error_paths_are_rejected(
         &root,
@@ -172,6 +189,8 @@ fn manifest_setup_case<'a>(
             | "coverage-directory-walk-error-is-rejected"
             | "coverage-source-directory-root-symlink-escape"
             | "coverage-source-directory-outside-package"
+            | "implementation-interface-symlink-is-rejected"
+            | "implementation-interface-unreadable-is-rejected"
             | "coverage-glob-dangling-match-is-rejected"
             | "write-path-dangling-symlink"
             | "write-path-inaccessible-ancestor"
@@ -223,6 +242,16 @@ fn run_manifest_case(input: &Value, setup_case: Option<&str>) -> Result<bool, St
         "def implementation(): return True\n",
     )
     .map_err(|error| error.to_string())?;
+    std::fs::create_dir_all(root.join("src")).map_err(|error| error.to_string())?;
+    std::fs::create_dir_all(root.join("empty-src")).map_err(|error| error.to_string())?;
+    std::fs::write(root.join("src/implementation.py"), "def implementation(): return True\n")
+        .map_err(|error| error.to_string())?;
+    std::fs::write(root.join("public-interface.json"), r#"{"interface":{"functions":{"f":{"parameters":{},"returns":"any"}}}}"#)
+        .map_err(|error| error.to_string())?;
+    std::fs::write(root.join("malformed-interface.json"), "{")
+        .map_err(|error| error.to_string())?;
+    std::fs::write(root.join("empty-interface.json"), r#"{"interface":{}}"#)
+        .map_err(|error| error.to_string())?;
     #[cfg(unix)]
     std::os::unix::net::UnixListener::bind(root.join("support/nested/ignored.sock"))
         .map_err(|error| error.to_string())?;
@@ -343,6 +372,37 @@ fn run_manifest_case(input: &Value, setup_case: Option<&str>) -> Result<bool, St
             #[cfg(windows)]
             std::os::windows::fs::symlink_dir(&outside, root.join("source-escape"))
                 .map_err(|error| error.to_string())?;
+        }
+        Some("implementation-interface-symlink-is-rejected") => {
+            let outside = temp.path().join("outside-interface.json");
+            std::fs::write(&outside, r#"{"interface":{"functions":{"f":{"parameters":{},"returns":"any"}}}}"#)
+                .map_err(|error| error.to_string())?;
+            std::fs::remove_file(root.join("public-interface.json"))
+                .map_err(|error| error.to_string())?;
+            #[cfg(unix)]
+            std::os::unix::fs::symlink(&outside, root.join("public-interface.json"))
+                .map_err(|error| error.to_string())?;
+            #[cfg(windows)]
+            std::os::windows::fs::symlink_file(&outside, root.join("public-interface.json"))
+                .map_err(|error| error.to_string())?;
+        }
+        Some("implementation-interface-unreadable-is-rejected") => {
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                std::fs::set_permissions(
+                    root.join("public-interface.json"),
+                    std::fs::Permissions::from_mode(0),
+                )
+                .map_err(|error| error.to_string())?;
+            }
+            #[cfg(not(unix))]
+            {
+                std::fs::remove_file(root.join("public-interface.json"))
+                    .map_err(|error| error.to_string())?;
+                std::fs::create_dir(root.join("public-interface.json"))
+                    .map_err(|error| error.to_string())?;
+            }
         }
         Some("coverage-source-directory-outside-package") => {
             let outside = temp.path().join("outside-source");
@@ -554,9 +614,14 @@ fn write_valid_contract_package(root: &std::path::Path) -> Result<(), String> {
         "def validate(value): return value\n",
     )
     .map_err(|error| error.to_string())?;
+    std::fs::create_dir_all(root.join("src")).map_err(|error| error.to_string())?;
+    std::fs::write(root.join("src/implementation.py"), "def implementation(): return True\n")
+        .map_err(|error| error.to_string())?;
+    std::fs::write(root.join("public-interface.json"), r#"{"interface":{"functions":{"f":{"parameters":{},"returns":"any"}}}}"#)
+        .map_err(|error| error.to_string())?;
     std::fs::write(
         root.join("contract.yaml"),
-        "version: '1'\nname: child\ndatasets: [dataset.json]\ncoverage_sources: [validator.py]\nfilesystem: {read: [dataset.json, validator.py], write: []}\n",
+        "version: '1'\nname: child\ndatasets: [dataset.json]\nimplementation: {sources: [src], interface: [public-interface.json]}\nfilesystem: {read: [dataset.json, src], write: []}\n",
     )
     .map_err(|error| error.to_string())
 }

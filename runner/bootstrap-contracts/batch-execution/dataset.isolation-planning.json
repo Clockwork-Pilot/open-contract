@@ -6,10 +6,10 @@
       "input": {
         "operation": "show-isolation-plan",
         "backend": "none",
-        "manifest_yaml": "version: '1'\nname: show-isolation-plan-none\nfilesystem:\n  read:\n  - dataset.json\n  - validator.py\n  write:\n  - reports/result.json\nexecution:\n  command:\n  - /bin/true\ndatasets:\n- dataset.json\ncoverage_sources:\n- validator.py\n"
+        "manifest_yaml": "version: '1'\nname: show-isolation-plan-none\nfilesystem:\n  read:\n  - src\n  - src/validator.py\n  - public-interface.json\n  - dataset.json\n  - validator.py\n  write:\n  - reports/result.json\nexecution:\n  command:\n  - /bin/true\ndatasets:\n- dataset.json\nimplementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
       },
       "expected": {},
-      "coverage_fingerprint": "3413eb37ea61c1ee7e0c727ca734e494",
+      "coverage_fingerprint": "a5beec348f9a2c353c647aa53215e0b9",
       "predicate": "contains(.plan, 'Isolation: none') AND contains(.plan, 'Filesystem enforcement: none (host access is unrestricted)') AND NOT contains(.plan, 'dataset.json') AND contains(.plan, 'reports/result.json (file)')"
     },
     {
@@ -17,7 +17,7 @@
       "input": {
         "operation": "show-isolation-plan",
         "backend": "tempdir",
-        "manifest_yaml": "version: '1'\nname: show-isolation-plan-tempdir\nfilesystem:\n  read:\n  - dataset.json\n  - validator.py\n  write:\n  - reports\nexecution:\n  command:\n  - /bin/true\ndatasets:\n- dataset.json\ncoverage_sources:\n- validator.py\n"
+        "manifest_yaml": "version: '1'\nname: show-isolation-plan-tempdir\nfilesystem:\n  read:\n  - src\n  - src/validator.py\n  - public-interface.json\n  - dataset.json\n  - validator.py\n  write:\n  - reports\nexecution:\n  command:\n  - /bin/true\ndatasets:\n- dataset.json\nimplementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
       },
       "expected": {},
       "coverage_fingerprint": "79e0a3796c333613279a51bc7800df28",
@@ -28,10 +28,10 @@
       "input": {
         "operation": "show-isolation-plan",
         "backend": "bubblewrap",
-        "manifest_yaml": "version: '1'\nname: show-isolation-plan-bubblewrap\nfilesystem:\n  read:\n  - dataset.json\n  - validator.py\n  write:\n  - reports\nexecution:\n  command:\n  - /bin/true\ndatasets:\n- dataset.json\ncoverage_sources:\n- validator.py\n"
+        "manifest_yaml": "version: '1'\nname: show-isolation-plan-bubblewrap\nfilesystem:\n  read:\n  - src\n  - src/validator.py\n  - public-interface.json\n  - dataset.json\n  - validator.py\n  write:\n  - reports\nexecution:\n  command:\n  - /bin/true\ndatasets:\n- dataset.json\nimplementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
       },
       "expected": {},
-      "coverage_fingerprint": "8c1ed81243ed6aca06ec5bb1ed80c9bf",
+      "coverage_fingerprint": "060585206d80c7830faf92fc4ab494cf",
       "predicate": "contains(.plan, 'Isolation: bubblewrap') AND contains(.plan, 'Bubblewrap fixed mounts: /proc, /dev, /tmp, /contract') AND contains(.plan, 'Bubblewrap contract root: /contract/<randomized-root>')"
     },
     {
@@ -39,10 +39,10 @@
       "input": {
         "operation": "show-isolation-plan",
         "backend": "landlock",
-        "manifest_yaml": "version: '1'\nname: show-isolation-plan-landlock\nfilesystem:\n  read:\n  - dataset.json\n  - validator.py\n  write:\n  - reports\nexecution:\n  command:\n  - /bin/true\ndatasets:\n- dataset.json\ncoverage_sources:\n- validator.py\n"
+        "manifest_yaml": "version: '1'\nname: show-isolation-plan-landlock\nfilesystem:\n  read:\n  - src\n  - src/validator.py\n  - public-interface.json\n  - dataset.json\n  - validator.py\n  write:\n  - reports\nexecution:\n  command:\n  - /bin/true\ndatasets:\n- dataset.json\nimplementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
       },
       "expected": {},
-      "coverage_fingerprint": "5d810c27252b2c1b21df41dd62a771f4",
+      "coverage_fingerprint": "bd44d37f6c250fd6f84a8f23f995c4fb",
       "predicate": "contains(.plan, 'Isolation: landlock') AND contains(.plan, 'Contract read-only paths:') AND contains(.plan, 'Contract writable paths:')"
     },
     {
@@ -51,13 +51,13 @@
         "operation": "show-isolation-plan",
         "backend": "tempdir",
         "external_read_path": "/etc/ssl/certs/ca-certificates.crt",
-        "duplicate_read_path": "validator.py",
+        "duplicate_read_path": "src/validator.py",
         "command": [
           "/bin/true"
         ]
       },
       "expected": {},
-      "coverage_fingerprint": "54e631ba52b6486ea4cb0827e4b1a5ae",
+      "coverage_fingerprint": "25f1a0d8ecaf8ac4bff1a4e029917b29",
       "predicate": "contains(.plan, 'Isolation: tempdir') AND contains(.plan, 'Contract read-only paths:') AND contains(.plan, '/etc/ssl/certs/ca-certificates.crt') AND contains(.plan, 'Command argv: [\"/bin/true\"]') AND contains(.plan, 'Plan diagnostics') AND contains(.plan, 'outside the staged source root')"
     },
     {
@@ -71,7 +71,7 @@
         ]
       },
       "expected": {},
-      "coverage_fingerprint": "70530ff58f3a9ee1428a4e7ead8d74f1",
+      "coverage_fingerprint": "7185178d275e6db7dd38f5d12a45a835",
       "predicate": "contains(.plan, 'Isolation: landlock') AND contains(.plan, 'Command argv: [\"/bin/true\"]') AND contains(.plan, 'Runtime plan: unavailable') AND contains(.plan, 'Plan diagnostics')"
     },
     {
@@ -85,7 +85,7 @@
         ]
       },
       "expected": {},
-      "coverage_fingerprint": "6904d7629c4e98b699fac6ec9f145d5b",
+      "coverage_fingerprint": "c7aa759ba1db3229c3fbbf6f848dfac4",
       "predicate": "contains(.plan, 'Contract batch-case-show-isolation-plan-includes-nested-contract:') AND contains(.plan, 'Contract nested-child:')"
     },
     {
@@ -114,7 +114,7 @@
         ]
       },
       "expected": {},
-      "coverage_fingerprint": "8dfaa964c676801f401e315a4bbd2612",
+      "coverage_fingerprint": "4badafb9707fa71a70fc50305cff3030",
       "predicate": "contains(.plan, 'Contract read-only paths:') AND contains(.plan, 'nested contract') AND contains(.plan, 'could not be loaded') AND contains(.plan, 'Plan diagnostics')"
     },
     {
@@ -133,7 +133,7 @@
       "input": {
         "operation": "show-isolation-plan",
         "backend": "none",
-        "manifest_yaml": "version: '1'\nname: missing-read-file\nfilesystem:\n  read:\n  - missing.txt\n  write: []\nexecution:\n  command:\n  - /bin/true\ndatasets:\n- dataset.json\ncoverage_sources:\n- validator.py\n"
+        "manifest_yaml": "version: '1'\nname: missing-read-file\nfilesystem:\n  read:\n  - src\n  - src/validator.py\n  - public-interface.json\n  - missing.txt\n  write: []\nexecution:\n  command:\n  - /bin/true\ndatasets:\n- dataset.json\nimplementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
       },
       "expected": {},
       "coverage_fingerprint": "c6ac392dd32aaf9fda32ef6b31621cf9",
@@ -144,10 +144,10 @@
       "input": {
         "operation": "show-isolation-plan",
         "backend": "none",
-        "manifest_yaml": "version: '1'\nname: command-required\nfilesystem:\n  read:\n  - dataset.json\n  - validator.py\n  write: []\ndatasets:\n- dataset.json\ncoverage_sources:\n- validator.py\n"
+        "manifest_yaml": "version: '1'\nname: command-required\nfilesystem:\n  read:\n  - src\n  - src/validator.py\n  - public-interface.json\n  - dataset.json\n  - validator.py\n  write: []\ndatasets:\n- dataset.json\nimplementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
       },
       "expected": {},
-      "coverage_fingerprint": "7e411f3c531a1d2bf7119f39fedd888f",
+      "coverage_fingerprint": "2cdbbf8ff395dd73878255cc89306fac",
       "predicate": "contains(.plan, 'Contract command-required:') AND contains(.plan, 'missing execution.command') AND contains(.plan, 'Plan diagnostics')"
     },
     {
@@ -157,7 +157,7 @@
         "backend": "landlock",
         "support": true,
         "support_path": "support/helper.py",
-        "manifest_yaml": "version: '1'\nname: show-support-directory\nfilesystem:\n  read:\n  - dataset.json\n  - validator.py\n  - support\n  write: []\nexecution:\n  command:\n  - /bin/true\ndatasets:\n- dataset.json\ncoverage_sources:\n- validator.py\n"
+        "manifest_yaml": "version: '1'\nname: show-support-directory\nfilesystem:\n  read:\n  - src\n  - src/validator.py\n  - public-interface.json\n  - dataset.json\n  - validator.py\n  - support\n  write: []\nexecution:\n  command:\n  - /bin/true\ndatasets:\n- dataset.json\nimplementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
       },
       "expected": {},
       "coverage_fingerprint": "f14b07076628264d6006296e7441611f",
@@ -168,10 +168,10 @@
       "input": {
         "operation": "show-isolation-plan",
         "backend": "landlock",
-        "manifest_yaml": "version: '1'\nname: invalid-command-reference\nfilesystem:\n  read:\n  - dataset.json\n  - validator.py\n  write: []\nexecution:\n  command:\n  - ${1INVALID}\ndatasets:\n- dataset.json\ncoverage_sources:\n- validator.py\n"
+        "manifest_yaml": "version: '1'\nname: invalid-command-reference\nfilesystem:\n  read:\n  - src\n  - src/validator.py\n  - public-interface.json\n  - dataset.json\n  - validator.py\n  write: []\nexecution:\n  command:\n  - ${1INVALID}\ndatasets:\n- dataset.json\nimplementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
       },
       "expected": {},
-      "coverage_fingerprint": "70530ff58f3a9ee1428a4e7ead8d74f1",
+      "coverage_fingerprint": "7185178d275e6db7dd38f5d12a45a835",
       "predicate": "contains(.plan, 'Command argv:') AND contains(.plan, 'Runtime plan: unavailable') AND contains(.plan, 'invalid environment variable name')"
     },
     {
@@ -217,7 +217,7 @@
         "blocked_root_rejected": true,
         "missing_index_rejected": true
       },
-      "coverage_fingerprint": "4166aa00e2d3c2151cfdb354e11b6463"
+      "coverage_fingerprint": "3ec8094dcd425e5ea79eeb2679f2b59e"
     }
   ]
 }

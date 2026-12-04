@@ -17,7 +17,7 @@ def run_adapter(tmp_path, supplemental_tests, validator_source=None, requests=No
         "package": ".",
         "coverage_sources": ["validator.py"],
         "supplemental_tests": supplemental_tests,
-        "requests": requests or [{"key": {"case_id": "one", "step_id": None}, "input": 3}],
+        "requests": requests or [{"key": {"case_id": "one", "step_id": None}, "interface_id": "validate", "input": 3}],
     }
     entrypoint = tmp_path / "contract_entry.py"
     entrypoint.write_text(
@@ -93,7 +93,7 @@ def test_supplemental_tests_are_skipped_below_dataset_coverage_threshold(tmp_pat
     assert not marker.exists()
 
 
-def test_parallel_steps_receive_setup_context_and_share_coverage(tmp_path):
+def test_parallel_steps_receive_fixture_context_and_keep_call_coverage_scopes(tmp_path):
     source = (
         "from threading import Barrier\n"
         "barrier = Barrier(2)\n"
@@ -104,8 +104,8 @@ def test_parallel_steps_receive_setup_context_and_share_coverage(tmp_path):
         "    return {'value': value}\n"
     )
     requests = [
-        {"key": {"case_id": "flow", "step_id": step}, "input": value,
-         "setup": "fixture", "parallel": True}
+        {"key": {"case_id": "flow", "step_id": step}, "interface_id": "validate", "input": value,
+             "fixture": "fixture", "parallel": True}
         for step, value in (("left", 1), ("right", 2))
     ]
 
@@ -116,4 +116,6 @@ def test_parallel_steps_receive_setup_context_and_share_coverage(tmp_path):
     assert [entry["output"] for entry in report["results"]] == [
         {"value": 1}, {"value": 2}
     ]
-    assert report["coverage_scopes"][0]["files"] == report["coverage_scopes"][1]["files"]
+    scopes = report["coverage_scopes"]
+    assert [scope["key"]["step_id"] for scope in scopes] == ["left", "right"]
+    assert all(scope["files"] for scope in scopes)

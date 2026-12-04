@@ -1,150 +1,150 @@
 version: 1
 cases:
 - id: nested-contract-sibling-manifest
-  coverage_fingerprint: 61312b64ec1c5cda460e4994e062375b
+  coverage_fingerprint: ad14f7012c878a2a858bdfc0a6da57bf
   setup: nested-contract-sibling-manifest
   input:
     operation: manifest
-    yaml: "version: '1'\nname: parent\ndatasets: [dataset.json]\ncoverage_sources:\
-      \ [validator.py]\nnested_contracts: [../sibling/contract.yaml]\nfilesystem:\n\
-      \  read: [dataset.json, validator.py, ../sibling/contract.yaml]\n  write: []\n"
+    yaml: "version: '1'\nname: parent\ndatasets:\n- dataset.json\nnested_contracts:\n\
+      - ../sibling/contract.yaml\nfilesystem:\n  read:\n  - dataset.json\n  - src\n\
+      \  - ../sibling/contract.yaml\n  - public-interface.json\n  write: []\nimplementation:\n\
+      \  sources:\n  - src\n  interface:\n  - public-interface.json\n"
   expected:
     valid: true
 - id: nested-contract-multiple-parent-traversals
-  coverage_fingerprint: 61312b64ec1c5cda460e4994e062375b
+  coverage_fingerprint: a8e1bb97469488b3e04f775c1bbb5034
   setup: nested-contract-multiple-parent-traversals
   input:
     operation: manifest
-    yaml: "version: '1'\nname: parent\ndatasets: [dataset.json]\ncoverage_sources:\
-      \ [validator.py]\nnested_contracts: [../../contracts/child/contract.yaml]\n\
-      filesystem:\n  read: [dataset.json, validator.py, ../../contracts/child/contract.yaml]\n\
-      \  write: []\n"
+    yaml: "version: '1'\nname: parent\ndatasets:\n- dataset.json\nnested_contracts:\n\
+      - ../../contracts/child/contract.yaml\nfilesystem:\n  read:\n  - dataset.json\n\
+      \  - src\n  - ../../contracts/child/contract.yaml\n  - public-interface.json\n\
+      \  write: []\nimplementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
   expected:
-    valid: true
+    valid: false
 - id: nested-contract-absolute-path-rejected
-  coverage_fingerprint: cced290da781a71c993ba8ad19f75478
+  coverage_fingerprint: c4dcbf19ca0aea6cfb4da04175fe8219
   setup: nested-contract-absolute-path-rejected
   input:
     operation: manifest
-    yaml: "version: '1'\nname: parent\ndatasets: [dataset.json]\ncoverage_sources:\
-      \ [validator.py]\nnested_contracts: ['@CHILD_MANIFEST@']\nfilesystem:\n  read:\
-      \ [dataset.json, validator.py, '@CHILD_MANIFEST@']\n  write: []\n"
+    yaml: "version: '1'\nname: parent\ndatasets:\n- dataset.json\nnested_contracts:\n\
+      - '@CHILD_MANIFEST@'\nfilesystem:\n  read:\n  - dataset.json\n  - src\n  - '@CHILD_MANIFEST@'\n\
+      \  - public-interface.json\n  write: []\nimplementation:\n  sources:\n  - src\n\
+      \  interface:\n  - public-interface.json\n"
   expected:
     valid: false
 - id: nested-contract-missing-manifest-rejected
-  coverage_fingerprint: 701798f388639cf9a35a870dec063cf2
+  coverage_fingerprint: cf7f2ba16709b742826021fab5a0c283
   setup: nested-contract-missing-manifest-rejected
   input:
     operation: manifest
-    yaml: "version: '1'\nname: parent\ndatasets: [dataset.json]\ncoverage_sources:\
-      \ [validator.py]\nnested_contracts: [../sibling/missing.yaml]\nfilesystem:\n\
-      \  read: [dataset.json, validator.py, ../sibling]\n  write: []\n"
+    yaml: "version: '1'\nname: parent\ndatasets:\n- dataset.json\nnested_contracts:\n\
+      - ../sibling/missing.yaml\nfilesystem:\n  read:\n  - dataset.json\n  - src\n\
+      \  - ../sibling\n  - public-interface.json\n  write: []\nimplementation:\n \
+      \ sources:\n  - src\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
 - id: nested-contract-manifest-not-readable
-  coverage_fingerprint: cc900eaf4589c466d665cb476da148d4
+  coverage_fingerprint: f020243d64bf6ea244b706d9769e6e24
   setup: nested-contract-manifest-not-readable
   input:
     operation: manifest
-    yaml: "version: '1'\nname: parent\ndatasets: [dataset.json]\ncoverage_sources:\
-      \ [validator.py]\nnested_contracts: [../sibling/contract.yaml]\nfilesystem:\n\
-      \  read: [dataset.json, validator.py]\n  write: []\n"
+    yaml: "version: '1'\nname: parent\ndatasets:\n- dataset.json\nnested_contracts:\n\
+      - ../sibling/contract.yaml\nfilesystem:\n  read:\n  - dataset.json\n  - src\n\
+      \  - public-interface.json\n  write: []\nimplementation:\n  sources:\n  - src\n\
+      \  interface:\n  - public-interface.json\n"
   expected:
     valid: false
 - id: nested-contract-symlink-rejected
-  coverage_fingerprint: e802e997e68e26b1248a59ff4848b247
+  coverage_fingerprint: a53669d35a5725beae82af3a35b5cdbb
   setup: nested-contract-symlink-rejected
   input:
     operation: manifest
-    yaml: "version: '1'\nname: parent\ndatasets: [dataset.json]\ncoverage_sources:\
-      \ [validator.py]\nnested_contracts: [../sibling/linked.yaml]\nfilesystem:\n\
-      \  read: [dataset.json, validator.py, ../sibling/linked.yaml]\n  write: []\n"
+    yaml: "version: '1'\nname: parent\ndatasets:\n- dataset.json\nnested_contracts:\n\
+      - ../sibling/linked.yaml\nfilesystem:\n  read:\n  - dataset.json\n  - src\n\
+      \  - ../sibling/linked.yaml\n  - public-interface.json\n  write: []\nimplementation:\n\
+      \  sources:\n  - src\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
 - id: nested-contract-empty-component-rejected
-  coverage_fingerprint: e211e258cf16b0759f3d72ec1d5b843c
+  coverage_fingerprint: 3bb1487bd666017fbf6963dbdee4e790
   setup: nested-contract-empty-component-rejected
   input:
     operation: manifest
-    yaml: "version: '1'\nname: parent\ndatasets: [dataset.json]\ncoverage_sources:\
-      \ [validator.py]\nnested_contracts: [../sibling//contract.yaml]\nfilesystem:\n\
-      \  read: [dataset.json, validator.py, ../sibling]\n  write: []\n"
+    yaml: "version: '1'\nname: parent\ndatasets:\n- dataset.json\nnested_contracts:\n\
+      - ../sibling//contract.yaml\nfilesystem:\n  read:\n  - dataset.json\n  - src\n\
+      \  - ../sibling\n  - public-interface.json\n  write: []\nimplementation:\n \
+      \ sources:\n  - src\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
 - id: nested-contract-directory-rejected
-  coverage_fingerprint: 97a14e90ff45d66cd328394c8c3d93fd
+  coverage_fingerprint: 0965ab3bc7414fe98437de23c737bff5
   setup: nested-contract-directory-rejected
   input:
     operation: manifest
-    yaml: "version: '1'\nname: parent\ndatasets: [dataset.json]\ncoverage_sources:\
-      \ [validator.py]\nnested_contracts: [../sibling]\nfilesystem:\n  read: [dataset.json,\
-      \ validator.py, ../sibling]\n  write: []\n"
+    yaml: "version: '1'\nname: parent\ndatasets:\n- dataset.json\nnested_contracts:\n\
+      - ../sibling\nfilesystem:\n  read:\n  - dataset.json\n  - src\n  - ../sibling\n\
+      \  - public-interface.json\n  write: []\nimplementation:\n  sources:\n  - src\n\
+      \  interface:\n  - public-interface.json\n"
   expected:
     valid: false
 - id: nested-contract-file-parent-rejected
-  coverage_fingerprint: fca470e45436999347c751d4c15c1641
+  coverage_fingerprint: 455ebb4b1555951523f1c63d71b3f739
   setup: nested-contract-file-parent-rejected
   input:
     operation: manifest
-    yaml: "version: '1'\nname: parent\ndatasets: [dataset.json]\ncoverage_sources:\
-      \ [validator.py]\nnested_contracts: [../sibling/contract.yaml/child.yaml]\n\
-      filesystem:\n  read: [dataset.json, validator.py, ../sibling/contract.yaml]\n\
-      \  write: []\n"
+    yaml: "version: '1'\nname: parent\ndatasets:\n- dataset.json\nnested_contracts:\n\
+      - ../sibling/contract.yaml/child.yaml\nfilesystem:\n  read:\n  - dataset.json\n\
+      \  - src\n  - ../sibling/contract.yaml\n  - public-interface.json\n  write:\
+      \ []\nimplementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
 - id: nested-contract-current-directory-component
-  coverage_fingerprint: db772020acf4dac89243fe858e17d2f4
+  coverage_fingerprint: 51756a9f4b2bd8c755bafe46a6ebd011
   setup: nested-contract-current-directory-component
   input:
     operation: manifest
-    yaml: "version: '1'\nname: parent\ndatasets: [dataset.json]\ncoverage_sources:\
-      \ [validator.py]\nnested_contracts: [./../sibling/contract.yaml]\nfilesystem:\n\
-      \  read: [dataset.json, validator.py, ../sibling/contract.yaml]\n  write: []\n"
+    yaml: "version: '1'\nname: parent\ndatasets:\n- dataset.json\nnested_contracts:\n\
+      - ./../sibling/contract.yaml\nfilesystem:\n  read:\n  - dataset.json\n  - src\n\
+      \  - ../sibling/contract.yaml\n  - public-interface.json\n  write: []\nimplementation:\n\
+      \  sources:\n  - src\n  interface:\n  - public-interface.json\n"
   expected:
     valid: true
 - id: nested-contract-empty-reference-rejected
-  coverage_fingerprint: 2374cb4fd6e045000e4f6542e91a9b28
+  coverage_fingerprint: 63e621958abe38d666453670ce9f7409
   input:
     operation: manifest
-    yaml: "version: '1'\nname: parent\ndatasets: [dataset.json]\ncoverage_sources:\
-      \ [validator.py]\nnested_contracts: ['']\nfilesystem:\n  read: [dataset.json,\
-      \ validator.py]\n  write: []\n"
+    yaml: "version: '1'\nname: parent\ndatasets:\n- dataset.json\nnested_contracts:\n\
+      - ''\nfilesystem:\n  read:\n  - dataset.json\n  - src\n  - public-interface.json\n\
+      \  write: []\nimplementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
 - id: nested-contract-backslash-rejected
-  coverage_fingerprint: 0cc1fa40cf6c8d0b1bc8df44ad97cea4
+  coverage_fingerprint: 7b324e2e017c4e7e68596303a014e629
   input:
     operation: manifest
-    yaml: "version: '1'\nname: parent\ndatasets: [dataset.json]\ncoverage_sources:\
-      \ [validator.py]\nnested_contracts: ['sibling\\contract.yaml']\nfilesystem:\n\
-      \  read: [dataset.json, validator.py]\n  write: []\n"
+    yaml: "version: '1'\nname: parent\ndatasets:\n- dataset.json\nnested_contracts:\n\
+      - sibling\\contract.yaml\nfilesystem:\n  read:\n  - dataset.json\n  - src\n\
+      \  - public-interface.json\n  write: []\nimplementation:\n  sources:\n  - src\n\
+      \  interface:\n  - public-interface.json\n"
   expected:
     valid: false
 - id: nested-contract-drive-prefix-rejected
-  coverage_fingerprint: 9beed472680b73efcf63751f2335b3ab
+  coverage_fingerprint: 6c6f0b2c9d46574df53d1299396a5449
   input:
     operation: manifest
-    yaml: "version: '1'\nname: parent\ndatasets: [dataset.json]\ncoverage_sources:\
-      \ [validator.py]\nnested_contracts: [C:/contract.yaml]\nfilesystem:\n  read:\
-      \ [dataset.json, validator.py]\n  write: []\n"
+    yaml: "version: '1'\nname: parent\ndatasets:\n- dataset.json\nnested_contracts:\n\
+      - C:/contract.yaml\nfilesystem:\n  read:\n  - dataset.json\n  - src\n  - public-interface.json\n\
+      \  write: []\nimplementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
 - id: nested-contract-alias-must-exist
-  coverage_fingerprint: b08fd70620c0faf2ee5a091ffedf2c3a
+  coverage_fingerprint: ba0116c9c6f885a5e411db22d7b6470c
   input:
     operation: manifest
-    yaml: 'version: ''1''
-
-      name: alias
-
-      datasets: [dataset.json]
-
-      coverage_sources: [validator.py]
-
-      nested_contracts: [''@missing/contract.yaml'']
-
-      filesystem: {read: [dataset.json, validator.py], write: []}
-
-      '
+    yaml: "version: '1'\nname: alias\ndatasets:\n- dataset.json\nnested_contracts:\n\
+      - '@missing/contract.yaml'\nfilesystem:\n  read:\n  - dataset.json\n  - src\n\
+      \  - public-interface.json\n  write: []\nimplementation:\n  sources:\n  - src\n\
+      \  interface:\n  - public-interface.json\n"
   expected:
     valid: false

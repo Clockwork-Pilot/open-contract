@@ -31,17 +31,20 @@ pub enum CaseSpec {
 #[serde(deny_unknown_fields)]
 pub struct CallSpec {
     pub id: String,
+    #[serde(default)]
+    pub interface_id: String,
     pub input: Value,
     pub expected: Option<Value>,
     pub predicate: Option<String>,
     pub coverage_fingerprint: Option<String>,
-    pub setup: Option<String>,
+    pub fixture: Option<String>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct SequenceSpec {
     pub id: String,
+    pub fixture: Option<String>,
     pub steps: Vec<StepSpec>,
 }
 
@@ -49,11 +52,13 @@ pub struct SequenceSpec {
 #[serde(deny_unknown_fields)]
 pub struct StepSpec {
     pub id: String,
+    #[serde(default)]
+    pub interface_id: String,
     pub input: Value,
     pub expected: Option<Value>,
     pub predicate: Option<String>,
     pub coverage_fingerprint: Option<String>,
-    pub setup: Option<String>,
+    pub fixture: Option<String>,
     #[serde(default)]
     pub parallel: bool,
 }
@@ -69,8 +74,11 @@ pub struct ExecutionKey {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ExecutionRequest {
     pub key: ExecutionKey,
+    pub interface_id: String,
     pub input: Value,
-    pub setup: Option<String>,
+    pub fixture: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub case_fixture: Option<String>,
     pub parallel: bool,
 }
 
@@ -429,9 +437,9 @@ impl BatchAdapter for ManifestBatchAdapter {
                 })?;
                 let package_root = tree.root.join(&batch.package_prefix);
                 let mut request = if batch.coverage_fingerprints {
-                    batch_input(manifest, &batch.requests)
+                    batch_input(&batch.manifest, &batch.requests)
                 } else {
-                    batch_input_with_fingerprints(manifest, &batch.requests, false)
+                    batch_input_with_fingerprints(&batch.manifest, &batch.requests, false)
                 };
                 let mut writable_paths = Vec::new();
                 if let Some(directory) = &batch.coverage_html_directory {
@@ -819,6 +827,7 @@ pub fn run_contract_tree_with_fingerprint_mode_and_nested_contracts_and_coverage
                 .schema()
                 .map(|path| manifest.package_root.join(path));
             let dataset = load_dataset_with_schema(&data_path, schema_path.as_deref())?;
+            validate_interface_calls(&dataset, &manifest.interfaces)?;
             let (requests, checks) =
                 flatten_dataset_with_fingerprints(&dataset, require_fingerprints)?;
             let coverage_html_directory = coverage_html_root
@@ -2211,9 +2220,6 @@ fn flatten_dataset_with_fingerprints(
     dataset: &Dataset,
     coverage_fingerprints: bool,
 ) -> Result<(Vec<ExecutionRequest>, Vec<Check>), String> {
-    if dataset.version != 1 {
-        return Err("dataset version must be 1".into());
-    }
     let mut requests = Vec::new();
     let mut checks = Vec::new();
     let mut case_ids = std::collections::HashSet::new();
@@ -2233,15 +2239,17 @@ fn flatten_dataset_with_fingerprints(
                 if coverage_fingerprints {
                     validate_fingerprint(&call.coverage_fingerprint, "case")?;
                 }
-                validate_setup(&call.setup)?;
+                validate_fixture(&call.fixture)?;
                 requests.push(ExecutionRequest {
                     key: ExecutionKey {
                         case_id: call.id.clone(),
                         step_id: None,
                         dataset_id: None,
                     },
+                    interface_id: call.interface_id.clone(),
                     input: call.input.clone(),
-                    setup: call.setup.clone(),
+                    fixture: None,
+                    case_fixture: call.fixture.clone(),
                     parallel: false,
                 });
                 checks.push(Check::Call(call.clone()));
@@ -2254,6 +2262,7 @@ fn flatten_dataset_with_fingerprints(
                     ));
                 }
                 let mut step_ids = std::collections::HashSet::new();
+                validate_fixture(&sequence.fixture)?;
                 for step in &sequence.steps {
                     if step.id.trim().is_empty() || !step_ids.insert(step.id.clone()) {
                         return Err(format!(
@@ -2264,15 +2273,17 @@ fn flatten_dataset_with_fingerprints(
                     if coverage_fingerprints {
                         validate_fingerprint(&step.coverage_fingerprint, "step")?;
                     }
-                    validate_setup(&step.setup)?;
+                    validate_fixture(&step.fixture)?;
                     requests.push(ExecutionRequest {
                         key: ExecutionKey {
                             case_id: sequence.id.clone(),
                             step_id: Some(step.id.clone()),
                             dataset_id: None,
                         },
+                        interface_id: step.interface_id.clone(),
                         input: step.input.clone(),
-                        setup: step.setup.clone(),
+                        fixture: step.fixture.clone(),
+                        case_fixture: sequence.fixture.clone(),
                         parallel: step.parallel,
                     });
                 }
@@ -2286,12 +2297,52 @@ fn flatten_dataset_with_fingerprints(
     Ok((requests, checks))
 }
 
-fn validate_setup(setup: &Option<String>) -> Result<(), String> {
-    if setup
+fn validate_fixture(fixture: &Option<String>) -> Result<(), String> {
+    if fixture
         .as_deref()
         .is_some_and(|value| value.trim().is_empty())
     {
-        return Err("setup must be a non-empty fixture ID when provided".into());
+        return Err("fixture must be a non-empty fixture ID when provided".into());
+    }
+    Ok(())
+}
+
+fn validate_interface_calls(
+    dataset: &Dataset,
+    interfaces: &std::collections::BTreeMap<String, Value>,
+) -> Result<(), String> {
+    let mut ids = std::collections::HashSet::new();
+    for schema in interfaces.values() {
+        let interface = &schema["interface"];
+        if let Some(functions) = interface["functions"].as_object() {
+            ids.extend(functions.keys().cloned());
+        }
+        if let Some(classes) = interface["classes"].as_object() {
+            for (class_name, class) in classes {
+                ids.insert(format!("{class_name}.constructor"));
+                if let Some(properties) = class["properties"].as_object() {
+                    for name in properties.keys() {
+                        ids.insert(format!("{class_name}.{name}"));
+                    }
+                }
+                if let Some(methods) = class["methods"].as_object() {
+                    for name in methods.keys() {
+                        ids.insert(format!("{class_name}.{name}"));
+                    }
+                }
+            }
+        }
+    }
+    let requests = match &dataset.cases {
+        cases => cases.iter().flat_map(|case| match case {
+            CaseSpec::Call(call) => vec![call.interface_id.as_str()],
+            CaseSpec::Sequence(sequence) => sequence.steps.iter().map(|step| step.interface_id.as_str()).collect(),
+        }).collect::<Vec<_>>(),
+    };
+    for interface_id in requests {
+        if interface_id.trim().is_empty() || !ids.contains(interface_id) {
+            return Err(format!("dataset call references unknown interface_id: {interface_id:?}"));
+        }
     }
     Ok(())
 }
@@ -2488,22 +2539,23 @@ fn displayed_result(result: &AdapterResult) -> Option<Value> {
 }
 
 /// Contract-local JSON batch envelope. Paths remain relative to that contract.
-pub fn batch_input(manifest: &Manifest, requests: &[ExecutionRequest]) -> Value {
+pub fn batch_input(manifest: &ManifestPlan, requests: &[ExecutionRequest]) -> Value {
     batch_input_with_fingerprints(manifest, requests, true)
 }
 
 /// Build the language-adapter request. Disabling per-entry fingerprints does
 /// not disable aggregate dataset coverage collection.
 pub fn batch_input_with_fingerprints(
-    manifest: &Manifest,
+    manifest: &ManifestPlan,
     requests: &[ExecutionRequest],
     coverage_fingerprints: bool,
 ) -> Value {
     let mut input = json!({
-        "contract": manifest.name,
+        "contract": manifest.manifest.name,
         "package": ".",
-        "supplemental_tests": manifest.supplemental_tests,
-        "coverage_sources": manifest.coverage_sources,
+        "supplemental_tests": manifest.manifest.supplemental_tests,
+        "coverage_sources": manifest.manifest.coverage_sources,
+        "interfaces": manifest.interfaces,
         "requests": requests,
     });
     if !coverage_fingerprints {

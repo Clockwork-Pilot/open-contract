@@ -1,4 +1,4 @@
-export function validate(input) {
+export function greet(input) {
 	if (typeof input.name !== 'string') {
 		throw new TypeError('name must be a string');
 	}

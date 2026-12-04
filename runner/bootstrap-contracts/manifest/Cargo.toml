@@ -10,8 +10,8 @@ runner-verification = { path = "../verification" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 serde_yaml = "0.9"
+jsonschema = "0.61.2"
 tempfile = "3"
-glob = "0.3"
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ["cfg(coverage)"] }

@@ -75,32 +75,33 @@ cargo run --manifest-path runner/rust/Cargo.toml -- \
   --isolation landlock
 ```
 
-The manifest declares `datasets`, public implementation directories in
-`coverage_sources`, optional `supplemental_tests`, and optional
-`nested_contracts` directly at the top level. File paths are resolved from the
-manifest's package directory; relative paths may use `..` to reach parent
-directories. Resolved files must also be readable under `filesystem.read`.
-Coverage sources should name implementation directories, such as `src/`. The
-runner recursively expands each directory in sorted order and passes the
-resolved file list to the language adapter, so new implementation files under
-that directory are covered automatically. Literal files and globs remain
-available for compatibility. Keep test harnesses, validators, and helpers out
-of implementation directories used for coverage. A coverage source directory
-and its contents must not contain symlinks; the runner rejects them rather than
-following their targets.
+The manifest declares datasets and an `implementation` object. Its `sources`
+list contains contract-local implementation directories, and its `interface`
+list contains JSON interface schema files. The runner recursively expands each
+source directory in sorted order and passes the resolved file list to the
+language adapter, so adding a file under that directory includes it in
+coverage. Source directories and interface files cannot escape the contract
+package or contain symlinks. `implementation.sources` measures only public
+production code exercised by datasets. Dataset validators, interface dispatch
+wrappers, command entrypoints, fixtures, and test helpers are harness code and
+belong under the contract package's `tests/` directory. Dataset data files stay
+at the contract package root. Other contract paths are resolved from the
+manifest's package directory; relative paths may use `..` where that field
+permits it. Files needed by the isolated command must also be readable under
+`filesystem.read`.
 
 Use `directories` to define named directory roots relative to the package and
 refer to them as `@name/path` in path fields. Roots may use `..` to reach parent
-directories. For example:
+directories. Implementation source directories and datasets use their declared
+paths directly. For example:
 
 ```yaml
-directories:
-  source: src
-  tests: tests
-datasets: ["@tests/cases.yaml"]
-coverage_sources: ["@source"]
+datasets: [dataset.yaml]
+implementation:
+  sources: [src]
+  interface: [public-interface.json]
 filesystem:
-  read: ["@source"]
+  read: [src, public-interface.json]
   write: []
 ```
 

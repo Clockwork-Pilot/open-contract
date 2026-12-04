@@ -1,0 +1,10 @@
+{
+  "interface": {
+    "functions": {
+      "validate": {
+        "parameters": {"value": "any"},
+        "returns": "any"
+      }
+    }
+  }
+}

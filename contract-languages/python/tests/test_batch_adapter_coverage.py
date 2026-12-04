@@ -4,9 +4,58 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
+
+from open_contract_language.batch_adapter import run_dataset
 
 
 LANGUAGE_PACKAGE = Path(__file__).parents[1] / "src"
+
+
+def test_interface_wrappers_keep_inputs_state_fixtures_transforms_and_parallel_scopes(tmp_path, monkeypatch):
+    (tmp_path / "implementation.py").write_text(
+        "def left(value):\n    return {'left': value['value'] + 1}\n"
+        "def right(value):\n    return {'right': value['value'] * 2}\n",
+        encoding="utf-8",
+    )
+    monkeypatch.chdir(tmp_path)
+    fixture_calls = []
+    inputs = [{"value": 4}, {"value": 5}]
+    entrypoint = SimpleNamespace()
+    entrypoint.transform = lambda value: {"transformed": value}
+
+    def run_fixture(name, context):
+        fixture_calls.append(name)
+        context["state"]["seed"] = context["state"].get("seed", 0) + 10
+
+    def function_wrapper(interface_id, value, transform, context):
+        assert value is inputs[0] if interface_id == "left" else value is inputs[1]
+        import implementation
+        result = implementation.left(value) if interface_id == "left" else implementation.right(value)
+        return transform(result)
+
+    entrypoint.run_fixture = run_fixture
+    entrypoint.function_wrapper = function_wrapper
+    report = run_dataset(
+        {
+            "package": ".",
+            "coverage_sources": ["implementation.py"],
+            "requests": [
+                {"key": {"dataset_id": "0", "case_id": "parallel", "step_id": "left"}, "interface_id": "left", "input": inputs[0], "case_fixture": "seed", "parallel": True},
+                {"key": {"dataset_id": "0", "case_id": "parallel", "step_id": "right"}, "interface_id": "right", "input": inputs[1], "parallel": True},
+            ],
+        },
+        validator_loader=lambda: entrypoint,
+    )
+    assert fixture_calls == ["seed"]
+    assert [item["output"] for item in report["results"]] == [
+        {"transformed": {"left": 5}}, {"transformed": {"right": 10}}
+    ]
+    assert len(report["coverage_scopes"]) == 2
+    if report["coverage_scopes"][0]["files"] and report["coverage_scopes"][1]["files"]:
+        left_lines = set(report["coverage_scopes"][0]["files"][0]["lines"])
+        right_lines = set(report["coverage_scopes"][1]["files"][0]["lines"])
+        assert left_lines != right_lines
 
 
 def test_coverage_lines_are_normalized_and_subset_of_executable_lines(tmp_path):

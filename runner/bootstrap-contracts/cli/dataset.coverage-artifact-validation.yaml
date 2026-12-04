@@ -22,7 +22,7 @@ cases:
           executable_lines: 1
           percent: 100
           metrics:
-            line: &id002
+            line:
               status: available
               covered: 1
               total: 1
@@ -33,7 +33,7 @@ cases:
               - path: src/validator.py
                 covered: 1
                 total: 1
-            statement: &id001
+            statement:
               status: unavailable
               covered: null
               total: null
@@ -41,10 +41,38 @@ cases:
               minimum_percent: null
               threshold_met: null
               files: []
-            function: *id001
-            branch: *id001
-            region: *id001
-            instantiation: *id001
+            function:
+              status: unavailable
+              covered: null
+              total: null
+              percent: null
+              minimum_percent: null
+              threshold_met: null
+              files: []
+            branch:
+              status: unavailable
+              covered: null
+              total: null
+              percent: null
+              minimum_percent: null
+              threshold_met: null
+              files: []
+            region:
+              status: unavailable
+              covered: null
+              total: null
+              percent: null
+              minimum_percent: null
+              threshold_met: null
+              files: []
+            instantiation:
+              status: unavailable
+              covered: null
+              total: null
+              percent: null
+              minimum_percent: null
+              threshold_met: null
+              files: []
           files:
           - path: src/validator.py
             executable_lines:
@@ -58,12 +86,57 @@ cases:
           percent: 100
           threshold_met: true
           metrics:
-            line: *id002
-            statement: *id001
-            function: *id001
-            branch: *id001
-            region: *id001
-            instantiation: *id001
+            line:
+              status: available
+              covered: 1
+              total: 1
+              percent: 100
+              minimum_percent: 100
+              threshold_met: true
+              files:
+              - path: src/validator.py
+                covered: 1
+                total: 1
+            statement:
+              status: unavailable
+              covered: null
+              total: null
+              percent: null
+              minimum_percent: null
+              threshold_met: null
+              files: []
+            function:
+              status: unavailable
+              covered: null
+              total: null
+              percent: null
+              minimum_percent: null
+              threshold_met: null
+              files: []
+            branch:
+              status: unavailable
+              covered: null
+              total: null
+              percent: null
+              minimum_percent: null
+              threshold_met: null
+              files: []
+            region:
+              status: unavailable
+              covered: null
+              total: null
+              percent: null
+              minimum_percent: null
+              threshold_met: null
+              files: []
+            instantiation:
+              status: unavailable
+              covered: null
+              total: null
+              percent: null
+              minimum_percent: null
+              threshold_met: null
+              files: []
           files:
           - path: src/validator.py
             executable_lines:

@@ -18,4 +18,8 @@ Set `OPEN_CONTRACT_ISOLATION=landlock` or `OPEN_CONTRACT_ISOLATION=bwrap` to
 select an available backend. The same setting is used by `make check-contracts`
 from the repository root.
 
-The manifest declares the validator and dataset as contract files. The contract command imports `run_dataset` from Open Contract’s Python language adapter; it does not parse the manifest or run a dataset itself.
+The validator and contract command live in `tests/` as test code. The public
+greeting function lives in `src/greeting.py`, the only measured Python
+implementation; the dataset stays at the package root. The command imports
+`run_dataset` from Open Contract’s Python language adapter; it does not parse
+the manifest or run a dataset itself.
