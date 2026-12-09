@@ -118,7 +118,7 @@ check-rust-language-adapter:
 	PATH="$(HOME)/.cargo/bin:$(PATH)" $(CARGO) test --manifest-path contract-languages/rust/Cargo.toml
 
 check-rust-nested-contracts:
-	PATH="$(HOME)/.cargo/bin:$(PATH)" sh examples/rust/check.sh
+	PATH="$(HOME)/.cargo/bin:$(PATH)" sh examples/rust/tests/check.sh
 
 check-rust-nested-contracts-html: check-rust-nested-contracts
 	$(LLVM_PROFDATA) merge -sparse .coverage/rust-nested-target/profiles/*.profraw -o .coverage/rust-nested.profdata

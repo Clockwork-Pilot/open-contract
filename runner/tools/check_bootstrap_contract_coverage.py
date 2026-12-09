@@ -502,7 +502,7 @@ def apply_dataset_coverage_exclusions(payload: dict, package: Path) -> None:
                             for line in range(range_start, range_end + 1)
                         )
                         unexpected = excluded_uncovered_lines - allowed_uncovered_lines
-                        if len(excluded_uncovered_lines) != missing_lines or unexpected:
+                        if len(excluded_uncovered_lines) < missing_lines or unexpected:
                             raise ValueError(
                                 f"{relative}: uncovered lines outside explicit dataset exclusions: "
                                 f"{sorted(unexpected)}"

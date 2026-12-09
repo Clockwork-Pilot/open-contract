@@ -1,8 +1,9 @@
 #!/bin/sh
 set -eu
 
-example_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-repo_root=$(CDPATH= cd -- "$example_dir/../.." && pwd)
+script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+repo_root=$(CDPATH= cd -- "$script_dir/../../.." && pwd)
+example_dir="$repo_root/examples/rust"
 parent="$example_dir/parent"
 target_root="$repo_root/.coverage/rust-nested-target"
 profile_root=.open-contract-work
