@@ -51,7 +51,7 @@
           "id": "nested-contract-execution",
           "path": "dataset.nested-contract-execution.json",
           "schema": null,
-          "case_ids_sha256": "de56a9227cac2793ae50d85fed46400066563c7ac281c43fd09c29b97d399892"
+          "case_ids_sha256": "b23b813b55b8b0f49646b35a09ce1ccaae294e53a7148b31c9cad50022324281"
         },
         {
           "id": "sequence-execution",
@@ -261,7 +261,7 @@
           "id": "directory-and-coverage-sources",
           "path": "dataset.directory-and-coverage-sources.yaml",
           "schema": null,
-          "case_ids_sha256": "9c0520f74d64d9b687e83120c4195a7436a68bea93fdef96ce3a410e6c8ce5c5"
+          "case_ids_sha256": "ab1627c4df94e051e58e22a272e089472f205b7af760e42c1ef8186817c5c63c"
         },
         {
           "id": "filesystem-declarations",
@@ -285,7 +285,7 @@
           "id": "manifest-structure-and-validation",
           "path": "dataset.manifest-structure-and-validation.yaml",
           "schema": null,
-          "case_ids_sha256": "5934db630d58ca76010f4cec25f250f72cca2d9e7c9d742436d7b179cf7fdbc6"
+          "case_ids_sha256": "839b625f39f98dacd18126d2f50223e83fd3155c5d0fed68e5b631313fcdfb55"
         },
         {
           "id": "nested-contract-declarations",

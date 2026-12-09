@@ -80,26 +80,6 @@ fn validate_case(package: &PathBuf, case: &DatasetCase) -> Result<(), String> {
             is_allowed(path, &allowed)
         }
         "manifest" => run_manifest_case(input, setup_case)?,
-        "coverage-glob-error" | "coverage-directory-error" => {
-            #[cfg(coverage)]
-            {
-                run_coverage_fixture(operation == "coverage-directory-error")?
-            }
-            #[cfg(not(coverage))]
-            {
-                true
-            }
-        }
-        "public-interface-schema-error-paths" => {
-            #[cfg(coverage)]
-            {
-                runner_manifest::public_interface_schema_error_paths_are_rejected(package)
-            }
-            #[cfg(not(coverage))]
-            {
-                true
-            }
-        }
         "missing-manifest" => {
             let path = input["path"]
                 .as_str()
@@ -130,47 +110,6 @@ fn validate_case(package: &PathBuf, case: &DatasetCase) -> Result<(), String> {
     match_output(&actual, case.expected.as_ref(), case.predicate.as_deref()).map(|_| ())
 }
 
-#[cfg(coverage)]
-fn run_coverage_fixture(expect_directory_error: bool) -> Result<bool, String> {
-    let temp = tempfile::tempdir().map_err(|error| error.to_string())?;
-    let root = temp.path().join("package");
-    let nested = root.join("support/nested");
-    std::fs::create_dir_all(&nested).map_err(|error| error.to_string())?;
-    std::fs::write(
-        root.join("support/helper.py"),
-        "def helper(): return True\n",
-    )
-    .map_err(|error| error.to_string())?;
-    std::fs::write(
-        nested.join("implementation.py"),
-        "def implementation(): return True\n",
-    )
-    .map_err(|error| error.to_string())?;
-    #[cfg(unix)]
-    std::os::unix::net::UnixListener::bind(nested.join("ignored.sock"))
-        .map_err(|error| error.to_string())?;
-    if expect_directory_error {
-        let outside = temp.path().join("outside");
-        std::fs::create_dir(&outside).map_err(|error| error.to_string())?;
-        #[cfg(unix)]
-        std::os::unix::fs::symlink(&outside, nested.join("escape-dir"))
-            .map_err(|error| error.to_string())?;
-        #[cfg(windows)]
-        std::os::windows::fs::symlink_dir(&outside, nested.join("escape-dir"))
-            .map_err(|error| error.to_string())?;
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            std::fs::set_permissions(&nested, std::fs::Permissions::from_mode(0))
-                .map_err(|error| error.to_string())?;
-        }
-    }
-    Ok(runner_manifest::coverage_error_paths_are_rejected(
-        &root,
-        expect_directory_error,
-    ))
-}
-
 fn manifest_setup_case<'a>(
     case_id: &str,
     setup: Option<&'a str>,
@@ -186,7 +125,6 @@ fn manifest_setup_case<'a>(
             | "coverage-source-symlink-escape"
             | "coverage-source-internal-symlink"
             | "coverage-source-directory-symlink-escape"
-            | "coverage-directory-walk-error-is-rejected"
             | "coverage-source-directory-root-symlink-escape"
             | "coverage-source-directory-outside-package"
             | "implementation-interface-symlink-is-rejected"
@@ -244,10 +182,16 @@ fn run_manifest_case(input: &Value, setup_case: Option<&str>) -> Result<bool, St
     .map_err(|error| error.to_string())?;
     std::fs::create_dir_all(root.join("src")).map_err(|error| error.to_string())?;
     std::fs::create_dir_all(root.join("empty-src")).map_err(|error| error.to_string())?;
-    std::fs::write(root.join("src/implementation.py"), "def implementation(): return True\n")
-        .map_err(|error| error.to_string())?;
-    std::fs::write(root.join("public-interface.json"), r#"{"interface":{"functions":{"f":{"parameters":{},"returns":"any"}}}}"#)
-        .map_err(|error| error.to_string())?;
+    std::fs::write(
+        root.join("src/implementation.py"),
+        "def implementation(): return True\n",
+    )
+    .map_err(|error| error.to_string())?;
+    std::fs::write(
+        root.join("public-interface.json"),
+        r#"{"interface":{"functions":{"f":{"parameters":{},"returns":"any"}}}}"#,
+    )
+    .map_err(|error| error.to_string())?;
     std::fs::write(root.join("malformed-interface.json"), "{")
         .map_err(|error| error.to_string())?;
     std::fs::write(root.join("empty-interface.json"), r#"{"interface":{}}"#)
@@ -375,8 +319,11 @@ fn run_manifest_case(input: &Value, setup_case: Option<&str>) -> Result<bool, St
         }
         Some("implementation-interface-symlink-is-rejected") => {
             let outside = temp.path().join("outside-interface.json");
-            std::fs::write(&outside, r#"{"interface":{"functions":{"f":{"parameters":{},"returns":"any"}}}}"#)
-                .map_err(|error| error.to_string())?;
+            std::fs::write(
+                &outside,
+                r#"{"interface":{"functions":{"f":{"parameters":{},"returns":"any"}}}}"#,
+            )
+            .map_err(|error| error.to_string())?;
             std::fs::remove_file(root.join("public-interface.json"))
                 .map_err(|error| error.to_string())?;
             #[cfg(unix)]
@@ -615,10 +562,16 @@ fn write_valid_contract_package(root: &std::path::Path) -> Result<(), String> {
     )
     .map_err(|error| error.to_string())?;
     std::fs::create_dir_all(root.join("src")).map_err(|error| error.to_string())?;
-    std::fs::write(root.join("src/implementation.py"), "def implementation(): return True\n")
-        .map_err(|error| error.to_string())?;
-    std::fs::write(root.join("public-interface.json"), r#"{"interface":{"functions":{"f":{"parameters":{},"returns":"any"}}}}"#)
-        .map_err(|error| error.to_string())?;
+    std::fs::write(
+        root.join("src/implementation.py"),
+        "def implementation(): return True\n",
+    )
+    .map_err(|error| error.to_string())?;
+    std::fs::write(
+        root.join("public-interface.json"),
+        r#"{"interface":{"functions":{"f":{"parameters":{},"returns":"any"}}}}"#,
+    )
+    .map_err(|error| error.to_string())?;
     std::fs::write(
         root.join("contract.yaml"),
         "version: '1'\nname: child\ndatasets: [dataset.json]\nimplementation: {sources: [src], interface: [public-interface.json]}\nfilesystem: {read: [dataset.json, src], write: []}\n",

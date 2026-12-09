@@ -16,9 +16,10 @@ consumer Open Contract packages.
 - Allow a contract to include or reference nested contracts.
 - Let parent contracts declare nested-contract invocations as data; use manifests
   to identify contract files rather than shell commands.
-- When a parent runs a nested contract, stage and execute it inside the parent's
-  single isolation boundary. Running that nested contract independently starts
-  its own isolation boundary.
+- Run every nested contract as its own invocation with its own isolation
+  boundary. A parent may read only a nested contract's declared implementation
+  sources and interface files; child manifests, datasets, tests, and setup
+  files remain runner-only or child-only inputs.
 - Keep runners consistent across supported languages.
 - Open Contract provides isolation and language-adapter interfaces. Contract
   code implements its validators or evaluators in its chosen language.
@@ -29,11 +30,10 @@ consumer Open Contract packages.
   validator runtimes. Do not assume contracts are network services or require
   a network-style protocol.
 - Keep the Rust core in four layers: manifest planning, isolation, batch
-  execution, and output verification. The root executor starts isolation once;
-  its coordinator invokes each contract's declared command once with that
-  contract's complete batch, including nested contracts, inside the same
-  boundary. Verify outputs and evaluate predicates after the batch returns,
-  outside isolation.
+  execution, and output verification. Each contract invocation gets a fresh
+  isolation boundary and its declared command receives that contract's
+  complete batch. Verify outputs and evaluate predicates after the batch
+  returns, outside isolation.
 - Let a contract identify its language adapter with one explicit
   `language_adapter` path to the adapter's `runtime.yaml`. The runner loads only
   that file; it does not map language names to packages. Adapter runtime files
@@ -184,9 +184,8 @@ consumer Open Contract packages.
 - Dogfood Open Contract when its Rust core can run and verify a repository
   contract through the same manifest, isolation, and verification path offered
   to consumers. Keep only the minimal bootstrap needed to reach that point.
-- Collect nested-contract code coverage when the child runs as part of its
-  parent. Combine parent and executed-child coverage in the root report, while
-  reporting case results separately.
+- Collect nested-contract code coverage for each child invocation and include
+  each contract's results and coverage in the root report.
 
 ## Isolation
 

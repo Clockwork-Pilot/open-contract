@@ -33,6 +33,7 @@
       "required": ["command"],
       "additionalProperties": false,
       "properties": {
+        "setup": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}, "description": "Optional command run from the contract package before its invocation tree and isolation boundary are created."},
         "command": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}
       }
     },

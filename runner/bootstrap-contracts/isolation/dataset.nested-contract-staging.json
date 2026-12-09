@@ -25,7 +25,7 @@
         "nested_manifest_exists": true,
         "runtime_manifest_name": null
       },
-      "coverage_fingerprint": "9a98eb7d81abf25d6f5a148a5b7e83e0"
+      "coverage_fingerprint": "7e70caad162d84594d510a8d2e53eaa0"
     },
     {
       "id": "nested-child-reads-parent-directory-tempdir",
@@ -54,7 +54,7 @@
         "success": true
       },
       "predicate": "contains(.stdout, 'parent-directory-grant')",
-      "coverage_fingerprint": "8b75d6d56ef7d755ef27481a5ee9f483"
+      "coverage_fingerprint": "f6b23c8ee041759222d6a2da30d08880"
     },
     {
       "id": "nested-child-reads-parent-directory-landlock",
@@ -83,7 +83,7 @@
         "success": true
       },
       "predicate": "contains(.stdout, 'parent-directory-grant')",
-      "coverage_fingerprint": "4e7a6f972619e340c94a70049f01ad60"
+      "coverage_fingerprint": "51947feaa101a70bc833e203674e21eb"
     },
     {
       "id": "nested-child-parent-directory-is-mounted-bwrap",
@@ -112,7 +112,7 @@
         "success": true
       },
       "predicate": "contains(.stdout, '--ro-bind') AND contains(.stdout, 'shared-data')",
-      "coverage_fingerprint": "cb64ecb179eaa73e0bd07d2b595ae4a5"
+      "coverage_fingerprint": "486ab3c42dbde2b80411ccf16ea0ae05"
     },
     {
       "id": "nested-child-writes-parent-directory-tempdir",
@@ -144,7 +144,7 @@
         "success": true
       },
       "predicate": "contains(.stdout, 'nested-write-grant')",
-      "coverage_fingerprint": "1aaaa8db1cc00fdf2b9a0e57d91570bd"
+      "coverage_fingerprint": "0a7b93c2d403172351e105db59efb8f4"
     },
     {
       "id": "nested-child-writes-parent-directory-landlock",
@@ -176,7 +176,7 @@
         "success": true
       },
       "predicate": "contains(.stdout, 'nested-write-grant')",
-      "coverage_fingerprint": "350a83ac044674851425ae672e768b9e"
+      "coverage_fingerprint": "d7f52c01c6466e0f20beefc19cee579d"
     },
     {
       "id": "nested-child-parent-write-directory-is-mounted-bwrap",
@@ -208,7 +208,7 @@
         "success": true
       },
       "predicate": "contains(.stdout, '--bind') AND contains(.stdout, 'shared-output')",
-      "coverage_fingerprint": "b6086b126916fe5ff153986dddcc6e91"
+      "coverage_fingerprint": "0e85a00bdf54ce3e9cb0013347064c0f"
     },
     {
       "id": "nested-child-tempdir-rejects-absolute-read-outside-tree",
@@ -235,7 +235,7 @@
       },
       "expected": {},
       "predicate": "contains(.error, 'filesystem read path is outside the staged source root')",
-      "coverage_fingerprint": "54fb00b6a7e0282e116f9f61e9a04f96"
+      "coverage_fingerprint": "65eb0be65316a32a8e250fe23bfcf30d"
     },
     {
       "id": "nested-child-tempdir-rejects-absolute-write-outside-tree",
@@ -262,7 +262,7 @@
       },
       "expected": {},
       "predicate": "contains(.error, 'filesystem write path is outside the staged source root')",
-      "coverage_fingerprint": "3c59745678ba650529472eeebf454cd1"
+      "coverage_fingerprint": "88f6a4029c1b0b8c071731629cbec7be"
     },
     {
       "id": "tempdir-nested-contract-rejects-symlink-escape",
@@ -283,7 +283,7 @@
       },
       "expected": {},
       "predicate": "contains(.error, 'nested contract manifest path traverses a symlink')",
-      "coverage_fingerprint": "583c7dbb0752e748ebf8572a989334b4"
+      "coverage_fingerprint": "d20635ee62046efc33d8f489c4dc8998"
     },
     {
       "id": "staged-tree-rejects-invalid-nested-contract-path",
@@ -298,7 +298,7 @@
       "expected": {
         "error_contains": "cannot resolve nested contract manifest"
       },
-      "coverage_fingerprint": "82d2a1e69818265b46c336443f11d0ea"
+      "coverage_fingerprint": "f5354d4be8de766eba323fe291923e93"
     },
     {
       "id": "reject-nested-cycles-and-package-escape",
@@ -309,7 +309,7 @@
         "cycle_rejected": true,
         "package_escape_rejected": true
       },
-      "coverage_fingerprint": "1e541af4d49f70d2986e5e391b8513a2"
+      "coverage_fingerprint": "f0a20d47d8fb0f4e06e40e888d3833a3"
     }
   ]
 }

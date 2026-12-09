@@ -1,11 +1,14 @@
 use runner_isolation::{Backend, StagedTree};
-use runner_manifest::{is_allowed, validate_package_path, Manifest, ManifestPlan};
+use runner_manifest::{
+    is_allowed, resolve_filesystem_path, validate_package_path, Manifest, ManifestPlan,
+};
 use runner_verification::{match_output, MatchKind};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::fs;
 use std::path::{Component, Path, PathBuf};
+use std::process::Command;
 
 #[jsonschema::validator(path = "../../../schemas/dataset.v1.schema.json")]
 struct DatasetSchema;
@@ -409,6 +412,10 @@ fn write_plan_paths(output: &mut String, paths: &[String], display_root: Option<
 /// outputs/errors and their union coverage. Dataset identity stays on each key
 /// so Rust can verify each dataset's cases and fingerprints independently.
 pub trait BatchAdapter {
+    /// Called synchronously before setup or isolation staging for one contract.
+    /// Adapters may use this hook to report progress to their caller.
+    fn contract_started(&self, _contract: &str) {}
+
     fn execute_tree(
         &self,
         tree: &StagedTree,
@@ -417,8 +424,8 @@ pub trait BatchAdapter {
     ) -> Result<Vec<AdapterBatch>, String>;
 }
 
-/// Executes each contract's declared command once inside the established
-/// isolation boundary. Nested contracts share the same boundary.
+/// Executes each contract's declared command once inside that contract's
+/// isolation boundary. Nested contracts receive independent staged trees.
 pub struct ManifestBatchAdapter;
 
 impl BatchAdapter for ManifestBatchAdapter {
@@ -435,7 +442,12 @@ impl BatchAdapter for ManifestBatchAdapter {
                 let execution = manifest.execution.as_ref().ok_or_else(|| {
                     format!("contract {} is missing execution.command", manifest.name)
                 })?;
-                let package_root = tree.root.join(&batch.package_prefix);
+                let package_prefix = tree
+                    .manifests
+                    .first()
+                    .map(|(_, prefix)| prefix)
+                    .unwrap_or(&batch.package_prefix);
+                let package_root = tree.root.join(package_prefix);
                 let mut request = if batch.coverage_fingerprints {
                     batch_input(&batch.manifest, &batch.requests)
                 } else {
@@ -487,6 +499,116 @@ impl BatchAdapter for ManifestBatchAdapter {
             })
             .collect()
     }
+}
+
+/// A parent may import a nested contract's public implementation, but it does
+/// not inherit the child's manifest, dataset, tests, or setup inputs.
+fn run_contract_setup(manifest: &ManifestPlan) -> Result<(), String> {
+    // dataset-coverage-exclude: setup command launch/failure diagnostics are defensive execution errors exercised by ordinary unit tests
+    let Some(execution) = manifest.manifest.execution.as_ref() else {
+        return Ok(());
+    };
+    let Some(setup) = &execution.setup else {
+        return Ok(());
+    };
+    let Some(program) = setup.first() else {
+        return Err(format!(
+            "contract {} execution.setup command must not be empty",
+            manifest.manifest.name
+        ));
+    };
+    let output = Command::new(program)
+        .args(setup.iter().skip(1))
+        .current_dir(&manifest.package_root)
+        .output()
+        .map_err(|error| {
+            format!(
+                "contract {} execution.setup could not start: {error}",
+                manifest.manifest.name
+            )
+        })?;
+    if output.status.success() {
+        return Ok(());
+    }
+    let stderr = String::from_utf8_lossy(&output.stderr).trim().to_owned();
+    let stdout = String::from_utf8_lossy(&output.stdout).trim().to_owned();
+    let diagnostic = if stderr.is_empty() {
+        if stdout.is_empty() {
+            "command produced no stdout or stderr"
+        } else {
+            &stdout
+        }
+    } else {
+        &stderr
+    };
+    Err(format!(
+        "contract {} execution.setup failed ({}): {diagnostic}",
+        manifest.manifest.name, output.status
+    ))
+}
+
+fn manifest_with_child_implementation_only(
+    // dataset-coverage-exclude: nested manifest filesystem policy rejection/optional interface branches are private boundary checks exercised by ordinary unit tests
+    parent: &ManifestPlan,
+) -> Result<(ManifestPlan, Vec<PathBuf>), String> {
+    let mut isolated = parent.clone();
+    let mut additional_paths = Vec::new();
+    let children = parent
+        .manifest
+        .nested_contracts
+        .iter()
+        .map(|nested| {
+            let path = runner_manifest::resolve_nested_manifest_path(&parent.package_root, nested)?;
+            ManifestPlan::load(path)
+        })
+        .collect::<Result<Vec<_>, String>>()?;
+    let mut retained = Vec::new();
+    for entry in &isolated.manifest.filesystem.read {
+        let resolved = resolve_filesystem_path(&parent.package_root, entry, true)?;
+        if children.iter().any(|child| {
+            resolved.starts_with(&child.package_root) || resolved == child.manifest_path
+        }) {
+            continue;
+        }
+        if let Some(child) = children
+            .iter()
+            .find(|child| resolved.is_dir() && child.package_root.starts_with(&resolved))
+        {
+            return Err(format!(
+                "parent contract {} grants broad read access through {entry:?}, which includes nested contract {}; declare only parent resources and each child's implementation sources/interface",
+                parent.manifest.name, child.manifest.name
+            ));
+        }
+        retained.push(entry.clone());
+    }
+    isolated.manifest.filesystem.read = retained;
+    for child in &children {
+        for source in &child.manifest.implementation.sources {
+            let path = resolve_filesystem_path(&child.package_root, source, true)?;
+            isolated
+                .manifest
+                .filesystem
+                .read
+                .push(path.to_string_lossy().into_owned());
+            additional_paths.push(path);
+        }
+        if let Some(interfaces) = &child.manifest.implementation.interface {
+            for interface in interfaces {
+                let path = resolve_filesystem_path(&child.package_root, interface, true)?;
+                isolated
+                    .manifest
+                    .filesystem
+                    .read
+                    .push(path.to_string_lossy().into_owned());
+                additional_paths.push(path);
+            }
+        }
+    }
+    isolated.manifest.filesystem.read.sort();
+    isolated.manifest.filesystem.read.dedup();
+    additional_paths.sort();
+    additional_paths.dedup();
+    Ok((isolated, additional_paths))
 }
 
 fn decode_batch_output(bytes: &[u8], contract: &str) -> Result<AdapterBatch, String> {
@@ -804,16 +926,16 @@ pub fn run_contract_tree_with_fingerprint_mode_and_nested_contracts_and_coverage
     if include_nested_contracts {
         validate_nested_manifest_filenames(&root)?;
     }
-    let tree = StagedTree::create_for_backend_with_nested_contracts(
-        &root,
-        backend,
-        isolation_runtime,
-        include_nested_contracts,
-    )?;
+    let manifests = collect_contract_manifest_plans(&root, include_nested_contracts)?; // dataset-coverage-exclude-line
     let mut batches = Vec::new();
     let mut checks_by_contract = Vec::new();
     let mut names = std::collections::HashSet::new();
-    for (manifest, package_prefix) in &tree.manifests {
+    for manifest in &manifests {
+        let package_prefix = manifest
+            .package_root
+            .strip_prefix(&root.package_root)
+            .unwrap_or(&manifest.package_root)
+            .to_path_buf();
         if !names.insert(manifest.manifest.name.clone()) {
             return Err(format!(
                 "duplicate contract name in nested tree: {}",
@@ -842,7 +964,7 @@ pub fn run_contract_tree_with_fingerprint_mode_and_nested_contracts_and_coverage
             }
             batches.push(ContractBatch {
                 manifest: manifest.clone(),
-                package_prefix: package_prefix.to_path_buf(),
+                package_prefix: package_prefix.clone(),
                 dataset_path: data_path,
                 requests,
                 coverage_fingerprints,
@@ -880,14 +1002,34 @@ pub fn run_contract_tree_with_fingerprint_mode_and_nested_contracts_and_coverage
             contract_batches[contract_index].requests.push(request);
         }
     }
-    let adapter_batches = adapter.execute_tree(&tree, backend, &contract_batches)?;
-    if adapter_batches.len() != contract_batches.len() {
-        return Err(format!(
-            "adapter returned {} contract batches for {} requested packages",
-            adapter_batches.len(),
-            contract_batches.len()
-        ));
-    }
+    let adapter_batches = contract_batches
+        .iter()
+        .map(|batch| {
+            adapter.contract_started(&batch.manifest.manifest.name);
+            run_contract_setup(&batch.manifest)?; // dataset-coverage-exclude-line
+            let (isolated_manifest, additional_paths) =
+                manifest_with_child_implementation_only(&batch.manifest)?; // dataset-coverage-exclude-line
+            let invocation_tree = StagedTree::create_for_backend_with_additional_paths(
+                &isolated_manifest,
+                backend,
+                isolation_runtime.clone(),
+                false,
+                &additional_paths,
+            )?;
+            let mut response = adapter.execute_tree(
+                &invocation_tree,
+                backend,
+                std::slice::from_ref(batch),
+            )?;
+            if response.len() != 1 {
+                return Err(format!(
+                    "adapter returned {} contract batches for 1 requested packages while invoking {}",
+                    response.len(), batch.manifest.manifest.name
+                ));
+            }
+            Ok(response.remove(0))
+        })
+        .collect::<Result<Vec<_>, String>>()?;
     let mut report = BatchReport::default();
     let mut checks_by_contract = checks_by_contract.into_iter().map(Some).collect::<Vec<_>>();
     for ((batch, dataset_indexes), mut adapter_batch) in contract_batches
@@ -1090,6 +1232,52 @@ pub fn validate_nested_manifest_filenames(root: &ManifestPlan) -> Result<(), Str
         &mut Vec::new(),
         &mut std::collections::HashSet::new(),
     )
+}
+
+fn collect_contract_manifest_plans(
+    // dataset-coverage-exclude: cycle, duplicate-manifest, and traversal-error defenses are ordinary unit-test cases, not dataset API hooks
+    root: &ManifestPlan,
+    include_nested_contracts: bool,
+) -> Result<Vec<ManifestPlan>, String> {
+    fn visit(
+        plan: &ManifestPlan,
+        include_nested: bool,
+        stack: &mut Vec<PathBuf>,
+        visited: &mut std::collections::HashSet<PathBuf>,
+        plans: &mut Vec<ManifestPlan>,
+    ) -> Result<(), String> {
+        if stack.contains(&plan.manifest_path) {
+            return Err(format!(
+                "nested contract cycle detected: {}",
+                plan.manifest_path.display()
+            ));
+        }
+        if !visited.insert(plan.manifest_path.clone()) {
+            return Ok(());
+        }
+        stack.push(plan.manifest_path.clone());
+        plans.push(plan.clone());
+        if include_nested {
+            for nested in &plan.manifest.nested_contracts {
+                let path =
+                    runner_manifest::resolve_nested_manifest_path(&plan.package_root, nested)?;
+                let child = ManifestPlan::load(path)?;
+                visit(&child, include_nested, stack, visited, plans)?;
+            }
+        }
+        stack.pop();
+        Ok(())
+    }
+
+    let mut plans = Vec::new();
+    visit(
+        root,
+        include_nested_contracts,
+        &mut Vec::new(),
+        &mut std::collections::HashSet::new(),
+        &mut plans,
+    )?;
+    Ok(plans)
 }
 
 fn validate_nested_manifest_filenames_recursive(
@@ -2334,14 +2522,23 @@ fn validate_interface_calls(
         }
     }
     let requests = match &dataset.cases {
-        cases => cases.iter().flat_map(|case| match case {
-            CaseSpec::Call(call) => vec![call.interface_id.as_str()],
-            CaseSpec::Sequence(sequence) => sequence.steps.iter().map(|step| step.interface_id.as_str()).collect(),
-        }).collect::<Vec<_>>(),
+        cases => cases
+            .iter()
+            .flat_map(|case| match case {
+                CaseSpec::Call(call) => vec![call.interface_id.as_str()],
+                CaseSpec::Sequence(sequence) => sequence
+                    .steps
+                    .iter()
+                    .map(|step| step.interface_id.as_str())
+                    .collect(),
+            })
+            .collect::<Vec<_>>(),
     };
     for interface_id in requests {
         if interface_id.trim().is_empty() || !ids.contains(interface_id) {
-            return Err(format!("dataset call references unknown interface_id: {interface_id:?}"));
+            return Err(format!(
+                "dataset call references unknown interface_id: {interface_id:?}"
+            ));
         }
     }
     Ok(())

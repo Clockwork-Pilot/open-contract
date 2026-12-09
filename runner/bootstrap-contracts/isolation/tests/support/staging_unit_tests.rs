@@ -70,6 +70,7 @@ fn exercise_copy_error_paths_inner() -> Result<(), String> {
         true,
         None,
         true,
+        &[],
         &mut |path| fs::File::create(path),
         &mut |_| Err(std::io::Error::other("injected directory creation failure")),
     )
@@ -88,6 +89,7 @@ fn exercise_copy_error_paths_inner() -> Result<(), String> {
         true,
         None,
         true,
+        &[],
         &mut |path| fs::File::create(path),
         &mut |_| {
             Err(std::io::Error::other(
@@ -124,6 +126,7 @@ fn exercise_copy_error_paths_inner() -> Result<(), String> {
         true,
         None,
         true,
+        &[],
         &mut |path| fs::File::create(path),
         &mut |path| fs::create_dir_all(path),
     )

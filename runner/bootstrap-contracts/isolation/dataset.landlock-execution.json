@@ -15,7 +15,7 @@
         "stdout": "restricted command",
         "success": true
       },
-      "coverage_fingerprint": "c38c5357ffbead5cd987f3e2eea7726d"
+      "coverage_fingerprint": "d7341155bbc4e95b2774f574a26c27cb"
     },
     {
       "id": "landlock-open-rule-path-failure",
@@ -30,7 +30,7 @@
       "expected": {
         "error_contains": "cannot open Landlock rule path"
       },
-      "coverage_fingerprint": "251b7d910fb8d094c9ef2e6da2eac71d"
+      "coverage_fingerprint": "5d1d8cdfb9c43804704bf62580950117"
     },
     {
       "id": "landlock-abi-query-failure",
@@ -45,7 +45,7 @@
       "expected": {
         "error_contains": "Operation not permitted"
       },
-      "coverage_fingerprint": "f81b97a430bbb6de2817db43e220ad8e"
+      "coverage_fingerprint": "fa627c31abe87a42861cc449d7ae51b4"
     },
     {
       "id": "landlock-ruleset-create-failure",
@@ -60,7 +60,7 @@
       "expected": {
         "error_contains": "Operation not permitted"
       },
-      "coverage_fingerprint": "4c4a23185424a0db916c1d55c5d155dd"
+      "coverage_fingerprint": "4e202ae5938e0dd2d1ef91d8df380d55"
     },
     {
       "id": "landlock-add-path-rule-failure",
@@ -75,7 +75,7 @@
       "expected": {
         "error_contains": "Operation not permitted"
       },
-      "coverage_fingerprint": "b955f2656da2ccef97bb5eaf0e732af5"
+      "coverage_fingerprint": "5de8dae61173ede0219a17f3a49f920b"
     },
     {
       "id": "landlock-set-no-new-privileges-failure",
@@ -90,7 +90,7 @@
       "expected": {
         "error_contains": "Operation not permitted"
       },
-      "coverage_fingerprint": "a63a5c683c461777005f061334acc71d"
+      "coverage_fingerprint": "189551cfe627ee40534b3d6588281664"
     },
     {
       "id": "landlock-restrict-self-failure",
@@ -105,7 +105,7 @@
       "expected": {
         "error_contains": "Operation not permitted"
       },
-      "coverage_fingerprint": "a63a5c683c461777005f061334acc71d"
+      "coverage_fingerprint": "189551cfe627ee40534b3d6588281664"
     },
     {
       "id": "landlock-denies-private-file-read",
@@ -115,7 +115,7 @@
       "expected": {
         "denied": true
       },
-      "coverage_fingerprint": "c38c5357ffbead5cd987f3e2eea7726d"
+      "coverage_fingerprint": "d7341155bbc4e95b2774f574a26c27cb"
     },
     {
       "id": "landlock-uses-default-language-environment",
@@ -130,7 +130,7 @@
       "expected": {
         "success": true
       },
-      "coverage_fingerprint": "c38c5357ffbead5cd987f3e2eea7726d"
+      "coverage_fingerprint": "d7341155bbc4e95b2774f574a26c27cb"
     },
     {
       "id": "landlock-installation-failure-scenarios",
@@ -145,7 +145,7 @@
       "expected": {
         "success": true
       },
-      "coverage_fingerprint": "d99a5a7098a683765c65eddc6d0e772b"
+      "coverage_fingerprint": "8e2d4e6df806fc31b5a000a51b42eafd"
     },
     {
       "id": "command-landlock-reports-missing-root",
@@ -160,7 +160,7 @@
       "expected": {
         "error_contains": "No such file"
       },
-      "coverage_fingerprint": "01b2c903851a76b8dacc8ea5f11e8cbc"
+      "coverage_fingerprint": "ac23e23df5d5a26032ed6157b0eac6dd"
     },
     {
       "id": "command-landlock-reports-missing-staged-support",
@@ -175,7 +175,7 @@
       "expected": {
         "error_contains": "No such file"
       },
-      "coverage_fingerprint": "81ab22cd664b000aaa9008fef11f9288"
+      "coverage_fingerprint": "f9cb0cf5f270e468acfc2894bc9f2d7a"
     },
     {
       "id": "command-landlock-reports-missing-staged-write-file",
@@ -190,7 +190,7 @@
       "expected": {
         "error_contains": "reports/result.json"
       },
-      "coverage_fingerprint": "1436bc1722dca20241f759e878e82f77"
+      "coverage_fingerprint": "c495f360056941b7c210da4027a53233"
     }
   ]
 }

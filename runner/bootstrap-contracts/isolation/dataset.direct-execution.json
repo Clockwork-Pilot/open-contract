@@ -25,7 +25,7 @@
         "success": true,
         "stdout": ""
       },
-      "coverage_fingerprint": "86aeb0e9119f48be71c3902a8c66dd26"
+      "coverage_fingerprint": "6d607e4c523b4248d997e3be821d71e6"
     },
     {
       "id": "direct-backend-reports-write-file-creation-error",
@@ -45,7 +45,7 @@
       },
       "expected": {},
       "predicate": "exists(.error)",
-      "coverage_fingerprint": "2ce5da12054ed76b211e2cc5a4f1985d"
+      "coverage_fingerprint": "883580987fe2723ac99734a76a8e8ae9"
     },
     {
       "id": "direct-backend-reports-write-parent-error",
@@ -66,7 +66,7 @@
       },
       "expected": {},
       "predicate": "contains(.error, 'File exists')",
-      "coverage_fingerprint": "d6d170ed88bae6a4ef10ab8f91a1ca14"
+      "coverage_fingerprint": "43aced4e20fcf38f2fec97aaed31c3d3"
     },
     {
       "id": "direct-backend-reports-write-directory-error",
@@ -87,7 +87,7 @@
       },
       "expected": {},
       "predicate": "exists(.error)",
-      "coverage_fingerprint": "cd992326cb7e6bb6501bc4d112fe62bf"
+      "coverage_fingerprint": "5a61174675a3c1f572cd01b6d177c198"
     },
     {
       "id": "direct-backend-at-reports-write-error",
@@ -108,7 +108,7 @@
       },
       "expected": {},
       "predicate": "exists(.error)",
-      "coverage_fingerprint": "ba5fbc2491e366a657dab7643c6f0ee4"
+      "coverage_fingerprint": "158023d7a2b5b4b72450dc0642d5d381"
     },
     {
       "id": "direct-backend-reports-missing-source-root",
@@ -129,7 +129,7 @@
       },
       "expected": {},
       "predicate": "exists(.error)",
-      "coverage_fingerprint": "9dabb4bdcb1bb5536596a5bcf02f849b"
+      "coverage_fingerprint": "b8d5c9b2b9bafe1e6e82bf33a3c37df6"
     },
     {
       "id": "direct-backend-at-reports-missing-source-root",
@@ -151,7 +151,7 @@
       },
       "expected": {},
       "predicate": "exists(.error)",
-      "coverage_fingerprint": "c7a2dde3b1ac35df073fe996a727d581"
+      "coverage_fingerprint": "30cf4a39d3efea10bb3b96bef0eb3b3a"
     }
   ]
 }

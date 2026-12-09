@@ -1,13 +1,31 @@
 use runner_batch::{
     has_open_contract_filename,
     run_contract_tree_with_fingerprint_mode_and_nested_contracts_and_coverage_html,
-    show_isolation_plan, BatchReport, FingerprintMode, ManifestBatchAdapter,
+    show_isolation_plan, AdapterBatch, BatchAdapter, BatchReport, ContractBatch, FingerprintMode,
+    ManifestBatchAdapter,
 };
 use runner_errors::ContractError;
-use runner_isolation::{auto_backend, Backend};
+use runner_isolation::{auto_backend, Backend, StagedTree};
 use serde_json::{json, Value};
 use std::fs;
 use std::path::PathBuf;
+
+struct ProgressManifestBatchAdapter;
+
+impl BatchAdapter for ProgressManifestBatchAdapter {
+    fn contract_started(&self, contract: &str) {
+        eprintln!("Checking contract {contract}...");
+    }
+
+    fn execute_tree(
+        &self,
+        tree: &StagedTree,
+        backend: Backend,
+        batches: &[ContractBatch],
+    ) -> Result<Vec<AdapterBatch>, String> {
+        ManifestBatchAdapter.execute_tree(tree, backend, batches)
+    }
+}
 
 #[derive(Debug, Eq, PartialEq)]
 pub struct CliOutput {
@@ -158,7 +176,7 @@ fn run(mut args: impl Iterator<Item = String>, stdout: &mut String) -> Result<()
         fingerprint_mode,
         include_nested_contracts,
         coverage_html.as_deref(),
-        &ManifestBatchAdapter,
+        &ProgressManifestBatchAdapter,
     )
     .map_err(|error| ContractError::from((2, error)).context("contract execution"))?;
     write_adapter_coverage_reports(&coverage_report, &report)?;

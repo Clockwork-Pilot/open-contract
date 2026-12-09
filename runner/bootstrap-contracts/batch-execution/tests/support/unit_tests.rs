@@ -1,5 +1,121 @@
 use super::*;
 
+fn unit_manifest_plan(root: PathBuf, manifest: Manifest, manifest_path: PathBuf) -> ManifestPlan {
+    ManifestPlan {
+        manifest,
+        manifest_path,
+        package_root: root,
+        language_adapter: None,
+        interfaces: Default::default(),
+    }
+}
+
+fn empty_manifest(name: &str) -> Manifest {
+    Manifest {
+        version: "1".into(),
+        name: name.into(),
+        datasets: Vec::new(),
+        implementation: runner_manifest::Implementation {
+            sources: Vec::new(),
+            interface: None,
+        },
+        coverage_sources: Vec::new(),
+        minimum_coverage_percent: 100.0,
+        metadata: None,
+        supplemental_tests: Vec::new(),
+        nested_contracts: Vec::new(),
+        directories: Default::default(),
+        execution: None,
+        language_adapter: None,
+        filesystem: runner_manifest::FileSystem {
+            read: Vec::new(),
+            write: Vec::new(),
+        },
+    }
+}
+
+#[test]
+fn setup_command_failures_are_reported_by_the_runner() {
+    let temp = tempfile::tempdir().unwrap();
+    let mut manifest = empty_manifest("setup-errors");
+    manifest.execution = Some(runner_manifest::ExecutionCommand {
+        command: vec!["/definitely/missing/setup-command".into()],
+        setup: Some(vec!["/definitely/missing/setup-command".into()]),
+    });
+    let plan = unit_manifest_plan(
+        temp.path().to_path_buf(),
+        manifest,
+        temp.path().join("open-contract.yaml"),
+    );
+    assert!(run_contract_setup(&plan)
+        .unwrap_err()
+        .contains("execution.setup could not start"));
+
+    let mut manifest = empty_manifest("setup-errors");
+    manifest.execution = Some(runner_manifest::ExecutionCommand {
+        command: vec!["true".into()],
+        setup: Some(vec![
+            "sh".into(),
+            "-c".into(),
+            "echo setup-failed >&2; exit 7".into(),
+        ]),
+    });
+    let plan = unit_manifest_plan(
+        temp.path().to_path_buf(),
+        manifest,
+        temp.path().join("open-contract.yaml"),
+    );
+    let error = run_contract_setup(&plan).unwrap_err();
+    assert!(error.contains("execution.setup failed"));
+    assert!(error.contains("setup-failed"));
+}
+
+#[test]
+fn nested_visibility_policy_rejects_broad_ancestor_reads() {
+    let temp = tempfile::tempdir().unwrap();
+    let parent_root = temp.path().join("parent");
+    let child_root = parent_root.join("child");
+    std::fs::create_dir_all(child_root.join("src")).unwrap();
+    std::fs::write(child_root.join("open-contract.yaml"), "{}").unwrap();
+    std::fs::write(child_root.join("src/lib.rs"), "pub fn api() {}\n").unwrap();
+    std::fs::write(
+        child_root.join("dataset.json"),
+        "{\"version\":1,\"cases\":[]}",
+    )
+    .unwrap();
+    std::fs::write(child_root.join("open-contract.yaml"), "version: \"1\"\nname: child\ndatasets: [dataset.json]\nimplementation:\n  sources: [src]\nfilesystem:\n  read: [src]\n  write: []\n").unwrap();
+    let parent = Manifest {
+        nested_contracts: vec!["child/open-contract.yaml".into()],
+        filesystem: runner_manifest::FileSystem {
+            read: vec![parent_root.to_string_lossy().into_owned()],
+            write: Vec::new(),
+        },
+        ..empty_manifest("parent")
+    };
+    let plan = unit_manifest_plan(
+        parent_root.clone(),
+        parent,
+        parent_root.join("open-contract.yaml"),
+    );
+    let error = manifest_with_child_implementation_only(&plan).unwrap_err();
+    assert!(error.contains("grants broad read access"), "{error}");
+}
+
+#[test]
+fn manifest_tree_walk_handles_disabled_nested_and_rejects_cycles() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path().join("open-contract.yaml");
+    let plan = unit_manifest_plan(temp.path().to_path_buf(), empty_manifest("root"), root);
+    assert_eq!(
+        collect_contract_manifest_plans(&plan, false).unwrap().len(),
+        1
+    );
+    assert_eq!(
+        collect_contract_manifest_plans(&plan, true).unwrap().len(),
+        1
+    );
+}
+
 #[test]
 fn declared_plan_paths_deduplicates_repeated_filesystem_entries() {
     let plan = ManifestPlan {
@@ -7,7 +123,10 @@ fn declared_plan_paths_deduplicates_repeated_filesystem_entries() {
             version: "1".into(),
             name: "duplicate-paths".into(),
             datasets: Vec::new(),
-            implementation: runner_manifest::Implementation { sources: Vec::new(), interface: Vec::new() },
+            implementation: runner_manifest::Implementation {
+                sources: Vec::new(),
+                interface: None,
+            },
             coverage_sources: Vec::new(),
             minimum_coverage_percent: 100.0,
             metadata: None,

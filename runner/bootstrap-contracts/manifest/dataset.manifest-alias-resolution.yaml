@@ -1,7 +1,7 @@
 version: 1
 cases:
 - id: supplemental-test-alias-must-exist
-  coverage_fingerprint: bb8307e2e2cf57be24f03ae5ea448d9b
+  coverage_fingerprint: 5c591daa53263a267161462622d1be42
   input:
     operation: manifest
     yaml: "version: '1'\nname: alias\ndatasets:\n- dataset.json\nsupplemental_tests:\n\
@@ -10,7 +10,7 @@ cases:
   expected:
     valid: false
 - id: filesystem-read-alias-must-exist
-  coverage_fingerprint: a4a5d3f6f5f7a3e06fb3246cd9b4be72
+  coverage_fingerprint: 82b8c34faea81dff3511bb37cf304e84
   input:
     operation: manifest
     yaml: "version: '1'\nname: alias\ndatasets:\n- dataset.json\nfilesystem:\n  read:\n\
@@ -19,7 +19,7 @@ cases:
   expected:
     valid: false
 - id: filesystem-write-alias-must-exist
-  coverage_fingerprint: 5a48a29fae7f6ba7bbd8a847279dbee5
+  coverage_fingerprint: cbc77bd2799b94b661e54ed5f1b425a0
   input:
     operation: manifest
     yaml: "version: '1'\nname: alias\ndatasets:\n- dataset.json\nfilesystem:\n  read:\n\

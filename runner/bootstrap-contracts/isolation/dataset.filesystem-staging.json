@@ -16,7 +16,7 @@
       "expected": {
         "created": true
       },
-      "coverage_fingerprint": "b2f6af59d31f6f01d085e097e6e611cc"
+      "coverage_fingerprint": "9370c049048a24f5ecec35c02f285c32"
     },
     {
       "id": "stage-backend-tempdir-allows-relative-read-path",
@@ -34,7 +34,7 @@
       "expected": {
         "read_paths_absolute": false
       },
-      "coverage_fingerprint": "2f4b454bc88330666703d00c741f777f"
+      "coverage_fingerprint": "f0465709cc50e9fe0d2ff3a0a8124231"
     },
     {
       "id": "stage-backend-tempdir-allows-relative-write-path",
@@ -52,7 +52,7 @@
       "expected": {
         "write_paths_absolute": false
       },
-      "coverage_fingerprint": "d2708d0907ddf9074675a2b8ac53f0e2"
+      "coverage_fingerprint": "8af7d0ebe2ada49e005b5accc4714822"
     },
     {
       "id": "stage-backend-tempdir-write-file-under-existing-file",
@@ -72,7 +72,7 @@
       },
       "expected": {},
       "predicate": "exists(.error)",
-      "coverage_fingerprint": "98e045e53ba99a90cb98958e7ac720fe"
+      "coverage_fingerprint": "e5e5677328049a29f8c6fec537fd2f16"
     },
     {
       "id": "stage-backend-tempdir-write-directory-under-existing-file",
@@ -92,7 +92,7 @@
       },
       "expected": {},
       "predicate": "exists(.error)",
-      "coverage_fingerprint": "98e045e53ba99a90cb98958e7ac720fe"
+      "coverage_fingerprint": "e5e5677328049a29f8c6fec537fd2f16"
     },
     {
       "id": "tempdir-read-rejects-recursive-symlink-escape",
@@ -110,7 +110,7 @@
       },
       "expected": {},
       "predicate": "contains(.error, 'staging source escapes package')",
-      "coverage_fingerprint": "59e0d56f936697913cf285211d6ca305"
+      "coverage_fingerprint": "fb3ee611e460089e252b060d7efa9cef"
     },
     {
       "id": "stage-backend-none-uses-source-tree",
@@ -131,7 +131,7 @@
         "nested_manifest_exists": true,
         "runtime_manifest_name": null
       },
-      "coverage_fingerprint": "565c7ba16b6778cbe05a0fe9b93cb5b3"
+      "coverage_fingerprint": "d8d5f3ac6697be71c56f69c0bb04f2c8"
     },
     {
       "id": "stage-backend-none-rejects-write-path-under-file",
@@ -148,7 +148,7 @@
       },
       "expected": {},
       "predicate": "exists(.error)",
-      "coverage_fingerprint": "5d45ae4c52769dff2d8eeb12a2f3f63b"
+      "coverage_fingerprint": "56c747cd6e5130535a33017cb39b3290"
     },
     {
       "id": "stage-backend-bwrap-uses-source-root",
@@ -169,7 +169,7 @@
         "success": true
       },
       "predicate": "contains(.stdout, 'runner/bootstrap-contracts/isolation')",
-      "coverage_fingerprint": "a50bdb714091b32ad506b8748fb37e3d"
+      "coverage_fingerprint": "d63f04e503bf94f7ba789301876263bf"
     },
     {
       "id": "stage-backend-bwrap-reports-missing-root",
@@ -190,7 +190,7 @@
       },
       "expected": {},
       "predicate": "exists(.error)",
-      "coverage_fingerprint": "202e25509ad6b2d193a6027486589290"
+      "coverage_fingerprint": "15d65069fd2382217a4bf7030a71c496"
     },
     {
       "id": "stage-backend-rejects-malformed-runtime",
@@ -209,7 +209,7 @@
       },
       "expected": {},
       "predicate": "exists(.error)",
-      "coverage_fingerprint": "83fa5a3086805f274e34a47edafdd3c8"
+      "coverage_fingerprint": "ae01f4f191d6f92c2019e1b904bc3d43"
     },
     {
       "id": "stage-backend-bwrap-uses-embedded-runtime",
@@ -230,7 +230,7 @@
         "nested_manifest_exists": true,
         "runtime_manifest_name": "bwrap"
       },
-      "coverage_fingerprint": "412f6cff17506eb9b1178d37384abefc"
+      "coverage_fingerprint": "e3d916d2e5d51884e12b7bd9b9a281c5"
     },
     {
       "id": "stage-backend-landlock-uses-source-tree",
@@ -251,7 +251,7 @@
         "nested_manifest_exists": true,
         "runtime_manifest_name": "landlock"
       },
-      "coverage_fingerprint": "c30bfc981415769031b94748eb70df32"
+      "coverage_fingerprint": "da41e013e79a075ede7c97fed7fcdc1a"
     },
     {
       "id": "stage-backend-rejects-runtime-manifest-for-none",
@@ -270,7 +270,7 @@
       "expected": {
         "error": "--isolation-runtime cannot be used with --isolation none"
       },
-      "coverage_fingerprint": "5b0535ccb56e3c00ca1cba71590323c1"
+      "coverage_fingerprint": "0bdaedc1c0eb38af9f4704fe89beaab2"
     },
     {
       "id": "stage-backend-rejects-runtime-manifest-for-tempdir",
@@ -289,7 +289,7 @@
       "expected": {
         "error": "--isolation-runtime cannot be used with --isolation tempdir"
       },
-      "coverage_fingerprint": "787281465968f256b5d47eb5030714df"
+      "coverage_fingerprint": "51888b179abb7a280bf2d77cf9ad4bb8"
     },
     {
       "id": "staged-tree-rejects-unusable-temporary-directory",
@@ -310,7 +310,7 @@
       "expected": {
         "error_contains": "Not a directory"
       },
-      "coverage_fingerprint": "66ecb7a6780e813d50a0c861147f2219"
+      "coverage_fingerprint": "5ce6c84aaf3a72e528fb7a0e0c51da08"
     },
     {
       "id": "staged-tree-rejects-missing-read-source",
@@ -328,7 +328,7 @@
         "error": "cannot resolve filesystem path \"missing-source\": No such file or directory (os error 2)"
       },
       "predicate": "contains(.error, 'No such file')",
-      "coverage_fingerprint": "ab241996f2e7713ed6328b5e587da8b0"
+      "coverage_fingerprint": "1af52518e79b1b818c49d6141bfe5b01"
     },
     {
       "id": "staged-tree-rejects-write-file-under-file",
@@ -345,7 +345,7 @@
       "expected": {
         "error_contains": "Not a directory"
       },
-      "coverage_fingerprint": "90ee242eeb84061fcbc531867acbdaa1"
+      "coverage_fingerprint": "9d73ae4bfd25b7048503d188a89b2b0e"
     },
     {
       "id": "staged-tree-rejects-write-directory-under-file",
@@ -362,7 +362,7 @@
       "expected": {
         "error_contains": "Not a directory"
       },
-      "coverage_fingerprint": "90ee242eeb84061fcbc531867acbdaa1"
+      "coverage_fingerprint": "9d73ae4bfd25b7048503d188a89b2b0e"
     },
     {
       "id": "staged-tree-rejects-invalid-nested-manifest",
@@ -377,7 +377,7 @@
       "expected": {
         "error_contains": "not a regular file"
       },
-      "coverage_fingerprint": "82d2a1e69818265b46c336443f11d0ea"
+      "coverage_fingerprint": "f5354d4be8de766eba323fe291923e93"
     },
     {
       "id": "stage-contract-package-tree",
@@ -393,7 +393,7 @@
         "stdout": "def identity(value):\n    return value\n",
         "success": true
       },
-      "coverage_fingerprint": "c38c5357ffbead5cd987f3e2eea7726d"
+      "coverage_fingerprint": "d7341155bbc4e95b2774f574a26c27cb"
     },
     {
       "id": "staging-copy-error-paths",
@@ -408,7 +408,7 @@
       "expected": {
         "success": true
       },
-      "coverage_fingerprint": "0664dbbff1e10315a4e4ae15fe64f3ca"
+      "coverage_fingerprint": "6a05312d196324f7b5b0f90afbd0ba1a"
     }
   ]
 }

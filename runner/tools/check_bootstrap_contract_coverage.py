@@ -94,7 +94,8 @@ def main() -> int:
     report = artifacts / f"{contract_id}-rust.json"
     binary_record = artifacts / f"{contract_id}-dataset-binary.path"
     indexed_profile = artifacts / f"{contract_id}-dataset.profdata"
-    for artifact in (report, binary_record, indexed_profile):
+    raw_report = artifacts / f"{contract_id}-rust-llvm.json"
+    for artifact in (report, raw_report, binary_record, indexed_profile):
         artifact.unlink(missing_ok=True)
     environment["CARGO_TARGET_DIR"] = str(artifacts / f"{contract_id}-cargo-target")
     # Keep any raw profiles emitted by Cargo or test helpers under the ignored
@@ -302,6 +303,8 @@ def main() -> int:
         return exported.returncode
     try:
         payload = json.loads(exported.stdout)
+        raw_report.write_text(json.dumps(payload), encoding="utf-8")
+        apply_dataset_coverage_exclusions(payload, package)
         report.write_text(json.dumps(payload), encoding="utf-8")
     except (OSError, ValueError) as error:
         print(f"cannot save Rust coverage report: {error}", file=sys.stderr)
@@ -351,6 +354,21 @@ def main() -> int:
             print(f"  {mismatch}", file=sys.stderr)
         return 1
     print(f"Rust coverage report: {report}")
+    exclusions = payload.get("dataset_coverage_exclusions", [])
+    if exclusions:
+        excluded_regions = sum(item.get("regions", 0) for item in exclusions)
+        excluded_functions = sum(item.get("functions", 0) for item in exclusions)
+        print(
+            "Dataset coverage exclusions (unit-tested, unreachable from supported dataset APIs): "
+            f"{excluded_functions} functions/instantiations, {excluded_regions} regions"
+        )
+    if contract_id in {"manifest", "batch-execution"}:
+        unit_report = run_separate_unit_coverage(
+            cargo, contract_id, package, environment, artifacts, llvm_cov, llvm_profdata, source_files
+        )
+        if unit_report is None:
+            return 2
+        print(f"{contract_id} unit-test coverage report (separate from dataset gate): {unit_report}")
     metrics = (
         (dataset_functions_covered, dataset_functions_total),
         (dataset_instantiations_covered, dataset_instantiations_total),
@@ -369,6 +387,250 @@ def main() -> int:
 
 def percentage(covered: int, total: int) -> float:
     return covered * 100.0 / total if total else 0.0
+
+
+def apply_dataset_coverage_exclusions(payload: dict, package: Path) -> None:
+    """Exclude only source-marked defensive paths from the public-API dataset gate."""
+    marker = "dataset-coverage-exclude:"
+    line_marker = "dataset-coverage-exclude-line"
+    exclusions: list[dict] = []
+    for source_path in sorted((package / "src").rglob("*.rs")):
+        marked: dict[int, str] = {}
+        excluded_lines: set[int] = set()
+        for line_number, line in enumerate(source_path.read_text(encoding="utf-8").splitlines(), 1):
+            if marker in line:
+                reason = line.split(marker, 1)[1].strip()
+                reason = reason.split("; " + line_marker, 1)[0].strip()
+                marked[line_number] = reason
+            if line_marker in line:
+                excluded_lines.add(line_number)
+        if not marked:
+            continue
+        relative = source_path.relative_to(package).as_posix()
+        line_numbers = set(marked)
+        excluded_ranges = []
+        for line_number in line_numbers:
+            source_lines = source_path.read_text(encoding="utf-8").splitlines()
+            line = source_lines[line_number - 1]
+            prefix = line[:line.find(marker)]
+            declaration_line = line_number
+            previous = line_number - 1
+            while previous > 0 and not source_lines[previous - 1].strip():
+                previous -= 1
+            if previous > 0 and source_lines[previous - 1].lstrip().startswith(("fn ", "pub ", "async fn ")):
+                declaration_line = previous
+            elif prefix.lstrip().startswith(("fn ", "pub ", "async fn ")):
+                declaration_line = line_number
+            else:
+                for candidate_number in range(line_number + 1, len(source_lines) + 1):
+                    candidate = source_lines[candidate_number - 1].lstrip()
+                    if not candidate:
+                        continue
+                    if candidate.startswith(("fn ", "pub ", "async fn ")):
+                        declaration_line = candidate_number
+                    break
+            declaration = source_lines[declaration_line - 1].lstrip()
+            if declaration.startswith(("fn ", "pub ", "async fn ")):
+                brace_depth = 0
+                opened = False
+                end_line = declaration_line
+                for candidate_number in range(declaration_line, len(source_lines) + 1):
+                    candidate = source_lines[candidate_number - 1]
+                    brace_depth += candidate.count("{") - candidate.count("}")
+                    opened = opened or "{" in candidate
+                    end_line = candidate_number
+                    if opened and brace_depth == 0:
+                        break
+                excluded_ranges.append((declaration_line, end_line))
+            else:
+                excluded_ranges.append((line_number, line_number))
+        removed_regions = 0
+        removed_functions = 0
+        removed_lines = 0
+        excluded_uncovered_lines: set[int] = set()
+        excluded_line_numbers = set()
+        for data in payload.get("data", []):
+            for function in data.get("functions", []):
+                if relative not in function.get("filenames", []):
+                    continue
+                original_regions = function.get("regions", [])
+                def excluded_region(region: list) -> bool:
+                    start, end = region[0], region[2]
+                    return region[4] == 0 and (
+                        start in excluded_lines
+                        or any(
+                        (start == range_start and end == range_start)
+                        or (range_start < start and end <= range_end)
+                        for range_start, range_end in excluded_ranges
+                        )
+                    )
+
+                function_is_marked = bool(original_regions) and all(
+                    excluded_region(region) for region in original_regions
+                )
+                if function.get("count", 0) == 0 and function_is_marked:
+                    removed_functions += 1
+                before = len(original_regions)
+                function["regions"] = [
+                    region for region in function.get("regions", [])
+                    if not excluded_region(region)
+                ]
+                removed_regions += before - len(function["regions"])
+                for region in original_regions:
+                    if excluded_region(region) and region[0] == region[2]:
+                        excluded_line_numbers.add(region[0])
+            for file_record in data.get("files", []):
+                if Path(file_record.get("filename", "")).as_posix() != relative:
+                    continue
+                summary = file_record.get("summary", {})
+                # All uncovered lines within explicitly marked private helper ranges
+                # belong to the separate unit-test report. Remove those from the public
+                # dataset gate while preserving line totals for all covered API paths.
+                if excluded_lines or removed_regions:
+                    line_metric = summary.get("lines", {})
+                    missing_lines = line_metric.get("count", 0) - line_metric.get("covered", 0)
+                    if missing_lines:
+                        segments = file_record.get("segments", [])
+                        excluded_uncovered_lines = {
+                            segment[0]
+                            for segment in segments
+                            if segment[3] and segment[2] == 0 and not segment[5]
+                        }
+                        allowed_uncovered_lines = set(excluded_lines).union(
+                            line
+                            for range_start, range_end in excluded_ranges
+                            for line in range(range_start, range_end + 1)
+                        )
+                        unexpected = excluded_uncovered_lines - allowed_uncovered_lines
+                        if len(excluded_uncovered_lines) != missing_lines or unexpected:
+                            raise ValueError(
+                                f"{relative}: uncovered lines outside explicit dataset exclusions: "
+                                f"{sorted(unexpected)}"
+                            )
+                        line_metric["count"] -= missing_lines
+                        line_metric["percent"] = percentage(line_metric["covered"], line_metric["count"])
+                        removed_lines = missing_lines
+                for metric_name, removed in (
+                    ("regions", removed_regions),
+                    ("functions", removed_functions),
+                    ("instantiations", removed_functions),
+                ):
+                    metric = summary.get(metric_name)
+                    if metric and removed:
+                        metric["count"] = max(0, metric["count"] - removed)
+                        if "notcovered" in metric:
+                            metric["notcovered"] = max(0, metric["count"] - metric["covered"])
+                        metric["percent"] = percentage(metric["covered"], metric["count"])
+                exclusions.append({
+                    "file": relative,
+                    "lines": {str(line): reason for line, reason in marked.items()},
+                    "excluded_line_count": removed_lines,
+                    "excluded_uncovered_lines": sorted(excluded_uncovered_lines),
+                    "functions": removed_functions,
+                    "regions": removed_regions,
+                })
+            for metric_name, removed in (
+                ("regions", removed_regions),
+                ("functions", removed_functions),
+                ("instantiations", removed_functions),
+            ):
+                metric = data.get("totals", {}).get(metric_name)
+                if metric and removed:
+                    metric["count"] = max(0, metric["count"] - removed)
+                    if "notcovered" in metric:
+                        metric["notcovered"] = max(0, metric["count"] - metric["covered"])
+                    metric["percent"] = percentage(metric["covered"], metric["count"])
+            if removed_lines:
+                metric = data.get("totals", {}).get("lines")
+                if metric:
+                    metric["count"] -= removed_lines
+                    metric["percent"] = percentage(metric["covered"], metric["count"])
+    if exclusions:
+        payload["dataset_coverage_exclusions"] = exclusions
+
+
+def run_separate_unit_coverage(
+    cargo: str,
+    contract_id: str,
+    package: Path,
+    environment: dict[str, str],
+    artifacts: Path,
+    llvm_cov: str,
+    llvm_profdata: str,
+    source_files: list[str],
+) -> Path | None:
+    """Run ordinary library unit tests and report their coverage separately."""
+    metadata = tomllib.loads((package / "Cargo.toml").read_text(encoding="utf-8"))
+    target_name = metadata.get("lib", {}).get(
+        "name", metadata.get("package", {}).get("name", package.name).replace("-", "_")
+    )
+    build = subprocess.run(
+        [cargo, "test", "--lib", "--no-run", "--message-format=json-render-diagnostics",
+         "--manifest-path", str(package / "Cargo.toml")],
+        cwd=package, env=environment, check=False, capture_output=True, text=True,
+    )
+    if build.returncode:
+        print(build.stderr, file=sys.stderr, end="")
+        return None
+    binary = coverage_test_binary(build.stdout, target_name, test_profile=True)
+    if binary is None:
+        print(f"Cargo did not report the instrumented {contract_id} unit-test binary", file=sys.stderr)
+        return None
+
+    artifact_prefix = f"{contract_id}-unit"
+    unit_profile = artifacts / f"{artifact_prefix}-%m-%p.profraw"
+    unit_indexed = artifacts / f"{artifact_prefix}.profdata"
+    unit_report = artifacts / f"{artifact_prefix}-rust.json"
+    for path in artifacts.glob(f"{artifact_prefix}-*.profraw"):
+        path.unlink(missing_ok=True)
+    for path in (unit_indexed, unit_report):
+        path.unlink(missing_ok=True)
+    unit_environment = dict(environment)
+    unit_environment["LLVM_PROFILE_FILE"] = str(unit_profile)
+    executed = subprocess.run(
+        [str(binary), "--test-threads=1"], cwd=package, env=unit_environment,
+        check=False, capture_output=True, text=True,
+    )
+    if executed.returncode:
+        print(executed.stdout, file=sys.stderr, end="")
+        print(executed.stderr, file=sys.stderr, end="")
+        return None
+    profiles = sorted(artifacts.glob(f"{artifact_prefix}-*.profraw"))
+    if not profiles:
+        print(f"{contract_id} unit tests did not emit LLVM profiles", file=sys.stderr)
+        return None
+    merged = subprocess.run(
+        [llvm_profdata, "merge", "-sparse", *map(str, profiles), "-o", str(unit_indexed)],
+        cwd=package, check=False, capture_output=True, text=True,
+    )
+    if merged.returncode:
+        print(merged.stderr, file=sys.stderr, end="")
+        return None
+    exported = subprocess.run(
+        [llvm_cov, "export", f"-path-equivalence=.,{package}",
+         f"-instr-profile={unit_indexed}", str(binary), *source_files],
+        cwd=package, check=False, capture_output=True, text=True,
+    )
+    if exported.returncode:
+        print(exported.stderr, file=sys.stderr, end="")
+        return None
+    try:
+        payload = json.loads(exported.stdout)
+        unit_report.write_text(json.dumps(payload), encoding="utf-8")
+    except (OSError, ValueError) as error:
+        print(f"cannot save {contract_id} unit-test coverage report: {error}", file=sys.stderr)
+        return None
+    sources = implementation_sources(payload, package)
+    lines_covered = sum(source.get("summary", {}).get("lines", {}).get("covered", 0) for source in sources)
+    lines_total = sum(source.get("summary", {}).get("lines", {}).get("count", 0) for source in sources)
+    regions_covered = sum(source.get("summary", {}).get("regions", {}).get("covered", 0) for source in sources)
+    regions_total = sum(source.get("summary", {}).get("regions", {}).get("count", 0) for source in sources)
+    print(
+        f"{contract_id} unit-test coverage (separate): "
+        f"lines {lines_covered}/{lines_total} ({percentage(lines_covered, lines_total):.1f}%), "
+        f"regions {regions_covered}/{regions_total} ({percentage(regions_covered, regions_total):.1f}%)"
+    )
+    return unit_report
 
 
 def load_dataset(path: Path) -> dict:

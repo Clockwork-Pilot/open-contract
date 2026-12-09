@@ -80,7 +80,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "2eb663af77165f2f1ed8893dceb10b9b"
+      "coverage_fingerprint": "c8619121b99e3ad94fcc9058da63409d"
     },
     {
       "id": "dataset-adapter-accepts-yml-nested-manifest",
@@ -99,7 +99,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "68c366d4a474415ab9a246adc13815b9"
+      "coverage_fingerprint": "0bb7fc76211cd10581f41ced2c64aa6f"
     },
     {
       "id": "dataset-adapter-rejects-unmarked-nested-manifest",
@@ -167,7 +167,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "d9495c2ced43f26ed072f3f1749ded6b"
+      "coverage_fingerprint": "81404b585826ae2a959d00116d9a4ad8"
     },
     {
       "id": "dataset-adapter-duplicate-nested-name",
@@ -207,7 +207,7 @@
         }
       },
       "expected": {},
-      "coverage_fingerprint": "b58558003be935915ba14c79d3327dd6",
+      "coverage_fingerprint": "9ccdc7c26d6991eccf09c2ecdf04d5db",
       "predicate": "contains(.error, 'duplicate contract name')"
     },
     {
@@ -305,7 +305,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "050f3e34e287d78d34568b8ea13e3d58"
+      "coverage_fingerprint": "53f964b8bc757ad155ad678ba3e33d13"
     },
     {
       "id": "run-contract-tree-staging-rejects-symlink-escape",
@@ -329,8 +329,40 @@
         }
       },
       "expected": {},
-      "coverage_fingerprint": "038e730c0daa315aa488af4aafab8717",
+      "coverage_fingerprint": "80b6b29d3f7e5892c609b0a56303490d",
       "predicate": "contains(.error, 'staging source escapes package')"
+    },
+    {
+      "id": "nested-contract-separate-isolates-and-setup",
+      "input": {},
+      "expected": {
+        "report": {
+          "results": [
+            {
+              "contract": "parent",
+              "passed": true
+            },
+            {
+              "contract": "child",
+              "passed": true
+            }
+          ],
+          "coverage": [
+            {
+              "contract": "parent"
+            },
+            {
+              "contract": "child"
+            }
+          ]
+        },
+        "separate_roots": true,
+        "started": [
+          "parent",
+          "child"
+        ]
+      },
+      "coverage_fingerprint": "53014ae2d04898e00319c2bbe0c1cc97"
     }
   ]
 }

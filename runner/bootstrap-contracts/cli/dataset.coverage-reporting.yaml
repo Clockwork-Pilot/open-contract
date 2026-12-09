@@ -82,7 +82,7 @@ cases:
       report
 
       '
-  coverage_fingerprint: 6444ddcb706727c24c49e107dbc356e8
+  coverage_fingerprint: a1523759d5808c352e7c447208009321
 - id: reports-coverage-write-failure
   setup: reports-coverage-write-failure
   input:
@@ -142,7 +142,7 @@ cases:
       (os error 21)
 
       '
-  coverage_fingerprint: 809654f2b3ae91dce9f52e3610cd97be
+  coverage_fingerprint: 6912b05fb8824c9d06dcb805ce87b662
 - id: reports-contract-execution-failure
   setup: reports-contract-execution-failure
   input:
@@ -201,7 +201,7 @@ cases:
       cli-command-that-does-not-exist: No such file or directory (os error 2)
 
       '
-  coverage_fingerprint: ea6edfb7495c8372758939fdab6e18ab
+  coverage_fingerprint: e6df03bf5612d580ae770f08ca8835fd
 - id: reports-dataset-case-failure
   setup: reports-dataset-case-failure
   input:
@@ -283,7 +283,7 @@ cases:
     stderr: 'contract-runner: 2/3 dataset cases passed across 1 contract(s)
 
       '
-  coverage_fingerprint: 8351a85bceb4a8f258a787e8dbf8854f
+  coverage_fingerprint: 56016413bbc6a5149d5c1c66fc42473f
 - id: reports-supplemental-test-failure
   setup: reports-supplemental-test-failure
   input:
@@ -342,7 +342,7 @@ cases:
       report
 
       '
-  coverage_fingerprint: 71eb50e95eecabea28e15c24969c0f30
+  coverage_fingerprint: 4c9978714b29f651eea4164cc1171b63
 - id: reports-coverage-directory-creation-failure
   setup: reports-coverage-directory-creation-failure
   input:
@@ -402,7 +402,7 @@ cases:
       exists (os error 17)
 
       '
-  coverage_fingerprint: 0051de21ff5524f1f67920921b0beed2
+  coverage_fingerprint: 83a7571557424416e68386c3a791d5e3
 - id: reports-validator-error-without-actual-output
   setup: reports-validator-error-without-actual-output
   input:
@@ -443,7 +443,7 @@ cases:
     stderr: 'contract-runner: 0/1 dataset cases passed across 1 contract(s)
 
       '
-  coverage_fingerprint: 8351a85bceb4a8f258a787e8dbf8854f
+  coverage_fingerprint: 56016413bbc6a5149d5c1c66fc42473f
 - id: reports-result-fingerprint-mismatch
   setup: reports-result-fingerprint-mismatch
   input:
@@ -490,7 +490,7 @@ cases:
     stderr: 'contract-runner: 0/1 dataset cases passed across 1 contract(s)
 
       '
-  coverage_fingerprint: 8351a85bceb4a8f258a787e8dbf8854f
+  coverage_fingerprint: 56016413bbc6a5149d5c1c66fc42473f
 - id: reports-step-fingerprint-mismatch
   setup: reports-step-fingerprint-mismatch
   input:
@@ -539,7 +539,7 @@ cases:
     stderr: 'contract-runner: 0/1 dataset cases passed across 1 contract(s)
 
       '
-  coverage_fingerprint: 8351a85bceb4a8f258a787e8dbf8854f
+  coverage_fingerprint: 56016413bbc6a5149d5c1c66fc42473f
 - id: reports-missing-coverage-scope
   setup: reports-missing-coverage-scope
   input:
@@ -603,7 +603,7 @@ cases:
     stderr: 'contract-runner: 0/3 dataset cases passed across 1 contract(s)
 
       '
-  coverage_fingerprint: 8351a85bceb4a8f258a787e8dbf8854f
+  coverage_fingerprint: 56016413bbc6a5149d5c1c66fc42473f
 - id: reports-below-target-coverage-threshold
   setup: reports-below-target-coverage-threshold
   input:
@@ -696,7 +696,7 @@ cases:
       report
 
       '
-  coverage_fingerprint: 3c392f4c18c7a3b39be0ff337d265092
+  coverage_fingerprint: d047e9dd163997e6ff40605011c6477d
 - id: resolves-relative-coverage-scope-path
   setup: resolves-relative-coverage-scope-path
   input:
@@ -749,7 +749,7 @@ cases:
       \ unavailable\nDataset cases: 3/3 passed across 1 contract(s)\nCoverage report:\
       \ coverage.json\n"
     stderr: ''
-  coverage_fingerprint: e38e61324270fff1ca6b7309652c5d3d
+  coverage_fingerprint: 644cf6dec8289b74b06b9366cdff3bf9
 - id: reports-invalid-coverage-schema-json
   input:
     invalid_coverage_schema: '{'
@@ -821,7 +821,7 @@ cases:
           percent: 0.0
           threshold_met: false
   predicate: contains(.stderr, 'coverage requirements not met')
-  coverage_fingerprint: 09d01b9b50fda8f57009c4deac811bed
+  coverage_fingerprint: ac41d984f6304f0119d526c82d30aab1
 - id: reports-coverage-html-directory-creation-failure
   setup: reports-coverage-html-directory-creation-failure
   input:

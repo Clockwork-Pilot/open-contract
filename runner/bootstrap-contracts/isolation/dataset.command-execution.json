@@ -9,7 +9,7 @@
       "expected": {
         "root_only": true
       },
-      "coverage_fingerprint": "3d9a9a13b5e6b915f88ba30dd65fa126"
+      "coverage_fingerprint": "45bc444cd67ba153dc5dab705930344d"
     },
     {
       "id": "command-stdin-and-stdout",
@@ -25,7 +25,7 @@
         "stdout": "contract data",
         "success": true
       },
-      "coverage_fingerprint": "4dfacd542c6f5f4c55dc47b9a63a5d37"
+      "coverage_fingerprint": "23c924a39d71c1b3c0a6a2e6069e862c"
     },
     {
       "id": "command-reports-temporary-directory-failure",
@@ -40,7 +40,7 @@
       "expected": {
         "error_contains": "cannot create contract command temporary directory"
       },
-      "coverage_fingerprint": "ca8df2cb8f3a10a7c621156ada57cee1"
+      "coverage_fingerprint": "30fd949bc368852d033acbf119b2f969"
     },
     {
       "id": "python-runtime-command",
@@ -56,7 +56,7 @@
         "stdout": "python runtime",
         "success": true
       },
-      "coverage_fingerprint": "4dfacd542c6f5f4c55dc47b9a63a5d37"
+      "coverage_fingerprint": "23c924a39d71c1b3c0a6a2e6069e862c"
     },
     {
       "id": "javascript-runtime-command",
@@ -72,7 +72,7 @@
         "stdout": "javascript runtime",
         "success": true
       },
-      "coverage_fingerprint": "4dfacd542c6f5f4c55dc47b9a63a5d37"
+      "coverage_fingerprint": "23c924a39d71c1b3c0a6a2e6069e862c"
     },
     {
       "id": "empty-command-is-rejected",
@@ -84,7 +84,7 @@
         "rejected": true,
         "package_command_rejected": true
       },
-      "coverage_fingerprint": "d40251299a54526923660b5f548805d2"
+      "coverage_fingerprint": "0ee30cf7cd91c1b3a0fde7c5d096c401"
     },
     {
       "id": "command-expands-environment-reference",
@@ -101,7 +101,7 @@
         "stdout": "contract supplied value\n",
         "success": true
       },
-      "coverage_fingerprint": "3ab930ea37f94d1a3ebefc60f2ac7eda"
+      "coverage_fingerprint": "df8161fd2616a9e6c4d3ca8fba1509b0"
     },
     {
       "id": "command-rejects-unterminated-environment-reference",
@@ -116,7 +116,7 @@
       "expected": {
         "error_contains": "unterminated environment reference"
       },
-      "coverage_fingerprint": "afd989fda8fd9f0da7cf9e5869caccc1"
+      "coverage_fingerprint": "ae42f5a87edd9ea1e1877db07a275db8"
     },
     {
       "id": "command-rejects-invalid-environment-name",
@@ -131,7 +131,7 @@
       "expected": {
         "error_contains": "invalid environment variable name"
       },
-      "coverage_fingerprint": "bb0410496571762533153a6e34d7a7d0"
+      "coverage_fingerprint": "52365c15dab3b1e68ea10bb1f8962d5a"
     },
     {
       "id": "command-rejects-unset-environment-reference",
@@ -147,7 +147,7 @@
       "expected": {
         "error_contains": "references unset environment variable"
       },
-      "coverage_fingerprint": "0333ae5948c91245f254e13ae63749e1"
+      "coverage_fingerprint": "a98801bdf85ab50cc2e9a16ab0b1619e"
     },
     {
       "id": "runtime-manifest-validation",
@@ -160,7 +160,7 @@
         "language_adapter_runtime_applied": true,
         "invalid_language_adapter_manifests_rejected": true
       },
-      "coverage_fingerprint": "60f757e2320c81bf93fbf664c9d23b4a"
+      "coverage_fingerprint": "bfb9d604b9d074b10c689446a450b0bd"
     },
     {
       "id": "command-runtime-rejects-unresolved-executable",
@@ -174,7 +174,7 @@
       "expected": {
         "error_contains": "it cannot be resolved: open-contract-command-does-not-exist"
       },
-      "coverage_fingerprint": "1da52e5c0fb16e3ccd85bbc3801eb9fb"
+      "coverage_fingerprint": "9d35378ff32f1f3ffae39fe4d50e0a7b"
     },
     {
       "id": "reject-invalid-staged-paths",
@@ -184,7 +184,7 @@
       "expected": {
         "relative_parent_rejected": true
       },
-      "coverage_fingerprint": "7eb79f86d34c74f042dc38a3cd66100b"
+      "coverage_fingerprint": "62415da7ae952de8714d5fc2b31ff8d0"
     },
     {
       "id": "command-from-contract-subdirectory",
@@ -196,7 +196,7 @@
         "working_directory": "nested",
         "outside_rejected": true
       },
-      "coverage_fingerprint": "8bfb67ed6e8bde9e53e72c7237272f8c"
+      "coverage_fingerprint": "9e66f1c0c74d9f1f78752105f99f8acb"
     },
     {
       "id": "command-executes-relative-path-from-contract-directory",
@@ -212,7 +212,7 @@
       "expected": {
         "success": true
       },
-      "coverage_fingerprint": "6e050598873e51112b6579de3b0b9549"
+      "coverage_fingerprint": "3dd3f1bde2e0f21438aba2086897fc26"
     },
     {
       "id": "unresolvable-command-is-rejected",
@@ -222,7 +222,7 @@
       "expected": {
         "rejected": true
       },
-      "coverage_fingerprint": "7b193c5b6b31cbc0171769f92a54d365"
+      "coverage_fingerprint": "29b985e049cdf734d916900bf201123e"
     },
     {
       "id": "closed-stdin-pipe-is-reported",
@@ -232,7 +232,7 @@
       "expected": {
         "rejected": true
       },
-      "coverage_fingerprint": "0e8a0dbffd0cb4214726230e564dcede"
+      "coverage_fingerprint": "d9ac0c1f3f81a749978950ada7707661"
     },
     {
       "id": "command-rejects-empty-argv",
@@ -244,7 +244,7 @@
       "expected": {
         "error_contains": "executable cannot be empty"
       },
-      "coverage_fingerprint": "f3bd7f78f2f0728e9a32ad1ca4c5d2cd"
+      "coverage_fingerprint": "cb6a4c05b8af021a203f71c474bea43b"
     },
     {
       "id": "command-rejects-empty-expanded-executable",
@@ -259,7 +259,7 @@
       "expected": {
         "error_contains": "executable cannot be empty after environment expansion"
       },
-      "coverage_fingerprint": "90431ee22f831337558f0409b5a33630"
+      "coverage_fingerprint": "24c24fd0e6194189df4299cd8ecdb24e"
     },
     {
       "id": "command-reports-spawn-failure",
@@ -273,7 +273,7 @@
       "expected": {
         "error_contains": "No such file"
       },
-      "coverage_fingerprint": "ed8c310ed88d0aff4c1947ce40ead318"
+      "coverage_fingerprint": "582088524f21646aef8e37233aff09ae"
     },
     {
       "id": "command-at-rejects-unavailable-working-directory",
@@ -284,7 +284,7 @@
       "expected": {
         "error_contains": "working directory is unavailable"
       },
-      "coverage_fingerprint": "caf445d331c0164bf924541e07ad3443"
+      "coverage_fingerprint": "8bc28e8566904a610531c42ab19a8326"
     },
     {
       "id": "command-at-rejects-file-as-working-directory",
@@ -295,7 +295,7 @@
       "expected": {
         "error_contains": "working directory must be inside"
       },
-      "coverage_fingerprint": "ae7a9cee424b28ddf4d0a118c78c6a22"
+      "coverage_fingerprint": "db09def0cd904d2953eaac9167dd1ea9"
     },
     {
       "id": "command-rejects-invalid-utf8-environment-reference",
@@ -311,7 +311,7 @@
       "expected": {
         "error_contains": "is not valid UTF-8"
       },
-      "coverage_fingerprint": "32538e139404f2f79e4245f6ba2d6cc8"
+      "coverage_fingerprint": "7d5f95992c2adde94be8548ecbf9a741"
     },
     {
       "id": "command-backend-error-paths",
@@ -326,7 +326,7 @@
       "expected": {
         "success": true
       },
-      "coverage_fingerprint": "9800d9deeecf44b26155a54f143e2185"
+      "coverage_fingerprint": "cbde34ef431cb4a8f997a0efbb320d28"
     },
     {
       "id": "command-none-reports-missing-root",
@@ -341,7 +341,7 @@
       "expected": {
         "error_contains": "No such file"
       },
-      "coverage_fingerprint": "846533908d719f5e1f1d888a7bd35614"
+      "coverage_fingerprint": "ba79e689cb390f98ffdb6bb8cf451ec6"
     },
     {
       "id": "command-at-reports-missing-root",
@@ -353,7 +353,7 @@
       "expected": {
         "error_contains": "No such file"
       },
-      "coverage_fingerprint": "e24aa23898788ac69ee22a495f14f111"
+      "coverage_fingerprint": "4d2feadcbb03138eaa7e664c0e3bc6e0"
     }
   ]
 }

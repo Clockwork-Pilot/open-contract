@@ -15,7 +15,7 @@
       "expected": {
         "error_contains": "bwrap is not installed or not on PATH"
       },
-      "coverage_fingerprint": "eee51a1e07471edeb4463c9045d9ab45"
+      "coverage_fingerprint": "e5e813f1465aec810c0c10f6c24956b3"
     },
     {
       "id": "bubblewrap-command-stdin-and-stdout",
@@ -32,7 +32,7 @@
         "stdout": "bubblewrap isolated command\n",
         "success": true
       },
-      "coverage_fingerprint": "a50364fa13c821e807becb58de242ea3"
+      "coverage_fingerprint": "207665e1dcd746447469257e84588f6f"
     },
     {
       "id": "bubblewrap-command-returns-nonzero-status",
@@ -47,7 +47,7 @@
       "expected": {
         "success": false
       },
-      "coverage_fingerprint": "a50364fa13c821e807becb58de242ea3"
+      "coverage_fingerprint": "207665e1dcd746447469257e84588f6f"
     },
     {
       "id": "bubblewrap-command-maps-package-root",
@@ -66,7 +66,7 @@
         "stdout_contains_staged_subpath": true,
         "success": true
       },
-      "coverage_fingerprint": "d5f8c152db7bcc8bed551082cef05c3d"
+      "coverage_fingerprint": "f28920c137e3915a1652b8dc79a16b19"
     },
     {
       "id": "bubblewrap-missing-from-path",
@@ -77,7 +77,7 @@
       "expected": {
         "rejected": true
       },
-      "coverage_fingerprint": "0c7ed43d373d772c67e397926b6ac4c4"
+      "coverage_fingerprint": "68e843b10667342561a354ca48df9d1e"
     },
     {
       "id": "bubblewrap-rejects-invalid-working-root",
@@ -87,7 +87,7 @@
       "expected": {
         "rejected": true
       },
-      "coverage_fingerprint": "f3551aac23265650f988b562fd6ca1d5"
+      "coverage_fingerprint": "de165f6bf0134a8b5d5b7e7210305e43"
     },
     {
       "id": "command-bwrap-reports-missing-root",
@@ -102,7 +102,7 @@
       "expected": {
         "error_contains": "No such file"
       },
-      "coverage_fingerprint": "2cb49a9cbaf72227fadf31492c840e19"
+      "coverage_fingerprint": "a0a6f626f13474d46059164d7f51bcb1"
     },
     {
       "id": "command-bwrap-reports-missing-staged-support",
@@ -117,7 +117,7 @@
       "expected": {
         "error_contains": "No such file"
       },
-      "coverage_fingerprint": "4d79637c5c9881d1c622d09e1d78ca51"
+      "coverage_fingerprint": "b46286f8215ccecbdc8c38614a4e0dab"
     },
     {
       "id": "command-bwrap-reports-missing-staged-write-file",
@@ -132,7 +132,7 @@
       "expected": {
         "error_contains": "reports/result.json"
       },
-      "coverage_fingerprint": "778b4326aaa8fda07da2bb8ebcd82aa8"
+      "coverage_fingerprint": "d1ddb40f7a5b0be56e53ae3b1e44d88b"
     },
     {
       "id": "command-additional-external-write-path-validation",
@@ -142,7 +142,7 @@
       "expected": {
         "all_path_kinds_checked": true
       },
-      "coverage_fingerprint": "4f497c79eda6d040dfa569dcf0ad5c7c"
+      "coverage_fingerprint": "f47cb664dafa1f6211cf4404a77fc673"
     }
   ]
 }

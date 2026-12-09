@@ -1,7 +1,7 @@
 version: 1
 cases:
 - id: valid-manifest-with-support-and-nested-contract
-  coverage_fingerprint: c03737218b0c8a2f9730cf4e0813dcde
+  coverage_fingerprint: 5073b29742de95e44e57e237eeb16524
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - dataset.json\n  -\
@@ -12,7 +12,7 @@ cases:
   expected:
     valid: true
 - id: valid-manifest-with-explicit-supplemental-tests
-  coverage_fingerprint: 3b04d806e4896d1609686ef53c3785b0
+  coverage_fingerprint: 7cc4f623cf374b7f6f8d2ff45743a7a5
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - dataset.json\n  -\
@@ -22,17 +22,17 @@ cases:
   expected:
     valid: true
 - id: valid-manifest-with-execution-command
-  coverage_fingerprint: cd5ba134fd34eae3dce01906212d0b5c
+  coverage_fingerprint: 16f8b567ef308c413068d5c79f1743c1
   input:
     operation: manifest
-    yaml: "version: '1'\nname: sample\nexecution:\n  command:\n  - python3\n  - contract_entry.py\n\
-      filesystem:\n  read:\n  - dataset.json\n  - src\n  - public-interface.json\n\
-      \  write: []\ndatasets:\n- dataset.json\nimplementation:\n  sources:\n  - src\n\
-      \  interface:\n  - public-interface.json\n"
+    yaml: "version: '1'\nname: sample\nexecution:\n  setup:\n  - python3\n  - setup.py\n\
+      \  command:\n  - python3\n  - contract_entry.py\nfilesystem:\n  read:\n  - dataset.json\n\
+      \  - src\n  - public-interface.json\n  write: []\ndatasets:\n- dataset.json\n\
+      implementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
   expected:
     valid: true
 - id: rejects-empty-language-adapter-reference
-  coverage_fingerprint: 4075c40e113fc9c3c8d538eb3f1c1d0e
+  coverage_fingerprint: 350b0ef9a499318b73b35b510cafe723
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nlanguage_adapter: '  '\nfilesystem:\n  read:\n\
@@ -41,7 +41,7 @@ cases:
   expected:
     valid: false
 - id: rejects-path-as-language-adapter-reference
-  coverage_fingerprint: 413dfb03b0ff1fe5fb556d6bc76186cd
+  coverage_fingerprint: 1fb1a7d0860b549da7e1923641c50fb6
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nlanguage_adapter: /opt/open-contract/languages/python\n\
@@ -51,7 +51,7 @@ cases:
   expected:
     valid: false
 - id: empty-execution-command
-  coverage_fingerprint: 7968bc351fd5aa02ab57f7987de31211
+  coverage_fingerprint: 6ab5de7c743f287dbefa34ea357f89a8
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nexecution:\n  command: []\nfilesystem:\n  read:\n\
@@ -60,7 +60,7 @@ cases:
   expected:
     valid: false
 - id: blank-execution-command
-  coverage_fingerprint: 7968bc351fd5aa02ab57f7987de31211
+  coverage_fingerprint: 6ab5de7c743f287dbefa34ea357f89a8
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nexecution:\n  command:\n  - '  '\nfilesystem:\n\
@@ -69,8 +69,28 @@ cases:
       \  - public-interface.json\n"
   expected:
     valid: false
+- id: empty-execution-setup
+  coverage_fingerprint: 6dfbc7d3a54a6fb2636a709bb0362c19
+  input:
+    operation: manifest
+    yaml: "version: '1'\nname: sample\nexecution:\n  setup: []\n  command: [python3,\
+      \ contract_entry.py]\nfilesystem:\n  read: [dataset.json, src, public-interface.json]\n\
+      \  write: []\ndatasets: [dataset.json]\nimplementation: {sources: [src], interface:\
+      \ [public-interface.json]}\n"
+  expected:
+    valid: false
+- id: blank-execution-setup
+  coverage_fingerprint: 6dfbc7d3a54a6fb2636a709bb0362c19
+  input:
+    operation: manifest
+    yaml: "version: '1'\nname: sample\nexecution:\n  setup: ['  ']\n  command: [python3,\
+      \ contract_entry.py]\nfilesystem:\n  read: [dataset.json, src, public-interface.json]\n\
+      \  write: []\ndatasets: [dataset.json]\nimplementation: {sources: [src], interface:\
+      \ [public-interface.json]}\n"
+  expected:
+    valid: false
 - id: unsupported-manifest-version
-  coverage_fingerprint: 87ecf3305ca727c61d9e99f155a947b0
+  coverage_fingerprint: 59e27edbc1a19bc03f701fb1ce5c45c8
   input:
     operation: manifest
     yaml: "version: '2'\nname: sample\nfilesystem:\n  read:\n  - dataset.json\n  -\
@@ -79,7 +99,7 @@ cases:
   expected:
     valid: false
 - id: blank-manifest-name
-  coverage_fingerprint: 19e55a4e0abeb2cd98805c713d3d5192
+  coverage_fingerprint: f87415833b7a07959a26dd51b6325c34
   input:
     operation: manifest
     yaml: "version: '1'\nname: '  '\nfilesystem:\n  read:\n  - dataset.json\n  - src\n\
@@ -97,7 +117,7 @@ cases:
   expected:
     valid: false
 - id: unknown-directory-alias-is-rejected
-  coverage_fingerprint: 18dbce9e0a19a8b3f1f366530d8ab478
+  coverage_fingerprint: ab6a4769f2c63f6e817ceaf97141b00a
   input:
     operation: manifest
     yaml: "version: '1'\nname: aliased\ndatasets:\n- '@missing/data.json'\nfilesystem:\n\
@@ -106,7 +126,7 @@ cases:
   expected:
     valid: false
 - id: invalid-coverage-glob-is-rejected
-  coverage_fingerprint: 7e8a997d1a96cd4b54b0999f7d774fda
+  coverage_fingerprint: 620c1efc8501a7ab2838f22179034515
   input:
     operation: manifest
     yaml: "version: '1'\nname: glob\ndatasets:\n- dataset.json\nfilesystem:\n  read:\n\
@@ -115,7 +135,7 @@ cases:
   expected:
     valid: false
 - id: manifest-requires-at-least-one-dataset
-  coverage_fingerprint: eb458d06b6d50ec9db2f2e7a841eef30
+  coverage_fingerprint: 21f22f35abddbfd2fe8b8ac22d11cdbe
   input:
     operation: manifest
     yaml: "version: '1'\nname: no-datasets\ndatasets: []\nfilesystem:\n  read:\n \
@@ -124,7 +144,7 @@ cases:
   expected:
     valid: false
 - id: manifest-accepts-consumer-metadata
-  coverage_fingerprint: 672aeaefabaac4b67fefcf171d4c4e34
+  coverage_fingerprint: 817335139d16ca6aed3d5dde99ee3c3e
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nmetadata:\n  schema_sources:\n  - contracts/a/schema\n\
@@ -135,7 +155,7 @@ cases:
   expected:
     valid: true
 - id: manifest-still-rejects-unknown-top-level-fields
-  coverage_fingerprint: a3dbfac0c65bb2502c3a2e972f91e533
+  coverage_fingerprint: 1d9b7bde791d6762ab2d9f9a4e93c544
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nnot_metadata:\n  owner: platform\nfilesystem:\n\

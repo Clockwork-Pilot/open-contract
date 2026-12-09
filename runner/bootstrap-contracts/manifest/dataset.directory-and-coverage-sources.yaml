@@ -1,7 +1,7 @@
 version: 1
 cases:
 - id: directory-aliases-and-coverage-globs-resolve
-  coverage_fingerprint: 53197e5d1da9262bcc3f6181c14fa758
+  coverage_fingerprint: 42fd34a50d26def62feae2ab88d36bbe
   input:
     operation: manifest
     yaml: "version: '1'\nname: aliased\ndirectories:\n  source: support\n  tests:\
@@ -21,9 +21,9 @@ cases:
       \  - support\n"
   expected:
     valid: true
-  coverage_fingerprint: 3205b5cb5d6c3dba51eb0c05070df502
+  coverage_fingerprint: d8247d0d78b76127346510381df90f3b
 - id: directory-alias-rejects-invalid-name
-  coverage_fingerprint: d0dad9b0b96b9713d87a8d2378bc55e3
+  coverage_fingerprint: cf43447c578a6f6bccb31335b756c373
   input:
     operation: manifest
     yaml: "version: '1'\nname: aliased\ndirectories:\n  bad.name: support\ndatasets:\n\
@@ -32,7 +32,7 @@ cases:
   expected:
     valid: false
 - id: directory-alias-rejects-path-escape
-  coverage_fingerprint: f5e5fe57487add8c864cb26e789ad1da
+  coverage_fingerprint: 2c16d4decbf59bf11fffbbb078725091
   input:
     operation: manifest
     yaml: "version: '1'\nname: aliased\ndirectories:\n  source: ../outside\ndatasets:\n\
@@ -41,7 +41,7 @@ cases:
   expected:
     valid: false
 - id: directory-alias-must-name-directory
-  coverage_fingerprint: 0d1a8b30178f16b8b5f7b0d9e1ae6c39
+  coverage_fingerprint: 940b42aa176d1508e34d89eb20bdaf45
   input:
     operation: manifest
     yaml: "version: '1'\nname: aliased\ndirectories:\n  source: validator.py\ndatasets:\n\
@@ -50,7 +50,7 @@ cases:
   expected:
     valid: false
 - id: directory-alias-without-suffix-does-not-name-a-file
-  coverage_fingerprint: 9c5ad93f1ddc53e2f2e7fc70a1b0cd9d
+  coverage_fingerprint: b19222452d1a3b77e287d32dff85b693
   input:
     operation: manifest
     yaml: "version: '1'\nname: aliased\ndirectories:\n  tests: tests\ndatasets:\n\
@@ -59,7 +59,7 @@ cases:
   expected:
     valid: false
 - id: coverage-glob-must-match-a-file
-  coverage_fingerprint: 7e8a997d1a96cd4b54b0999f7d774fda
+  coverage_fingerprint: 620c1efc8501a7ab2838f22179034515
   input:
     operation: manifest
     yaml: "version: '1'\nname: glob\ndatasets:\n- dataset.json\nfilesystem:\n  read:\n\
@@ -68,7 +68,7 @@ cases:
   expected:
     valid: false
 - id: coverage-glob-cannot-include-a-directory
-  coverage_fingerprint: 7e8a997d1a96cd4b54b0999f7d774fda
+  coverage_fingerprint: 620c1efc8501a7ab2838f22179034515
   input:
     operation: manifest
     yaml: "version: '1'\nname: glob\ndatasets:\n- dataset.json\nfilesystem:\n  read:\n\
@@ -77,7 +77,7 @@ cases:
   expected:
     valid: false
 - id: coverage-source-symlink-escape
-  coverage_fingerprint: e032c71a8bf19e588c492012b8a89320
+  coverage_fingerprint: 4244013d692fbbf2cde8102c096d81be
   setup: coverage-source-symlink-escape
   input:
     operation: manifest
@@ -95,22 +95,9 @@ cases:
       \  write: []\nimplementation:\n  sources:\n  - support\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
-  coverage_fingerprint: e032c71a8bf19e588c492012b8a89320
-- id: coverage-glob-enumeration-error-is-rejected
-  input:
-    operation: coverage-glob-error
-  expected:
-    valid: true
-  coverage_fingerprint: 117d0bd523f07176f277c4ad92e4a7d7
-- id: coverage-directory-walk-error-is-rejected
-  setup: coverage-directory-walk-error-is-rejected
-  input:
-    operation: coverage-directory-error
-  expected:
-    valid: true
-  coverage_fingerprint: 11066a26ed16ca8570f1359ad661ef8e
+  coverage_fingerprint: 4244013d692fbbf2cde8102c096d81be
 - id: coverage-glob-dangling-match-is-rejected
-  coverage_fingerprint: e032c71a8bf19e588c492012b8a89320
+  coverage_fingerprint: 4244013d692fbbf2cde8102c096d81be
   setup: coverage-glob-dangling-match-is-rejected
   input:
     operation: manifest
@@ -120,7 +107,7 @@ cases:
   expected:
     valid: false
 - id: directory-alias-symlink-escape
-  coverage_fingerprint: 7c4861bb9a2e32c7e91a9dd7378b857a
+  coverage_fingerprint: 82b33e7f38d7dce1694cacdcc0f2fa58
   setup: directory-alias-symlink-escape
   input:
     operation: manifest
@@ -130,7 +117,7 @@ cases:
   expected:
     valid: false
 - id: coverage-source-unknown-alias-is-rejected
-  coverage_fingerprint: 7e8a997d1a96cd4b54b0999f7d774fda
+  coverage_fingerprint: 620c1efc8501a7ab2838f22179034515
   input:
     operation: manifest
     yaml: "version: '1'\nname: alias\ndatasets:\n- dataset.json\nfilesystem:\n  read:\n\
@@ -139,7 +126,7 @@ cases:
   expected:
     valid: false
 - id: accepts-parent-relative-coverage-source
-  coverage_fingerprint: bd0459fc2855b0b5dbc58b79a56b8698
+  coverage_fingerprint: 7a26ba4e22bba9d895a8a63a805698d7
   setup: accepts-parent-relative-coverage-source
   input:
     operation: manifest
@@ -157,9 +144,9 @@ cases:
       implementation:\n  sources:\n  - /tmp/validator.py\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
-  coverage_fingerprint: 9d278c3f49c77c3609e4e12ce1985d39
+  coverage_fingerprint: 68a2c5d6232965312122aefc8e21ccef
 - id: coverage-glob-inaccessible-directory
-  coverage_fingerprint: 7e8a997d1a96cd4b54b0999f7d774fda
+  coverage_fingerprint: 620c1efc8501a7ab2838f22179034515
   setup: coverage-glob-inaccessible-directory
   input:
     operation: manifest
@@ -177,7 +164,7 @@ cases:
       \  sources:\n  - support\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
-  coverage_fingerprint: 039ef8a371e272974ec81ac396e6106c
+  coverage_fingerprint: 1e9e2213bcf7058237572964b75eb5f8
 - id: coverage-source-directory-root-symlink-escape
   setup: coverage-source-directory-root-symlink-escape
   input:
@@ -187,7 +174,7 @@ cases:
       \  - source-escape\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
-  coverage_fingerprint: eb29fb17a0928e75c68bd07fc5a3a8af
+  coverage_fingerprint: 3da058a744d013638a95ff763f4fe746
 - id: coverage-source-directory-outside-package
   setup: coverage-source-directory-outside-package
   input:
@@ -198,7 +185,7 @@ cases:
       \ public-interface.json\n"
   expected:
     valid: false
-  coverage_fingerprint: 8f47147f25c120584304f1aff648ec01
+  coverage_fingerprint: 725c389430c1f80eac28c5c6635cc20d
 - id: implementation-sources-empty-is-rejected
   input:
     operation: manifest
@@ -215,7 +202,7 @@ cases:
       '
   expected:
     valid: false
-  coverage_fingerprint: babe6ae42f3a9cc7fbf4d9624a8db7b2
+  coverage_fingerprint: 921718d711c69d3dc07736ec1dc11b57
 - id: implementation-sources-file-is-rejected
   input:
     operation: manifest
@@ -232,7 +219,7 @@ cases:
       '
   expected:
     valid: false
-  coverage_fingerprint: 14ca20cb835eca8b068870f1c4ab235c
+  coverage_fingerprint: d290c150e9c79175a6aacb4f22d26b15
 - id: implementation-sources-empty-directory-is-rejected
   input:
     operation: manifest
@@ -250,7 +237,7 @@ cases:
       '
   expected:
     valid: false
-  coverage_fingerprint: 84e74ae5db62fd497d145c14bb570a02
+  coverage_fingerprint: 36f5dbc9ecd389be7afdbbebe28dd017
 - id: implementation-sources-glob-is-rejected
   input:
     operation: manifest
@@ -267,7 +254,7 @@ cases:
       '
   expected:
     valid: false
-  coverage_fingerprint: 7e8a997d1a96cd4b54b0999f7d774fda
+  coverage_fingerprint: 620c1efc8501a7ab2838f22179034515
 - id: implementation-interface-empty-is-rejected
   input:
     operation: manifest
@@ -284,7 +271,7 @@ cases:
       '
   expected:
     valid: false
-  coverage_fingerprint: c1ccd492c5f0d1a38d36c9a4a81e3171
+  coverage_fingerprint: 13b77311a5a97490c3512f23ab908d80
 - id: implementation-interface-path-escape-is-rejected
   input:
     operation: manifest
@@ -301,7 +288,7 @@ cases:
       '
   expected:
     valid: false
-  coverage_fingerprint: 0b6130c91f9931e38280e3c70ac47582
+  coverage_fingerprint: ffce1442c854d6082b51b3709e51ee35
 - id: implementation-interface-non-json-file-is-rejected
   input:
     operation: manifest
@@ -318,7 +305,7 @@ cases:
       '
   expected:
     valid: false
-  coverage_fingerprint: 05087a0019c0946a546f3722940be663
+  coverage_fingerprint: 08b46ae8d1faa5edaf800d007caf499c
 - id: implementation-interface-invalid-json-is-rejected
   input:
     operation: manifest
@@ -335,7 +322,7 @@ cases:
       '
   expected:
     valid: false
-  coverage_fingerprint: bfbdb045dab27fb05e035a323dd9db21
+  coverage_fingerprint: 4de741e5808098d96890b0911b08aae3
 - id: implementation-interface-schema-is-enforced
   input:
     operation: manifest
@@ -352,7 +339,7 @@ cases:
       '
   expected:
     valid: false
-  coverage_fingerprint: d3b4f0af80dc61da882ca5a2a01a1de8
+  coverage_fingerprint: c3f9ef90616849a5fe7903317e43f673
 - id: implementation-sources-duplicate-directory-is-rejected
   input:
     operation: manifest
@@ -369,7 +356,7 @@ cases:
       '
   expected:
     valid: false
-  coverage_fingerprint: f237c45451bdce1cf892446a2ab01f64
+  coverage_fingerprint: 2536fef32fe6f2e415ac83cb312511bf
 - id: implementation-interface-symlink-is-rejected
   setup: implementation-interface-symlink-is-rejected
   input:
@@ -387,13 +374,7 @@ cases:
       '
   expected:
     valid: false
-  coverage_fingerprint: 3b40bafef2c35dda66220da375b847b0
-- id: public-interface-schema-error-paths
-  input:
-    operation: public-interface-schema-error-paths
-  expected:
-    valid: true
-  coverage_fingerprint: 4c9d0d4d7bfaf0250c69dbc0f0f1b786
+  coverage_fingerprint: 723f5e53d3b4b8d5931eb47afc9d80d9
 - id: implementation-interface-unreadable-is-rejected
   setup: implementation-interface-unreadable-is-rejected
   input:
@@ -411,4 +392,4 @@ cases:
       '
   expected:
     valid: false
-  coverage_fingerprint: 46e890c146f92873141c54fc7dd6f59a
+  coverage_fingerprint: 1fe0a54c8c7ade995c212a6d309714ed

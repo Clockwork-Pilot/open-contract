@@ -20,7 +20,8 @@ placeholder inputs.
 
 Use ordinary Rust unit tests for implementation details the public call cannot
 exercise. Keep those helper calls in the unit-test path, separate from dataset
-case setup and dataset fingerprints.
+case setup and dataset fingerprints. The coverage checker reports this unit
+coverage separately; it never contributes to the dataset gate or fingerprints.
 
 The bootstrap coverage check runs each package's dataset executable and
 requires 100% implementation function, instantiation, line, and LLVM region

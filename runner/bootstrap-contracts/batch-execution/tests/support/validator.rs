@@ -78,6 +78,9 @@ mod profile;
 /// invoking the batch runner's public contract execution API.
 pub(super) fn validate_dataset_entry(entry: &DatasetCase) -> Result<(), String> {
     let input = &entry.input;
+    if entry.id == "nested-contract-separate-isolates-and-setup" {
+        return validate_nested_contract_isolation_case(entry);
+    }
     if entry.id.starts_with("value-schema-") {
         return validate_value_schema_case(entry);
     }
@@ -133,10 +136,7 @@ fn validate_value_schema_case(entry: &DatasetCase) -> Result<(), String> {
             serde_yaml::to_string(&dataset).ok()
         })
         .unwrap_or_else(|| dataset_source.to_owned());
-    write(
-        dataset_path.clone(),
-        &dataset_source,
-    )?;
+    write(dataset_path.clone(), &dataset_source)?;
     if input["schema_missing"].as_bool() != Some(true) {
         write(
             schema_path.clone(),
@@ -151,6 +151,83 @@ fn validate_value_schema_case(entry: &DatasetCase) -> Result<(), String> {
         Err(error) => json!({"valid": false, "error": error}),
     };
     check_public_output(&actual, entry.expected_value()?, entry.predicate.as_deref())
+}
+
+fn validate_nested_contract_isolation_case(entry: &DatasetCase) -> Result<(), String> {
+    let package = tempdir().map_err(|error| format!("nested isolation fixture: {error}"))?;
+    let root = package.path();
+    let child = root.join("child");
+    for directory in [
+        root.join("src"),
+        root.join("setup_artifacts"),
+        child.join("src"),
+        child.join("setup_artifacts"),
+        child.join("tests"),
+    ] {
+        fs::create_dir_all(&directory).map_err(|error| error.to_string())?;
+    }
+    write(
+        root.join("src/implementation.py"),
+        "def parent(): return True\n",
+    )?;
+    write(
+        child.join("src/implementation.py"),
+        "def child(): return True\n",
+    )?;
+    write(root.join("parent-private.txt"), "parent only\n")?;
+    write(child.join("tests/private.py"), "private_test = True\n")?;
+    let interface = r#"{"interface":{"functions":{"echo":{"parameters":{},"returns":"any"}}}}"#;
+    write(root.join("public-interface.json"), interface)?;
+    write(child.join("public-interface.json"), interface)?;
+    let parent_dataset = json!({"version":1,"cases":[{"id":"parent-call","interface_id":"echo","input":{"kind":"parent"},"expected":{"child_sources":true,"child_interface":true,"child_manifest":false,"child_dataset":false,"child_tests":false,"child_setup":false,"setup_artifact":true}}]});
+    let child_dataset = json!({"version":1,"cases":[{"id":"child-call","interface_id":"echo","input":{"kind":"child"},"expected":{"child_sources":true,"child_interface":true,"setup_artifact":true,"parent_private":false}}]});
+    fs::write(
+        root.join("dataset.json"),
+        serde_json::to_vec(&parent_dataset).map_err(|error| error.to_string())?,
+    )
+    .map_err(|error| error.to_string())?;
+    fs::write(
+        child.join("dataset.json"),
+        serde_json::to_vec(&child_dataset).map_err(|error| error.to_string())?,
+    )
+    .map_err(|error| error.to_string())?;
+    write(
+        root.join("open-contract.yaml"),
+        "version: '1'\nname: parent\ndatasets: [dataset.json]\nimplementation: {sources: [src], interface: [public-interface.json]}\nnested_contracts: [child/open-contract.yaml]\nexecution:\n  setup: [/bin/sh, -c, 'printf ready > setup_artifacts/setup.complete']\n  command: [/bin/true]\nfilesystem:\n  read: [dataset.json, src, public-interface.json, child/open-contract.yaml, setup_artifacts]\n  write: [setup_artifacts]\n",
+    )?;
+    write(
+        child.join("open-contract.yaml"),
+        "version: '1'\nname: child\ndatasets: [dataset.json]\nimplementation: {sources: [src], interface: [public-interface.json]}\nexecution:\n  setup: [/bin/sh, -c, 'printf ready > setup_artifacts/setup.complete']\n  command: [/bin/true]\nfilesystem:\n  read: [dataset.json, src, public-interface.json, setup_artifacts]\n  write: [setup_artifacts]\n",
+    )?;
+
+    let adapter = FilesystemVisibilityAdapter::default();
+    let result = runner_batch::run_contract_tree_with_options(
+        &root.join("open-contract.yaml"),
+        Backend::TempDir,
+        None,
+        false,
+        &adapter,
+    );
+    let roots = adapter
+        .roots
+        .lock()
+        .map_err(|_| "nested isolation root lock poisoned")?;
+    let started = adapter
+        .started
+        .lock()
+        .map_err(|_| "nested progress lock poisoned")?;
+    let separate_roots = roots.len() == 2 && roots[0] != roots[1];
+    let actual = match result {
+        Ok(report) => {
+            json!({"report": report, "separate_roots": separate_roots, "started": *started})
+        }
+        Err(error) => json!({"error": error, "separate_roots": separate_roots}),
+    };
+    check_public_output(
+        &actual,
+        &entry.expected.clone().unwrap_or(Value::Null),
+        entry.predicate.as_deref(),
+    )
 }
 
 fn validate_dataset_entry_with_adapter(
@@ -245,13 +322,15 @@ fn validate_dataset_entry_with_adapter(
         if id.contains("fingerprint") {
             None
         } else if input["support"].as_bool() == Some(true) || input["support_path"].is_string() {
-            Some(if id == "dataset-adapter-multiple-coverage-lines" || id == "multi-file-coverage" {
-                "d5333d05723a4de0e5064f10cfb0dd73"
-            } else if id == "coverage-json-special-characters" {
-                "3a10a163f9d60c18535e0426ccea1f6b"
-            } else {
-                "27812532422448bae8ef12e0c98b9922"
-            })
+            Some(
+                if id == "dataset-adapter-multiple-coverage-lines" || id == "multi-file-coverage" {
+                    "d5333d05723a4de0e5064f10cfb0dd73"
+                } else if id == "coverage-json-special-characters" {
+                    "3a10a163f9d60c18535e0426ccea1f6b"
+                } else {
+                    "27812532422448bae8ef12e0c98b9922"
+                },
+            )
         } else {
             Some("ac91d6f8373846f2075b2d06ebb36e5f")
         },
@@ -382,7 +461,10 @@ fn validate_dataset_entry_with_adapter(
         || serde_yaml::to_string(&manifest).map_err(|error| error.to_string()),
         |source| Ok(source.to_owned()),
     )?;
-    if manifest_source.lines().any(|line| line.trim() == "- support") {
+    if manifest_source
+        .lines()
+        .any(|line| line.trim() == "- support")
+    {
         fs::create_dir_all(package.join("support"))
             .map_err(|error| format!("create support directory fixture: {error}"))?;
     }
@@ -525,8 +607,11 @@ fn validate_nested_manifest_filename_fixture(
                 .map_err(|error| error.to_string())?;
             let child_root = child_path.parent().unwrap();
             fs::create_dir_all(child_root.join("src")).map_err(|error| error.to_string())?;
-            fs::write(child_root.join("src/validator.py"), "def validate(value): return value\n")
-                .map_err(|error| error.to_string())?;
+            fs::write(
+                child_root.join("src/validator.py"),
+                "def validate(value): return value\n",
+            )
+            .map_err(|error| error.to_string())?;
             fs::write(child_root.join("public-interface.json"), r#"{"interface":{"functions":{"echo":{"parameters":{"value":"any"},"returns":"any"}}}}"#)
                 .map_err(|error| error.to_string())?;
             let contents = input["child_manifest"]
@@ -540,7 +625,10 @@ fn validate_nested_manifest_filename_fixture(
             version: "1".into(),
             name: "fixture-root".into(),
             datasets: vec![DatasetDeclaration::Path("dataset.json".into())],
-            implementation: runner_manifest::Implementation { sources: vec!["src".into()], interface: Some(vec!["public-interface.json".into()]) },
+            implementation: runner_manifest::Implementation {
+                sources: vec!["src".into()],
+                interface: Some(vec!["public-interface.json".into()]),
+            },
             coverage_sources: vec!["validator.py".into()],
             metadata: None,
             supplemental_tests: Vec::new(),
@@ -580,15 +668,25 @@ fn add_nested_contract(package: &Path, input: &Value, manifest: &mut Value) -> R
             r#"{"version":1,"cases":[{"id":"child","interface_id":"echo","input":{"value":2},"expected":{"value":2}}]}"#,
         )?;
         fs::create_dir_all(child.join("src")).map_err(|error| error.to_string())?;
-        write(child.join("src/validator.py"), "def validate(value): return value\n")?;
-        write(child.join("public-interface.json"), r#"{"interface":{"functions":{"echo":{"parameters":{"value":"any"},"returns":"any"}}}}"#)?;
+        write(
+            child.join("src/validator.py"),
+            "def validate(value): return value\n",
+        )?;
+        write(
+            child.join("public-interface.json"),
+            r#"{"interface":{"functions":{"echo":{"parameters":{"value":"any"},"returns":"any"}}}}"#,
+        )?;
         write(
             child.join("open-contract.yaml"),
             "version: '1'\nname: child\ndatasets: [dataset.json]\nimplementation: {sources: [src], interface: [public-interface.json]}\nfilesystem: {read: [dataset.json, src, public-interface.json], write: []}\n",
         )?;
         manifest["nested_contracts"] = json!(["child/open-contract.yaml"]);
-        manifest["filesystem"]["read"] =
-            json!(["dataset.json", "src", "public-interface.json", "child/open-contract.yaml"]);
+        manifest["filesystem"]["read"] = json!([
+            "dataset.json",
+            "src",
+            "public-interface.json",
+            "child/open-contract.yaml"
+        ]);
         return Ok(());
     }
     if shared_nested {
@@ -604,7 +702,10 @@ fn add_nested_contract(package: &Path, input: &Value, manifest: &mut Value) -> R
                 child.join("src/validator.py"),
                 "def validate(value): return value\n",
             )?;
-            write(child.join("public-interface.json"), r#"{"interface":{"functions":{"echo":{"parameters":{"value":"any"},"returns":"any"}}}}"#)?;
+            write(
+                child.join("public-interface.json"),
+                r#"{"interface":{"functions":{"echo":{"parameters":{"value":"any"},"returns":"any"}}}}"#,
+            )?;
             write(
                 child.join("open-contract.yaml"),
                 &format!(
@@ -623,15 +724,24 @@ fn add_nested_contract(package: &Path, input: &Value, manifest: &mut Value) -> R
             shared.join("src/validator.py"),
             "def validate(value): return value\n",
         )?;
-        write(shared.join("public-interface.json"), r#"{"interface":{"functions":{"echo":{"parameters":{"value":"any"},"returns":"any"}}}}"#)?;
+        write(
+            shared.join("public-interface.json"),
+            r#"{"interface":{"functions":{"echo":{"parameters":{"value":"any"},"returns":"any"}}}}"#,
+        )?;
         write(
             shared.join("open-contract.yaml"),
             "version: '1'\nname: shared\ndatasets: [dataset.json]\nimplementation: {sources: [src], interface: [public-interface.json]}\nfilesystem: {read: [dataset.json, src, public-interface.json], write: []}\n",
         )?;
         manifest["nested_contracts"] =
             json!(["left/open-contract.yaml", "right/open-contract.yaml"]);
-        manifest["filesystem"]["read"] =
-            json!(["dataset.json", "src", "public-interface.json", "left", "right", "shared"]);
+        manifest["filesystem"]["read"] = json!([
+            "dataset.json",
+            "src",
+            "public-interface.json",
+            "left",
+            "right",
+            "shared"
+        ]);
         return Ok(());
     }
     if !duplicate_name && !cycle && !nested_contract {
@@ -655,7 +765,10 @@ fn add_nested_contract(package: &Path, input: &Value, manifest: &mut Value) -> R
         child.join("src/validator.py"),
         "def validate(value): return value\n",
     )?;
-    write(child.join("public-interface.json"), r#"{"interface":{"functions":{"echo":{"parameters":{"value":"any"},"returns":"any"}}}}"#)?;
+    write(
+        child.join("public-interface.json"),
+        r#"{"interface":{"functions":{"echo":{"parameters":{"value":"any"},"returns":"any"}}}}"#,
+    )?;
     let name = if duplicate_name {
         manifest["name"].as_str().map_or("duplicate", |value| value)
     } else {
@@ -691,7 +804,12 @@ fn add_nested_contract(package: &Path, input: &Value, manifest: &mut Value) -> R
             nested_manifest_path
         ])
     } else {
-        json!(["dataset.json", "src", "public-interface.json", nested_manifest_path])
+        json!([
+            "dataset.json",
+            "src",
+            "public-interface.json",
+            nested_manifest_path
+        ])
     };
     manifest["filesystem"]["read"] = reads;
     Ok(())
@@ -975,6 +1093,67 @@ struct ScenarioDatasetAdapter {
     coverage_entities: Vec<Value>,
 }
 
+#[derive(Default)]
+struct FilesystemVisibilityAdapter {
+    roots: std::sync::Mutex<Vec<PathBuf>>,
+    started: std::sync::Mutex<Vec<String>>,
+}
+
+impl BatchAdapter for FilesystemVisibilityAdapter {
+    fn contract_started(&self, contract: &str) {
+        self.started
+            .lock()
+            .expect("progress lock")
+            .push(contract.to_owned());
+    }
+
+    fn execute_tree(
+        &self,
+        tree: &StagedTree,
+        backend: Backend,
+        batches: &[ContractBatch],
+    ) -> Result<Vec<AdapterBatch>, String> {
+        self.roots
+            .lock()
+            .map_err(|_| "nested isolation root lock poisoned")?
+            .push(tree.root.clone());
+        let mut output = IdentityDatasetAdapter.execute_tree(tree, backend, batches)?;
+        for (contract, adapter_batch) in batches.iter().zip(&mut output) {
+            let prefix = tree
+                .manifests
+                .first()
+                .map(|(_, prefix)| prefix)
+                .ok_or_else(|| "contract invocation did not stage its manifest".to_string())?;
+            let package = tree.root.join(prefix);
+            let observed = match contract.manifest.manifest.name.as_str() {
+                "parent" => {
+                    let child = package.join("child");
+                    json!({
+                        "child_sources": child.join("src/implementation.py").is_file(),
+                        "child_interface": child.join("public-interface.json").is_file(),
+                        "child_manifest": child.join("open-contract.yaml").exists(),
+                        "child_dataset": child.join("dataset.json").exists(),
+                        "child_tests": child.join("tests/private.py").exists(),
+                        "child_setup": child.join("setup_artifacts/setup.complete").exists(),
+                        "setup_artifact": package.join("setup_artifacts/setup.complete").is_file(),
+                    })
+                }
+                "child" => json!({
+                    "child_sources": package.join("src/implementation.py").is_file(),
+                    "child_interface": package.join("public-interface.json").is_file(),
+                    "setup_artifact": package.join("setup_artifacts/setup.complete").is_file(),
+                    "parent_private": package.join("../parent-private.txt").exists(),
+                }),
+                name => return Err(format!("unexpected nested fixture contract {name}")),
+            };
+            for result in &mut adapter_batch.results {
+                result.output = Some(observed.clone());
+            }
+        }
+        Ok(output)
+    }
+}
+
 impl BatchAdapter for ScenarioDatasetAdapter {
     fn execute_tree(
         &self,
@@ -1038,7 +1217,7 @@ impl BatchAdapter for ScenarioDatasetAdapter {
                         .package_root
                         .join("src/validator.py"),
                 )
-                    .map_err(|error| format!("remove coverage source fixture: {error}"))?;
+                .map_err(|error| format!("remove coverage source fixture: {error}"))?;
             }
             for result in &mut batch.results {
                 match self.id.as_str() {

@@ -129,26 +129,29 @@ Landlock and bubblewrap apply the manifest's read/write paths to their native
 filesystem views. Contract code should use relative paths for files inside its
 package; external relative paths resolve from the source contract directory.
 
-The root contract starts isolation once. Its dataset and declared nested
-contracts execute within that boundary. Running a nested contract directly
-starts a separate boundary. Nested coverage is combined into the root coverage
-report while each contract's case results remain distinct.
+Each contract invocation starts its own isolation boundary. The root and each
+declared nested contract receive separate invocations and batches. Results and
+coverage are reported per contract in the root report.
 
 ### Nested contract filesystem access
 
-The parent must list each nested manifest path in its own `filesystem.read`;
-the runner reads that manifest to discover and execute the child contract.
-Each child manifest then contributes its own `filesystem.read` and
-`filesystem.write` paths to the root run's single isolation boundary. The
-parent does not need to repeat the child's resource paths merely to grant
-access to them. It should declare a child resource itself only when the parent
-uses a resource that the child manifest does not declare.
+The runner reads nested manifests before starting contract invocations. The
+parent invocation receives only the nested contract's declared
+`implementation.sources` and `implementation.interface` files. Child
+manifests, datasets, tests, and setup files are not exposed to the parent.
+Each child invocation receives the filesystem policy declared by that child's
+own manifest.
+
+A manifest may also declare `execution.setup` beside its required
+`execution.command`. The runner runs setup from that contract's package before
+creating the contract's staged tree and isolation boundary. Setup artifacts are
+available to the isolated command only when the filesystem policy declares
+them.
 
 If a contract uses another contract's files without listing its manifest under
-`nested_contracts`, the runner treats those files as ordinary dependencies: it
-does not execute that contract's dataset or inherit its filesystem policy.
-The using contract must declare the required paths in its own filesystem
-policy.
+`nested_contracts`, the runner treats those files as ordinary dependencies and
+does not execute that contract's dataset. The using contract must declare the
+required paths in its own filesystem policy.
 
 ## Isolation backends
 

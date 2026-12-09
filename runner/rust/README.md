@@ -1,15 +1,15 @@
 # Contract runner
 
 The runner validates a contract manifest, loads its JSON or YAML dataset, and
-executes the root contract and any declared nested contracts in one run. All
-contracts in the tree use the selected isolation mode. In `tempdir` mode they
-share a temporary staged workspace; in other modes they execute from their
-source locations under the selected filesystem policy. Results remain grouped
-by contract, while coverage is combined in the root report.
+executes the root contract and any declared nested contracts in one run. Each
+contract gets its own invocation and isolation boundary. Results and coverage
+remain grouped by contract in the root report.
 
-The runner reads every manifest-declared dataset before creating the isolated
-command, flattens cases and sequence steps, and invokes each contract's
-`execution.command` once with the complete batch. It sends one
+The runner reads every manifest-declared dataset before creating isolated
+commands, flattens cases and sequence steps, and invokes each contract's
+`execution.command` once with that contract's complete batch. An optional
+`execution.setup` command runs from the package directory before staging and
+isolation. The runner sends one
 contract-local JSON document on stdin, with case and step identities,
 optional setup IDs, and no expected outputs or predicates:
 
@@ -63,6 +63,15 @@ prints those entrypoints and grants the adapter write access only to that
 contract's report directory. HTML generation uses coverage already collected
 by the adapter; it does not start another adapter invocation.
 
+Each nested contract runs with the selected backend in its own isolation
+boundary and filesystem policy. The parent can read the child's declared
+`implementation.sources` and `implementation.interface`; it cannot read the
+child manifest, datasets, tests, or setup inputs. A manifest may declare an
+optional `execution.setup` command next to its required `execution.command`.
+Setup runs from the contract package before its staged tree and isolation
+boundary are created. Its artifacts are available to the isolated invocation
+only through the manifest's declared filesystem policy.
+
 The runner reads these environment variables from its own process:
 
 | Variable | Used by | Meaning |
@@ -90,6 +99,7 @@ the resolved adapter entrypoint from the injected environment variable:
 
 ```yaml
 execution:
+  setup: [python3, -m, pip, install, -r, requirements.txt]
   command: [python3, contract_command.py]
 language_adapter: ../../adapters/python/runtime.yaml
 coverage_sources:

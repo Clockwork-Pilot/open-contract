@@ -102,6 +102,7 @@ impl StagedTree {
             true,
             isolation_runtime,
             true,
+            &[],
             create_file,
             create_directory,
         )
@@ -123,11 +124,30 @@ impl StagedTree {
         isolation_runtime: Option<PathBuf>,
         include_nested_contracts: bool,
     ) -> Result<Self, String> {
+        Self::create_for_backend_with_additional_paths(
+            root,
+            backend,
+            isolation_runtime,
+            include_nested_contracts,
+            &[],
+        )
+    }
+
+    /// Create a tree that may stage explicitly selected files outside the
+    /// contract package, such as a parent's access to child implementation.
+    pub fn create_for_backend_with_additional_paths(
+        root: &ManifestPlan,
+        backend: Backend,
+        isolation_runtime: Option<PathBuf>,
+        include_nested_contracts: bool,
+        additional_paths: &[PathBuf],
+    ) -> Result<Self, String> {
         Self::create_for_backend_using(
             root,
             backend,
             isolation_runtime,
             include_nested_contracts,
+            additional_paths,
             &mut |path| fs::File::create(path),
             &mut |path| fs::create_dir_all(path),
         )
@@ -138,6 +158,7 @@ impl StagedTree {
         backend: Backend,
         isolation_runtime: Option<PathBuf>,
         include_nested_contracts: bool,
+        additional_paths: &[PathBuf],
         create_file: &mut dyn FnMut(&Path) -> std::io::Result<fs::File>,
         create_directory: &mut dyn FnMut(&Path) -> std::io::Result<()>,
     ) -> Result<Self, String> {
@@ -157,6 +178,7 @@ impl StagedTree {
             tempdir_mode,
             isolation_runtime,
             include_nested_contracts,
+            additional_paths,
             create_file,
             create_directory,
         )
@@ -167,6 +189,7 @@ impl StagedTree {
         tempdir_mode: bool,
         isolation_runtime: Option<PathBuf>,
         include_nested_contracts: bool,
+        additional_paths: &[PathBuf],
         create_file: &mut dyn FnMut(&Path) -> std::io::Result<fs::File>,
         create_directory: &mut dyn FnMut(&Path) -> std::io::Result<()>,
     ) -> Result<Self, String> {
@@ -188,8 +211,9 @@ impl StagedTree {
                 path.display()
             ));
         }
-        let source_root =
-            common_ancestor(&root.package_root, package_roots.iter().skip(1).cloned());
+        let mut staged_roots = package_roots;
+        staged_roots.extend(additional_paths.iter().cloned());
+        let source_root = common_ancestor(&root.package_root, staged_roots.into_iter().skip(1));
         let temp = if tempdir_mode {
             Some(
                 tempfile::Builder::new()
