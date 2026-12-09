@@ -1,6 +1,7 @@
 *~
 executable_graph.k.*
 __pycache__
+node_modules/
 hooks_log/
 .changes-tracker/
 

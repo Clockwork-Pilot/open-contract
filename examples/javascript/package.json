@@ -1,0 +1,8 @@
+{
+  "name": "open-contract-javascript-example",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@open-contracts/contract-language-javascript": "file:../../contract-languages/javascript"
+  }
+}

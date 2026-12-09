@@ -29,6 +29,15 @@ Available adapters:
 - [`python`](python/README.md)
 - [`rust`](rust/README.md)
 
+For JavaScript contracts, the adapter can be installed as a package dependency
+in the contract's own package. The contract's setup installs the dependency,
+its `language_adapter` field points to the installed package's `runtime.yaml`,
+and its filesystem policy grants the isolated command read access to that
+dependency tree. The runtime manifest declares the adapter entrypoint and
+adapter files; npm dependencies resolve from the installed package through the
+contract's `node_modules`. See the [JavaScript example](../examples/javascript/README.md)
+for the complete setup.
+
 `run-manifest --coverage-html <directory>` passes each coverage-capable adapter
 a `coverage_html_directory` in its existing request. Adapters write their
 language tool's conventional report, including its own source-linked pages;

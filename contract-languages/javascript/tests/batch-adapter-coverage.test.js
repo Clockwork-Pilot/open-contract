@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import test from 'node:test';
-import { runDataset } from '../src/batch-adapter.js';
+import { runDataset } from '../src/batch-adapter.cjs';
 
 test('coverage reports only explicitly declared public source files', async () => {
 	const packageRoot = await mkdtemp(path.join(os.tmpdir(), 'open-contract-js-coverage-'));

@@ -3,6 +3,10 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "files": [
+    "runtime.yaml",
+    "src"
+  ],
   "engines": {
     "node": ">=22.0.0"
   },

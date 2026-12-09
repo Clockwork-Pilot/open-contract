@@ -32,7 +32,7 @@ async function fixture(t, validatorSource = 'export function validate(value) { r
 	await writeFile(path.join(root, 'run-contract.mjs'), `
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-const { runDataset } = await import(pathToFileURL(path.join(process.env.OPEN_CONTRACT_LANGUAGE_PATH, 'batch-adapter.js')).href);
+const { runDataset } = await import(pathToFileURL(path.join(process.env.OPEN_CONTRACT_LANGUAGE_PATH, 'batch-adapter.cjs')).href);
 let text = '';
 for await (const chunk of process.stdin) text += chunk;
 const report = await runDataset(JSON.parse(text), () => import('./validator.mjs'));

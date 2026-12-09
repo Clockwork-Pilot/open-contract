@@ -1,7 +1,7 @@
 version: 1
 cases:
 - id: valid-manifest-with-support-and-nested-contract
-  coverage_fingerprint: 5348675f96d7ebafeb3849994cc1bdee
+  coverage_fingerprint: 6d29c76ef3572b6afdf08073d466e5dc
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - dataset.json\n  -\
@@ -12,7 +12,7 @@ cases:
   expected:
     valid: true
 - id: valid-manifest-with-explicit-supplemental-tests
-  coverage_fingerprint: 7cc4f623cf374b7f6f8d2ff45743a7a5
+  coverage_fingerprint: f9049a7e425ed25eeaa67b02f49bb510
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - dataset.json\n  -\
@@ -22,7 +22,7 @@ cases:
   expected:
     valid: true
 - id: valid-manifest-with-execution-command
-  coverage_fingerprint: 16f8b567ef308c413068d5c79f1743c1
+  coverage_fingerprint: 569f02e971d60d8458b91a6cf74ffd6b
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nexecution:\n  setup:\n  - python3\n  - setup.py\n\
@@ -32,7 +32,7 @@ cases:
   expected:
     valid: true
 - id: rejects-empty-language-adapter-reference
-  coverage_fingerprint: 350b0ef9a499318b73b35b510cafe723
+  coverage_fingerprint: 35d4d2b64709e5f70760a31a08104c56
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nlanguage_adapter: '  '\nfilesystem:\n  read:\n\
@@ -41,7 +41,7 @@ cases:
   expected:
     valid: false
 - id: rejects-path-as-language-adapter-reference
-  coverage_fingerprint: 1fb1a7d0860b549da7e1923641c50fb6
+  coverage_fingerprint: 12aa3e61fa9a85678e04e20839cfd982
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nlanguage_adapter: /opt/open-contract/languages/python\n\
@@ -51,7 +51,7 @@ cases:
   expected:
     valid: false
 - id: empty-execution-command
-  coverage_fingerprint: 6ab5de7c743f287dbefa34ea357f89a8
+  coverage_fingerprint: a6cf37a11785289a9d5dcbdeaaf8dccf
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nexecution:\n  command: []\nfilesystem:\n  read:\n\
@@ -60,7 +60,7 @@ cases:
   expected:
     valid: false
 - id: blank-execution-command
-  coverage_fingerprint: 6ab5de7c743f287dbefa34ea357f89a8
+  coverage_fingerprint: a6cf37a11785289a9d5dcbdeaaf8dccf
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nexecution:\n  command:\n  - '  '\nfilesystem:\n\
@@ -70,7 +70,7 @@ cases:
   expected:
     valid: false
 - id: empty-execution-setup
-  coverage_fingerprint: 6dfbc7d3a54a6fb2636a709bb0362c19
+  coverage_fingerprint: a0125ffa36beec369dfb827d79de395c
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nexecution:\n  setup: []\n  command: [python3,\
@@ -80,7 +80,7 @@ cases:
   expected:
     valid: false
 - id: blank-execution-setup
-  coverage_fingerprint: 6dfbc7d3a54a6fb2636a709bb0362c19
+  coverage_fingerprint: a0125ffa36beec369dfb827d79de395c
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nexecution:\n  setup: ['  ']\n  command: [python3,\
@@ -126,7 +126,7 @@ cases:
   expected:
     valid: false
 - id: invalid-coverage-glob-is-rejected
-  coverage_fingerprint: 620c1efc8501a7ab2838f22179034515
+  coverage_fingerprint: e362dd6cf5fedc40c9ac0239e558b929
   input:
     operation: manifest
     yaml: "version: '1'\nname: glob\ndatasets:\n- dataset.json\nfilesystem:\n  read:\n\
@@ -135,7 +135,7 @@ cases:
   expected:
     valid: false
 - id: manifest-requires-at-least-one-dataset
-  coverage_fingerprint: 21f22f35abddbfd2fe8b8ac22d11cdbe
+  coverage_fingerprint: d639de19f64bdf9c6f34c19d4c4ad130
   input:
     operation: manifest
     yaml: "version: '1'\nname: no-datasets\ndatasets: []\nfilesystem:\n  read:\n \
@@ -144,7 +144,7 @@ cases:
   expected:
     valid: false
 - id: manifest-accepts-consumer-metadata
-  coverage_fingerprint: 817335139d16ca6aed3d5dde99ee3c3e
+  coverage_fingerprint: 74fe23cf9693333ba2d5472451a3d32a
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nmetadata:\n  schema_sources:\n  - contracts/a/schema\n\

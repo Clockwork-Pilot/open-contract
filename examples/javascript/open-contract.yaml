@@ -8,12 +8,14 @@ implementation:
   sources: [src]
   interface: [public-interface.json]
 execution:
-  command: [node, tests/contract_command.mjs]
-language_adapter: ../../contract-languages/javascript/runtime.yaml
+  setup: [npm, install, --install-links]
+  command: [node, tests/contract_command.cjs]
+language_adapter: node_modules/@open-contracts/contract-language-javascript/runtime.yaml
 filesystem:
   read:
     - src
     - tests
     - public-interface.json
     - value-schema.yaml
+    - node_modules
   write: []

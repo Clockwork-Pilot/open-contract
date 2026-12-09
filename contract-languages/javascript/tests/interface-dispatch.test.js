@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import test from 'node:test';
-import { runDataset } from '../src/batch-adapter.js';
+import { runDataset } from '../src/batch-adapter.cjs';
 
 test('interface calls receive unchanged inputs, case state, fixtures, and transform', async () => {
 	const packageRoot = await mkdtemp(path.join(os.tmpdir(), 'open-contract-js-interface-'));

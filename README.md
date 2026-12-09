@@ -148,6 +148,39 @@ creating the contract's staged tree and isolation boundary. Setup artifacts are
 available to the isolated command only when the filesystem policy declares
 them.
 
+### Contract commands and language adapters
+
+The contract owns the command that receives the batch. When a manifest declares
+`language_adapter`, its runtime manifest selects an adapter entrypoint and the
+files needed to run it. The runner exposes that entrypoint to the command as
+`OPEN_CONTRACT_LANGUAGE_ENTRYPOINT`; the contract's command wrapper loads the
+adapter and calls it. The runner does not launch the adapter as a second
+command. When `execution.setup` is declared, the runner runs it before staging
+the contract tree and creating isolation, allowing its artifacts to be staged
+under the contract's filesystem policy.
+
+```mermaid
+flowchart TD
+    M[Contract manifest] -->|execution.setup, if declared| S[Setup]
+    S -->|complete before staging| R[Runner]
+    M -->|execution.command| R
+    M -->|language_adapter| L[Adapter runtime manifest]
+    L -->|entrypoint and files| R
+    R -->|stages declared filesystem and runtime files| I[Isolated contract]
+    R -->|sets OPEN_CONTRACT_LANGUAGE_ENTRYPOINT| C[Contract command wrapper]
+    R -->|runs execution.command with batch on stdin| C
+    C -->|loads adapter at environment path| A[Language adapter]
+    C -->|supplies validator wrapper| A
+    A -->|returns outputs and coverage| C
+    C -->|writes serialized report| R
+```
+
+The environment variable carries the configured entrypoint path from the
+runner to the contract-owned wrapper. For example, the Python wrapper loads it
+with `importlib`, while the JavaScript wrapper uses `require()` for its
+CommonJS adapter; each then calls its adapter's dataset function and returns
+the report on standard output.
+
 If a contract uses another contract's files without listing its manifest under
 `nested_contracts`, the runner treats those files as ordinary dependencies and
 does not execute that contract's dataset. The using contract must declare the

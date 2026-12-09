@@ -117,6 +117,26 @@ impl ManifestPlan {
         Self::load_path(path.as_ref())
     }
 
+    /// Validate paths deferred during planning once the declared setup has run.
+    /// The manifest itself is not read again; this checks the paths retained by
+    /// the original parsed plan.
+    // dataset-coverage-exclude: post-setup path validation is runner lifecycle behavior, covered by unit tests
+    pub fn validate_setup_paths(&self) -> Result<(), String> {
+        for raw in &self.manifest.filesystem.read {
+            resolve_filesystem_path(&self.package_root, raw, true)?;
+        }
+        if let Some(raw) = &self.manifest.language_adapter {
+            let path = resolve_filesystem_path(&self.package_root, raw, true)?;
+            if !path.is_file() {
+                return Err(format!(
+                    "language_adapter is not a regular file: {}",
+                    path.display()
+                ));
+            }
+        }
+        Ok(())
+    }
+
     fn load_path(path: &Path) -> Result<Self, String> {
         let manifest_path = canonicalize_path(path)?;
         let mut package_root = manifest_path.clone();
@@ -151,10 +171,16 @@ impl ManifestPlan {
         for path in &mut manifest.filesystem.write {
             *path = resolve_directory_alias(path, &manifest.directories)?;
         }
+        let allow_missing_setup_paths = manifest
+            .execution
+            .as_ref()
+            .and_then(|execution| execution.setup.as_ref())
+            .is_some();
         let resolved_read_paths = remove_dataset_files_from_filesystem_policy(
             &package_root,
             &manifest.datasets,
             &mut manifest.filesystem,
+            allow_missing_setup_paths,
         )?;
         manifest.coverage_sources =
             resolve_implementation_sources(&package_root, &manifest.implementation.sources)?;
@@ -182,10 +208,10 @@ impl ManifestPlan {
         let language_adapter = manifest
             .language_adapter
             .as_deref()
-            .map(|path| resolve_filesystem_path(&package_root, path, true))
+            .map(|path| resolve_filesystem_path(&package_root, path, !allow_missing_setup_paths))
             .transpose()?;
         if let Some(path) = &language_adapter {
-            if !path.is_file() {
+            if !path.is_file() && !allow_missing_setup_paths {
                 return Err(format!(
                     "language_adapter is not a regular file: {}",
                     path.display()
@@ -234,6 +260,7 @@ fn remove_dataset_files_from_filesystem_policy(
     package_root: &Path,
     datasets: &[DatasetDeclaration],
     filesystem: &mut FileSystem,
+    allow_missing_setup_paths: bool,
 ) -> Result<Vec<PathBuf>, String> {
     let dataset_paths = datasets
         .iter()
@@ -257,7 +284,8 @@ fn remove_dataset_files_from_filesystem_policy(
     ] {
         let mut retained = Vec::new();
         for entry in entries.drain(..) {
-            let resolved = resolve_filesystem_path(package_root, &entry, permission == "read")?;
+            let must_exist = permission == "read" && !allow_missing_setup_paths;
+            let resolved = resolve_filesystem_path(package_root, &entry, must_exist)?;
             let exact_dataset = dataset_paths.iter().any(|dataset| dataset == &resolved);
             let overlaps_dataset = dataset_paths
                 .iter()
@@ -767,6 +795,32 @@ mod tests {
         assert!(ManifestPlan::load(&temp.path().join("contract.yaml"))
             .unwrap_err()
             .contains("coverage_sources is no longer supported"));
+    }
+
+    #[test]
+    fn setup_paths_are_validated_on_the_original_manifest_plan() {
+        let temp = package();
+        let manifest = VALID
+            .replace(
+                "filesystem: {read: [dataset.json, src], write: [reports/deep]}\n",
+                "language_adapter: node_modules/runtime.yaml\nexecution: {setup: [npm, install], command: [node, test.js]}\nfilesystem: {read: [dataset.json, src, node_modules], write: [reports/deep]}\n",
+            );
+        write_manifest(temp.path(), &manifest);
+
+        let plan = ManifestPlan::load(&temp.path().join("contract.yaml")).unwrap();
+        assert!(plan.validate_setup_paths().is_err());
+
+        // Validation uses the original parsed plan, not a second manifest read.
+        std::fs::write(temp.path().join("contract.yaml"), "not valid YAML: [").unwrap();
+
+        let runtime = temp.path().join("node_modules/runtime.yaml");
+        std::fs::create_dir_all(runtime.parent().unwrap()).unwrap();
+        std::fs::write(
+            &runtime,
+            "version: 1\nentrypoint: adapter.js\nfiles: [adapter.js]\n",
+        )
+        .unwrap();
+        assert!(plan.validate_setup_paths().is_ok());
     }
 
     #[test]

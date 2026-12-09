@@ -1,6 +1,5 @@
 version: 1
-entrypoint: src/batch-adapter.js
+entrypoint: src/batch-adapter.cjs
 files:
   - package.json
   - src
-  - node_modules

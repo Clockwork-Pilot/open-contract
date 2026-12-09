@@ -1,18 +1,16 @@
 #!/usr/bin/env node
-import inspector from 'node:inspector';
-import { readdir, realpath, stat } from 'node:fs/promises';
-import { fileURLToPath, pathToFileURL } from 'node:url';
-import path from 'node:path';
-import { performance } from 'node:perf_hooks';
-import { createRequire } from 'node:module';
+const inspector = require('node:inspector');
+const { readdir, realpath, stat } = require('node:fs/promises');
+const { fileURLToPath, pathToFileURL } = require('node:url');
+const path = require('node:path');
+const { performance } = require('node:perf_hooks');
 
-const require = createRequire(import.meta.url);
 const v8ToIstanbul = require('v8-to-istanbul');
 const istanbulCoverage = require('istanbul-lib-coverage');
 const istanbulReport = require('istanbul-lib-report');
 const istanbulReports = require('istanbul-reports');
 
-export async function runDataset(request, validatorLoader = null) {
+async function runDataset(request, validatorLoader = null) {
 const root = process.cwd();
 const validator = request.validator == null ? null : path.resolve(root, request.validator);
 if (validator !== null && validator !== root && !validator.startsWith(`${root}${path.sep}`)) {
@@ -533,3 +531,5 @@ function coveragePercent(files) {
 	const covered = files.reduce((total, file) => total + file.covered_lines.length, 0);
 	return executable ? covered * 100 / executable : 0;
 }
+
+exports.runDataset = runDataset;

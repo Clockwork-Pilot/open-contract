@@ -97,23 +97,17 @@ fn nested_visibility_policy_rejects_broad_ancestor_reads() {
         parent,
         parent_root.join("open-contract.yaml"),
     );
-    let error = manifest_with_child_implementation_only(&plan).unwrap_err();
+    let child_plan = ManifestPlan::load(&child_root.join("open-contract.yaml")).unwrap();
+    let error = manifest_with_child_implementation_only(&plan, &[child_plan]).unwrap_err();
     assert!(error.contains("grants broad read access"), "{error}");
 }
 
 #[test]
-fn manifest_tree_walk_handles_disabled_nested_and_rejects_cycles() {
+fn manifest_tree_walk_retains_the_root_plan() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path().join("open-contract.yaml");
     let plan = unit_manifest_plan(temp.path().to_path_buf(), empty_manifest("root"), root);
-    assert_eq!(
-        collect_contract_manifest_plans(&plan, false).unwrap().len(),
-        1
-    );
-    assert_eq!(
-        collect_contract_manifest_plans(&plan, true).unwrap().len(),
-        1
-    );
+    assert_eq!(collect_contract_manifest_plans(&plan).unwrap().len(), 1);
 }
 
 #[test]

@@ -1,7 +1,7 @@
 version: 1
 cases:
 - id: missing-readable-path
-  coverage_fingerprint: 096dd725386deaddb8f85efacc7c5204
+  coverage_fingerprint: b743404b145349e410f6676e9c8474de
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - dataset.json\n  -\
@@ -10,7 +10,7 @@ cases:
   expected:
     valid: false
 - id: accepts-absolute-write-path
-  coverage_fingerprint: b57514623a0b8d70f64d8cf2f0ee6351
+  coverage_fingerprint: 5acec712e833d3afb706f229671a2b0b
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - dataset.json\n  -\
@@ -20,7 +20,7 @@ cases:
   expected:
     valid: true
 - id: accepts-absolute-read-path
-  coverage_fingerprint: 145e163a9ed8973124fbff53d530538d
+  coverage_fingerprint: b0a0e3f6df5e35c3d28589ab81b40c0e
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - /\n  - dataset.json\n\
@@ -29,7 +29,7 @@ cases:
   expected:
     valid: false
 - id: rejects-empty-filesystem-path
-  coverage_fingerprint: 143366529c0d5a2c67edc87bb0d1e937
+  coverage_fingerprint: 91fe0c38c8751e7389a7f87cd6edc64e
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - ''\n  - dataset.json\n\
@@ -38,7 +38,7 @@ cases:
   expected:
     valid: false
 - id: rejects-nul-filesystem-path
-  coverage_fingerprint: b3514156fbb4a410f49d27892edd4d9a
+  coverage_fingerprint: ee48521a080360ce16dba60118999d58
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - \\0\n  - dataset.json\n\
@@ -47,7 +47,7 @@ cases:
   expected:
     valid: false
 - id: accepts-relative-read-path-outside-package
-  coverage_fingerprint: 22afd914188115a31db9bcdd495ab61f
+  coverage_fingerprint: 427b681f3c2f38513f48419e10c8d887
   setup: accepts-relative-read-path-outside-package
   input:
     operation: manifest
@@ -57,7 +57,7 @@ cases:
   expected:
     valid: true
 - id: accepts-relative-write-path-outside-package
-  coverage_fingerprint: d79e67d12e6ff0c6280916e357684654
+  coverage_fingerprint: d9ad74099943910a0919e482ecdeacb5
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - dataset.json\n  -\
@@ -66,7 +66,7 @@ cases:
   expected:
     valid: true
 - id: accepts-normalized-relative-write-path
-  coverage_fingerprint: 3bac6422e04a47380ac4eb6338c7207d
+  coverage_fingerprint: 725d9ad6e6878d91020a421a77de2ca2
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - dataset.json\n  -\
@@ -76,7 +76,7 @@ cases:
   expected:
     valid: true
 - id: accepts-current-directory-write-path
-  coverage_fingerprint: 7b927c79b012001e4bc1c224fd2e5dac
+  coverage_fingerprint: 57b6c559473086d0a6ae330af6e3b3f2
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - dataset.json\n  -\
@@ -85,7 +85,7 @@ cases:
   expected:
     valid: false
 - id: undeclared-validator-read
-  coverage_fingerprint: 60da580a8da7cd2a6e092273d545d5fe
+  coverage_fingerprint: 4ab3b821ba459fde11d8efc787af24e4
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - dataset.json\n  -\
@@ -94,7 +94,7 @@ cases:
   expected:
     valid: false
 - id: directory-is-not-a-manifest-file
-  coverage_fingerprint: f5ae37d1dba51a280b335acdd751407b
+  coverage_fingerprint: 34423bb8a0f8f35fe38616391f2bae99
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - directory\n  - src\n\
@@ -110,7 +110,7 @@ cases:
       - missing.rs\nimplementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
-  coverage_fingerprint: 1dce25d6398d15a86c6340c4f6ae621d
+  coverage_fingerprint: 9692617612a75a57391f774ba7c327d4
 - id: supplemental-directory-is-not-a-file
   input:
     operation: manifest
@@ -120,9 +120,9 @@ cases:
       \  - public-interface.json\n"
   expected:
     valid: false
-  coverage_fingerprint: cccfa17d3e7d2014122fd6d6547d7aa2
+  coverage_fingerprint: a88a6003cfe2fcb414d76bdb5e8aa54d
 - id: read-path-symlink-escape
-  coverage_fingerprint: 92310c000a90322b58063debc7ed39a2
+  coverage_fingerprint: 28dcb648614ae02d55a96ec261559228
   setup: read-path-symlink-escape
   input:
     operation: manifest
@@ -132,7 +132,7 @@ cases:
   expected:
     valid: false
 - id: declared-file-symlink-escape
-  coverage_fingerprint: 29645592200e5a3d81d6360b6bf4b229
+  coverage_fingerprint: 4ba15cef6b938d6a4e3ce06c95822b4e
   setup: declared-file-symlink-escape
   input:
     operation: manifest
@@ -143,7 +143,7 @@ cases:
   expected:
     valid: false
 - id: write-path-symlink-escape
-  coverage_fingerprint: 37587e74e8fca753e05f0093e689c835
+  coverage_fingerprint: 62a612bd7c7af94cbffd66fe58c27bb7
   setup: write-path-symlink-escape
   input:
     operation: manifest
@@ -181,7 +181,7 @@ cases:
   expected:
     valid: false
 - id: invalid-readable-package-path
-  coverage_fingerprint: c50df6e290d32a86ac8eb81a1c0999ea
+  coverage_fingerprint: 86f172ebdf4c280ee337a547702141eb
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - ../secret\n  - dataset.json\n\
@@ -190,7 +190,7 @@ cases:
   expected:
     valid: false
 - id: invalid-declared-file-path
-  coverage_fingerprint: 587e0cd0d9779d173f3c38a38b400993
+  coverage_fingerprint: 1731194986f5349072bd5ac7feb97e50
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - dataset.json\n  -\
@@ -209,7 +209,7 @@ cases:
   expected:
     valid: false
 - id: declared-file-missing-outside-read-list
-  coverage_fingerprint: 38452820293a0d3bdf77eeb16ac4f4ea
+  coverage_fingerprint: 8f88c481c3777e048f9d531095e82fd9
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - dataset.json\n  -\
@@ -218,7 +218,7 @@ cases:
   expected:
     valid: false
 - id: write-path-dangling-symlink
-  coverage_fingerprint: 39d332cf848881c444a52fc9600a0916
+  coverage_fingerprint: 8cbd08d6f2a8b383211313659dc4f5f3
   setup: write-path-dangling-symlink
   input:
     operation: manifest
@@ -228,7 +228,7 @@ cases:
   expected:
     valid: false
 - id: write-path-existing-directory
-  coverage_fingerprint: 985e6a485c6639c6ee82fa5049983225
+  coverage_fingerprint: 686adcffbe0b95c86ab2791d45caebd1
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - dataset.json\n  -\
@@ -237,7 +237,7 @@ cases:
   expected:
     valid: true
 - id: write-path-inaccessible-ancestor
-  coverage_fingerprint: d94334aab7ba5eabb83adce55c56f301
+  coverage_fingerprint: 553e0a0bbf87f5d75b33d982d66f88ee
   setup: write-path-inaccessible-ancestor
   input:
     operation: manifest
@@ -247,7 +247,7 @@ cases:
   expected:
     valid: false
 - id: write-path-parent-is-file
-  coverage_fingerprint: d94334aab7ba5eabb83adce55c56f301
+  coverage_fingerprint: 553e0a0bbf87f5d75b33d982d66f88ee
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - dataset.json\n  -\

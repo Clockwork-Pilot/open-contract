@@ -80,7 +80,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "c8619121b99e3ad94fcc9058da63409d"
+      "coverage_fingerprint": "bd59f4791f74efe06aa981e401fd0933"
     },
     {
       "id": "dataset-adapter-accepts-yml-nested-manifest",
@@ -99,7 +99,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "0bb7fc76211cd10581f41ced2c64aa6f"
+      "coverage_fingerprint": "56ee8790da369fcda2cccc540b77cf52"
     },
     {
       "id": "dataset-adapter-rejects-unmarked-nested-manifest",
@@ -167,7 +167,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "81404b585826ae2a959d00116d9a4ad8"
+      "coverage_fingerprint": "8218c52b0698be25a92465538913700f"
     },
     {
       "id": "dataset-adapter-duplicate-nested-name",
@@ -207,7 +207,7 @@
         }
       },
       "expected": {},
-      "coverage_fingerprint": "9ccdc7c26d6991eccf09c2ecdf04d5db",
+      "coverage_fingerprint": "1beebf458b5cd7c15da38621eb6f8a83",
       "predicate": "contains(.error, 'duplicate contract name')"
     },
     {
@@ -305,7 +305,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "53f964b8bc757ad155ad678ba3e33d13"
+      "coverage_fingerprint": "cea53a94cdd8e5d2b0ac91bf063c278b"
     },
     {
       "id": "run-contract-tree-staging-rejects-symlink-escape",
@@ -329,7 +329,7 @@
         }
       },
       "expected": {},
-      "coverage_fingerprint": "80b6b29d3f7e5892c609b0a56303490d",
+      "coverage_fingerprint": "89ea0fd931d42f2f981869a33bb83619",
       "predicate": "contains(.error, 'staging source escapes package')"
     },
     {
@@ -362,7 +362,7 @@
           "child"
         ]
       },
-      "coverage_fingerprint": "53014ae2d04898e00319c2bbe0c1cc97"
+      "coverage_fingerprint": "b1516821761488cc6914abd1df79ed8c"
     }
   ]
 }

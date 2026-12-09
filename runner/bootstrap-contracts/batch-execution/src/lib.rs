@@ -550,6 +550,7 @@ fn run_contract_setup(manifest: &ManifestPlan) -> Result<(), String> {
 fn manifest_with_child_implementation_only(
     // dataset-coverage-exclude: nested manifest filesystem policy rejection/optional interface branches are private boundary checks exercised by ordinary unit tests
     parent: &ManifestPlan,
+    parsed_manifests: &[ManifestPlan],
 ) -> Result<(ManifestPlan, Vec<PathBuf>), String> {
     let mut isolated = parent.clone();
     let mut additional_paths = Vec::new();
@@ -559,7 +560,16 @@ fn manifest_with_child_implementation_only(
         .iter()
         .map(|nested| {
             let path = runner_manifest::resolve_nested_manifest_path(&parent.package_root, nested)?;
-            ManifestPlan::load(path)
+            parsed_manifests
+                .iter()
+                .find(|candidate| candidate.manifest_path == path)
+                .cloned()
+                .ok_or_else(|| {
+                    format!(
+                        "nested contract manifest was not part of the parsed plan: {}",
+                        path.display()
+                    )
+                })
         })
         .collect::<Result<Vec<_>, String>>()?;
     let mut retained = Vec::new();
@@ -926,7 +936,12 @@ pub fn run_contract_tree_with_fingerprint_mode_and_nested_contracts_and_coverage
     if include_nested_contracts {
         validate_nested_manifest_filenames(&root)?;
     }
-    let manifests = collect_contract_manifest_plans(&root, include_nested_contracts)?; // dataset-coverage-exclude-line
+    let parsed_manifests = collect_contract_manifest_plans(&root)?; // dataset-coverage-exclude-line
+    let manifests = if include_nested_contracts {
+        parsed_manifests.clone()
+    } else {
+        vec![root.clone()]
+    };
     let mut batches = Vec::new();
     let mut checks_by_contract = Vec::new();
     let mut names = std::collections::HashSet::new();
@@ -1007,8 +1022,9 @@ pub fn run_contract_tree_with_fingerprint_mode_and_nested_contracts_and_coverage
         .map(|batch| {
             adapter.contract_started(&batch.manifest.manifest.name);
             run_contract_setup(&batch.manifest)?; // dataset-coverage-exclude-line
+            batch.manifest.validate_setup_paths()?; // dataset-coverage-exclude-line
             let (isolated_manifest, additional_paths) =
-                manifest_with_child_implementation_only(&batch.manifest)?; // dataset-coverage-exclude-line
+                manifest_with_child_implementation_only(&batch.manifest, &parsed_manifests)?; // dataset-coverage-exclude-line
             let invocation_tree = StagedTree::create_for_backend_with_additional_paths(
                 &isolated_manifest,
                 backend,
@@ -1237,11 +1253,9 @@ pub fn validate_nested_manifest_filenames(root: &ManifestPlan) -> Result<(), Str
 fn collect_contract_manifest_plans(
     // dataset-coverage-exclude: cycle, duplicate-manifest, and traversal-error defenses are ordinary unit-test cases, not dataset API hooks
     root: &ManifestPlan,
-    include_nested_contracts: bool,
 ) -> Result<Vec<ManifestPlan>, String> {
     fn visit(
         plan: &ManifestPlan,
-        include_nested: bool,
         stack: &mut Vec<PathBuf>,
         visited: &mut std::collections::HashSet<PathBuf>,
         plans: &mut Vec<ManifestPlan>,
@@ -1257,13 +1271,11 @@ fn collect_contract_manifest_plans(
         }
         stack.push(plan.manifest_path.clone());
         plans.push(plan.clone());
-        if include_nested {
-            for nested in &plan.manifest.nested_contracts {
-                let path =
-                    runner_manifest::resolve_nested_manifest_path(&plan.package_root, nested)?;
-                let child = ManifestPlan::load(path)?;
-                visit(&child, include_nested, stack, visited, plans)?;
-            }
+        for nested in &plan.manifest.nested_contracts {
+            let path =
+                runner_manifest::resolve_nested_manifest_path(&plan.package_root, nested)?;
+            let child = ManifestPlan::load(path)?;
+            visit(&child, stack, visited, plans)?;
         }
         stack.pop();
         Ok(())
@@ -1272,7 +1284,6 @@ fn collect_contract_manifest_plans(
     let mut plans = Vec::new();
     visit(
         root,
-        include_nested_contracts,
         &mut Vec::new(),
         &mut std::collections::HashSet::new(),
         &mut plans,
