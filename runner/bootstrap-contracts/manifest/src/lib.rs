@@ -202,15 +202,7 @@ impl ManifestPlan {
             .collect::<Vec<_>>();
         declared_files.extend(manifest.supplemental_tests.iter().map(String::as_str));
         for nested_manifest in &manifest.nested_contracts {
-            let resolved = resolve_nested_manifest_path(&package_root, nested_manifest)?;
-            if !resolved_read_paths
-                .iter()
-                .any(|read_path| resolved.starts_with(read_path))
-            {
-                return Err(format!(
-                    "nested contract manifest is not readable: {nested_manifest}"
-                ));
-            }
+            resolve_nested_manifest_path(&package_root, nested_manifest)?;
         }
         for path in declared_files {
             let resolved = resolve_filesystem_path(&package_root, path, true)?;

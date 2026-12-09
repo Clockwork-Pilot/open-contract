@@ -141,7 +141,7 @@ fn manifest_setup_case<'a>(
             | "nested-contract-multiple-parent-traversals"
             | "nested-contract-absolute-path-rejected"
             | "nested-contract-missing-manifest-rejected"
-            | "nested-contract-manifest-not-readable"
+            | "nested-contract-manifest-is-not-parent-input"
             | "nested-contract-symlink-rejected"
             | "nested-contract-empty-component-rejected"
             | "nested-contract-directory-rejected"
@@ -422,7 +422,7 @@ fn run_manifest_case(input: &Value, setup_case: Option<&str>) -> Result<bool, St
             "nested-contract-sibling-manifest"
             | "nested-contract-absolute-path-rejected"
             | "nested-contract-missing-manifest-rejected"
-            | "nested-contract-manifest-not-readable"
+            | "nested-contract-manifest-is-not-parent-input"
             | "nested-contract-empty-component-rejected"
             | "nested-contract-directory-rejected"
             | "nested-contract-file-parent-rejected"
@@ -499,8 +499,7 @@ fn run_manifest_case(input: &Value, setup_case: Option<&str>) -> Result<bool, St
     if matches!(
         setup_case,
         Some(
-            "nested-contract-manifest-not-readable"
-                | "nested-contract-symlink-rejected"
+            "nested-contract-symlink-rejected"
                 | "nested-contract-empty-component-rejected"
                 | "nested-contract-directory-rejected"
                 | "nested-contract-file-parent-rejected"
@@ -508,9 +507,6 @@ fn run_manifest_case(input: &Value, setup_case: Option<&str>) -> Result<bool, St
         )
     ) {
         let expected_error = match setup_case {
-            Some("nested-contract-manifest-not-readable") => {
-                "nested contract manifest is not readable"
-            }
             Some("nested-contract-symlink-rejected") => {
                 "nested contract manifest path traverses a symlink"
             }

@@ -1,7 +1,7 @@
 version: 1
 cases:
 - id: valid-manifest-with-support-and-nested-contract
-  coverage_fingerprint: 5073b29742de95e44e57e237eeb16524
+  coverage_fingerprint: 5348675f96d7ebafeb3849994cc1bdee
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - dataset.json\n  -\

@@ -1,7 +1,7 @@
 version: 1
 cases:
 - id: nested-contract-sibling-manifest
-  coverage_fingerprint: caa12613214ca3dde5bcec4ceab23461
+  coverage_fingerprint: 9c672c64ba0fc3d6e76f30743c485a08
   setup: nested-contract-sibling-manifest
   input:
     operation: manifest
@@ -23,7 +23,7 @@ cases:
   expected:
     valid: false
 - id: nested-contract-absolute-path-rejected
-  coverage_fingerprint: dd83f297e4eae4c95d0c8e3743c32b6d
+  coverage_fingerprint: 7268424f1256622fbe90254cac9223f7
   setup: nested-contract-absolute-path-rejected
   input:
     operation: manifest
@@ -34,7 +34,7 @@ cases:
   expected:
     valid: false
 - id: nested-contract-missing-manifest-rejected
-  coverage_fingerprint: f822ce899472bcda684383be13941384
+  coverage_fingerprint: c8337b017882bbbb9cd67586eb9dc4a8
   setup: nested-contract-missing-manifest-rejected
   input:
     operation: manifest
@@ -44,9 +44,9 @@ cases:
       \ sources:\n  - src\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
-- id: nested-contract-manifest-not-readable
-  coverage_fingerprint: f492fdcafe74e01c3e7261faa19376f2
-  setup: nested-contract-manifest-not-readable
+- id: nested-contract-manifest-is-not-parent-input
+  coverage_fingerprint: 9c672c64ba0fc3d6e76f30743c485a08
+  setup: nested-contract-manifest-is-not-parent-input
   input:
     operation: manifest
     yaml: "version: '1'\nname: parent\ndatasets:\n- dataset.json\nnested_contracts:\n\
@@ -54,9 +54,9 @@ cases:
       \  - public-interface.json\n  write: []\nimplementation:\n  sources:\n  - src\n\
       \  interface:\n  - public-interface.json\n"
   expected:
-    valid: false
+    valid: true
 - id: nested-contract-symlink-rejected
-  coverage_fingerprint: e6099f3e8927b12e2fdce3eea2ea5472
+  coverage_fingerprint: 241d6bbec49b6e6dee7b60e7e9f4a4c1
   setup: nested-contract-symlink-rejected
   input:
     operation: manifest
@@ -67,7 +67,7 @@ cases:
   expected:
     valid: false
 - id: nested-contract-empty-component-rejected
-  coverage_fingerprint: a67e298e196f457aecb91367209f7a09
+  coverage_fingerprint: 3c346bd5fc235acf994aecd298dd11ec
   setup: nested-contract-empty-component-rejected
   input:
     operation: manifest
@@ -78,7 +78,7 @@ cases:
   expected:
     valid: false
 - id: nested-contract-directory-rejected
-  coverage_fingerprint: fd76be48d0b95b9e2d687b197c822a20
+  coverage_fingerprint: e6998d8b5399a1c2c60d259938fd8f1d
   setup: nested-contract-directory-rejected
   input:
     operation: manifest
@@ -89,7 +89,7 @@ cases:
   expected:
     valid: false
 - id: nested-contract-file-parent-rejected
-  coverage_fingerprint: 8d0f11d2d68f3065bb63cefb76dba2bb
+  coverage_fingerprint: ef1aa85f204a44c55f76f5c7eb10e2fe
   setup: nested-contract-file-parent-rejected
   input:
     operation: manifest
@@ -100,7 +100,7 @@ cases:
   expected:
     valid: false
 - id: nested-contract-current-directory-component
-  coverage_fingerprint: 911cab49b67631a614a3526bd95bacc1
+  coverage_fingerprint: 2e0dab48e4705c90c33e0fb56bb7e9f0
   setup: nested-contract-current-directory-component
   input:
     operation: manifest
@@ -111,7 +111,7 @@ cases:
   expected:
     valid: true
 - id: nested-contract-empty-reference-rejected
-  coverage_fingerprint: 3020bec2c6a6712e43b8afce452d1edc
+  coverage_fingerprint: f50750a6f3e6bb96ec65dd85e0fcd43b
   input:
     operation: manifest
     yaml: "version: '1'\nname: parent\ndatasets:\n- dataset.json\nnested_contracts:\n\
@@ -120,7 +120,7 @@ cases:
   expected:
     valid: false
 - id: nested-contract-backslash-rejected
-  coverage_fingerprint: 28d071d27b308f4442bc8142b46a39bb
+  coverage_fingerprint: aa9f9596b6afcda7b41d3ffb90562b30
   input:
     operation: manifest
     yaml: "version: '1'\nname: parent\ndatasets:\n- dataset.json\nnested_contracts:\n\
@@ -130,7 +130,7 @@ cases:
   expected:
     valid: false
 - id: nested-contract-drive-prefix-rejected
-  coverage_fingerprint: 4339cd374c98547ac1429ada8ca94926
+  coverage_fingerprint: 5963082e1c264e9fc493f926b570582e
   input:
     operation: manifest
     yaml: "version: '1'\nname: parent\ndatasets:\n- dataset.json\nnested_contracts:\n\

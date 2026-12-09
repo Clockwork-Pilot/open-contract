@@ -291,7 +291,7 @@
           "id": "nested-contract-declarations",
           "path": "dataset.nested-contract-declarations.yaml",
           "schema": null,
-          "case_ids_sha256": "bc8bad6062a3edaeadffeea31ee6ce1b470533a17c0a163ad1d20119a9a072e9"
+          "case_ids_sha256": "ab447a04b69d43c16aa0f8f028837401fc8ab0cc461dc43d3c260cd3c9288c22"
         },
         {
           "id": "package-path-validation",
