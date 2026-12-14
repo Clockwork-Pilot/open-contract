@@ -1244,6 +1244,7 @@ dependencies = [
  "runner-batch",
  "runner-errors",
  "runner-isolation",
+ "runner-manifest",
  "runner-verification",
  "serde_json",
  "serde_yaml",

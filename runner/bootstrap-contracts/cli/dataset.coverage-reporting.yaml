@@ -82,7 +82,7 @@ cases:
       report
 
       '
-  coverage_fingerprint: a1523759d5808c352e7c447208009321
+  coverage_fingerprint: f9069c7c53e2bbd847887d80c61c6ee5
 - id: reports-coverage-write-failure
   setup: reports-coverage-write-failure
   input:
@@ -142,7 +142,7 @@ cases:
       (os error 21)
 
       '
-  coverage_fingerprint: 6912b05fb8824c9d06dcb805ce87b662
+  coverage_fingerprint: a6d04b7bd56a0dbdf8a93d182b422446
 - id: reports-contract-execution-failure
   setup: reports-contract-execution-failure
   input:
@@ -201,7 +201,7 @@ cases:
       cli-command-that-does-not-exist: No such file or directory (os error 2)
 
       '
-  coverage_fingerprint: e6df03bf5612d580ae770f08ca8835fd
+  coverage_fingerprint: 6931544f2a64749e226a6b0f7ac03327
 - id: reports-dataset-case-failure
   setup: reports-dataset-case-failure
   input:
@@ -283,7 +283,7 @@ cases:
     stderr: 'contract-runner: 2/3 dataset cases passed across 1 contract(s)
 
       '
-  coverage_fingerprint: 56016413bbc6a5149d5c1c66fc42473f
+  coverage_fingerprint: 525bfbebefd01d23a103eb1c5338482a
 - id: reports-supplemental-test-failure
   setup: reports-supplemental-test-failure
   input:
@@ -342,7 +342,7 @@ cases:
       report
 
       '
-  coverage_fingerprint: 4c9978714b29f651eea4164cc1171b63
+  coverage_fingerprint: f64b3e4f2f797671485b2cfe80ce0abb
 - id: reports-coverage-directory-creation-failure
   setup: reports-coverage-directory-creation-failure
   input:
@@ -402,7 +402,7 @@ cases:
       exists (os error 17)
 
       '
-  coverage_fingerprint: 83a7571557424416e68386c3a791d5e3
+  coverage_fingerprint: 274e9de7b0aff03acacad28245a3ee05
 - id: reports-validator-error-without-actual-output
   setup: reports-validator-error-without-actual-output
   input:
@@ -443,7 +443,7 @@ cases:
     stderr: 'contract-runner: 0/1 dataset cases passed across 1 contract(s)
 
       '
-  coverage_fingerprint: 56016413bbc6a5149d5c1c66fc42473f
+  coverage_fingerprint: 525bfbebefd01d23a103eb1c5338482a
 - id: reports-result-fingerprint-mismatch
   setup: reports-result-fingerprint-mismatch
   input:
@@ -490,7 +490,7 @@ cases:
     stderr: 'contract-runner: 0/1 dataset cases passed across 1 contract(s)
 
       '
-  coverage_fingerprint: 56016413bbc6a5149d5c1c66fc42473f
+  coverage_fingerprint: 525bfbebefd01d23a103eb1c5338482a
 - id: reports-step-fingerprint-mismatch
   setup: reports-step-fingerprint-mismatch
   input:
@@ -539,7 +539,7 @@ cases:
     stderr: 'contract-runner: 0/1 dataset cases passed across 1 contract(s)
 
       '
-  coverage_fingerprint: 56016413bbc6a5149d5c1c66fc42473f
+  coverage_fingerprint: 525bfbebefd01d23a103eb1c5338482a
 - id: reports-missing-coverage-scope
   setup: reports-missing-coverage-scope
   input:
@@ -603,7 +603,7 @@ cases:
     stderr: 'contract-runner: 0/3 dataset cases passed across 1 contract(s)
 
       '
-  coverage_fingerprint: 56016413bbc6a5149d5c1c66fc42473f
+  coverage_fingerprint: 525bfbebefd01d23a103eb1c5338482a
 - id: reports-below-target-coverage-threshold
   setup: reports-below-target-coverage-threshold
   input:
@@ -696,7 +696,7 @@ cases:
       report
 
       '
-  coverage_fingerprint: d047e9dd163997e6ff40605011c6477d
+  coverage_fingerprint: 403458466d73a5aa3ceaf56fa0e6fdfa
 - id: resolves-relative-coverage-scope-path
   setup: resolves-relative-coverage-scope-path
   input:
@@ -749,7 +749,7 @@ cases:
       \ unavailable\nDataset cases: 3/3 passed across 1 contract(s)\nCoverage report:\
       \ coverage.json\n"
     stderr: ''
-  coverage_fingerprint: 644cf6dec8289b74b06b9366cdff3bf9
+  coverage_fingerprint: c3aa19228fdb71255c90c746f623e462
 - id: reports-invalid-coverage-schema-json
   input:
     invalid_coverage_schema: '{'
@@ -821,7 +821,7 @@ cases:
           percent: 0.0
           threshold_met: false
   predicate: contains(.stderr, 'coverage requirements not met')
-  coverage_fingerprint: ac41d984f6304f0119d526c82d30aab1
+  coverage_fingerprint: 5d157f1f50a1b8bffe28ba61811ebf5e
 - id: reports-coverage-html-directory-creation-failure
   setup: reports-coverage-html-directory-creation-failure
   input:
@@ -885,4 +885,4 @@ cases:
   expected:
     exit_code: 2
   predicate: contains(.stderr, 'cannot create coverage HTML directory')
-  coverage_fingerprint: c95cc6036d248f9a094e067a8b695c95
+  coverage_fingerprint: 9c4040a2a95455d91961a58b2e7a1ae5

@@ -303,6 +303,24 @@ fn validate(case: &DatasetCase) -> Result<(), String> {
         };
         actual_value["updated_dataset"] = dataset;
     }
+    if expected.get("output_file").is_some() {
+        let output_arg = arguments
+            .windows(2)
+            .find(|pair| pair[0] == "--output")
+            .map(|pair| pair[1].as_str())
+            .ok_or("output_file expectation requires --output")?;
+        let output_path = temporary.as_ref().map_or_else(
+            || PathBuf::from(output_arg),
+            |directory| directory.path().join(output_arg),
+        );
+        let output = fs::read_to_string(&output_path).map_err(|error| {
+            format!(
+                "cannot read CLI output file {}: {error}",
+                output_path.display()
+            )
+        })?;
+        actual_value["output_file"] = Value::String(output);
+    }
     match_output(&actual_value, Some(&expected), case.predicate.as_deref()).map_err(|error| {
         format!("complete CLI result did not match: {error}; actual: {actual_value}")
     })?;

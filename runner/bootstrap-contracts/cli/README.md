@@ -18,6 +18,36 @@ Nested manifests run by default. Pass `--no-nested-contracts` to execute only
 the root manifest; nested contracts are omitted from the execution and coverage
 reports.
 
+## Inspect contract interfaces
+
+`show-interface-map` is a read-only command that follows the selected root
+manifest's `nested_contracts` declarations and reads each contract's declared
+implementation interface files. Select `tree` to show manifest nesting or
+`class` to show declared functions, constructors, properties, and methods as a
+Mermaid UML class diagram. The output marks nesting as a manifest relationship;
+it does not infer calls from implementation code.
+
+Print a Mermaid tree to the terminal:
+
+```sh
+cargo run --manifest-path runner/rust/Cargo.toml -- \
+  show-interface-map applications/license-server/open-contract.yaml \
+  --format tree
+```
+
+Write a UML class diagram's Mermaid source to a file:
+
+```sh
+cargo run --manifest-path runner/rust/Cargo.toml -- \
+  show-interface-map applications/license-server/open-contract.yaml \
+  --format class --output docs/license-server-interfaces.mmd
+```
+
+The command writes Mermaid source, not a rendered image. Paste it into a
+Mermaid code fence in a Markdown document, or render the `.mmd` file with a
+Mermaid-compatible viewer. A contract without declared interface files is
+shown without methods and marked as having no interface declared.
+
 Run the checks from the `open-contract` repository root:
 
 ```sh

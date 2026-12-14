@@ -6,13 +6,13 @@ cases:
   expected:
     exit_code: 2
     stdout: ''
-    stderr: 'contract-runner: usage: contract-runner <run-manifest|show-isolation-plan>
-      <manifest-path> [--isolation <auto|tempdir|none|bwrap|landlock>] [--isolation-runtime
-      <path>] [--coverage-report <path>] [--coverage-html <directory>] [--disable-fingerprints|--update-fingerprints]
-      [--no-nested-contracts]
+    stderr: 'contract-runner: usage: contract-runner <run-manifest|show-isolation-plan|show-interface-map>
+      <manifest-path> [--format <tree|class>] [--output <path>] [--isolation <auto|tempdir|none|bwrap|landlock>]
+      [--isolation-runtime <path>] [--coverage-report <path>] [--coverage-html <directory>]
+      [--disable-fingerprints|--update-fingerprints] [--no-nested-contracts]
 
       '
-  coverage_fingerprint: 4b1c8ee95eef68aa5b067c710ea6f5af
+  coverage_fingerprint: 420749604fab8486c04d126ffbfb368c
 - id: unknown-subcommand-is-rejected
   input:
     args:
@@ -20,13 +20,13 @@ cases:
   expected:
     exit_code: 2
     stdout: ''
-    stderr: 'contract-runner: usage: contract-runner <run-manifest|show-isolation-plan>
-      <manifest-path> [--isolation <auto|tempdir|none|bwrap|landlock>] [--isolation-runtime
-      <path>] [--coverage-report <path>] [--coverage-html <directory>] [--disable-fingerprints|--update-fingerprints]
-      [--no-nested-contracts]
+    stderr: 'contract-runner: usage: contract-runner <run-manifest|show-isolation-plan|show-interface-map>
+      <manifest-path> [--format <tree|class>] [--output <path>] [--isolation <auto|tempdir|none|bwrap|landlock>]
+      [--isolation-runtime <path>] [--coverage-report <path>] [--coverage-html <directory>]
+      [--disable-fingerprints|--update-fingerprints] [--no-nested-contracts]
 
       '
-  coverage_fingerprint: 4b1c8ee95eef68aa5b067c710ea6f5af
+  coverage_fingerprint: 420749604fab8486c04d126ffbfb368c
 - id: rejects-unknown-option
   input:
     args:
@@ -41,7 +41,7 @@ cases:
     stderr: 'contract-runner: unknown argument: --unknown
 
       '
-  coverage_fingerprint: 58b326ca788da390c53e391669e5502f
+  coverage_fingerprint: 8941e11dc6557f42de1e5b9fd7f74718
 - id: rejects-invalid-isolation-backend
   input:
     args:
@@ -56,7 +56,7 @@ cases:
       tempdir, none, bwrap, or landlock
 
       '
-  coverage_fingerprint: 3dc08c6f9045c909d083aec9aab8764d
+  coverage_fingerprint: bd80937f00381b52f86cb9e06193e379
 - id: rejects-runtime-with-no-isolation
   input:
     args:
@@ -75,7 +75,7 @@ cases:
       none
 
       '
-  coverage_fingerprint: 353c2b4bc1d52130e2eec1b64fd1bf5e
+  coverage_fingerprint: 274ab942d61f68b4753ef10c35c21205
 - id: rejects-runtime-with-tempdir
   input:
     args:
@@ -94,7 +94,7 @@ cases:
       tempdir
 
       '
-  coverage_fingerprint: 060a6ea560fc34cca23d0f880fdd5b8e
+  coverage_fingerprint: d0e355786a9050704d1de5c86910de9d
 - id: isolation-option-requires-value
   input:
     args:
@@ -107,7 +107,7 @@ cases:
     stderr: 'contract-runner: missing isolation backend
 
       '
-  coverage_fingerprint: cd3b46a14692a46d185cb64374054db4
+  coverage_fingerprint: 3e32cfdf0d605357399c2aa976299d0b
 - id: coverage-option-requires-path
   input:
     args:
@@ -122,7 +122,7 @@ cases:
     stderr: 'contract-runner: missing coverage report path
 
       '
-  coverage_fingerprint: d2c741ba70f3209ab77c68e1522a65ab
+  coverage_fingerprint: a877aaef81c72f48c8bc32c022a63dfc
 - id: coverage-html-option-requires-directory
   input:
     args:
@@ -137,7 +137,7 @@ cases:
     stderr: 'contract-runner: missing HTML coverage directory
 
       '
-  coverage_fingerprint: cdf4d65ff05c1036078859fd51f66cd6
+  coverage_fingerprint: e527db4f52037ff9c697db8083ad2d55
 - id: runtime-option-requires-path
   input:
     args:
@@ -152,4 +152,293 @@ cases:
     stderr: 'contract-runner: missing isolation runtime path
 
       '
-  coverage_fingerprint: 6aa46ad737da728f2f8101e3a67bc5f1
+  coverage_fingerprint: 679be97dd2fbc7a771b474c819d998f4
+- id: show-interface-map-renders-nested-contract-tree
+  setup: show-interface-map-renders-nested-contract-tree
+  input:
+    args:
+    - show-interface-map
+    - open-contract.yaml
+    - --format
+    - tree
+    files:
+      open-contract.yaml: "version: \"1\"\nname: root-contract\ndatasets: [dataset.yaml]\n\
+        implementation:\n  sources: [src]\n  interface: [public-interface.json, class-only-interface.json,\
+        \ classes-interface.json]\nnested_contracts: [child/open-contract.yaml, ./child/open-contract.yaml]\n\
+        filesystem:\n  read: [src, public-interface.json, class-only-interface.json,\
+        \ classes-interface.json]\n  write: []\n"
+      dataset.yaml: 'version: 1
+
+        cases: []
+
+        '
+      public-interface.json: '{"interface":{"functions":{"ping":{"parameters":{"value":"string"},"returns":"string"}}}}'
+      class-only-interface.json: '{"interface":{"classes":{"BareClient":{"constructor":{"parameters":{"items":{"type":"array"}}}}}}}'
+      classes-interface.json: '{"interface":{"classes":{"PingClient":{"constructor":{"parameters":{"options":{"type":"object","properties":{"timeout":"integer"}}}},"properties":{"timeout":{"type":"integer","readonly":true},"open":{"type":"boolean","readonly":false}},"methods":{"send":{"parameters":{"values":{"type":"array","items":"string"}},"returns":{"type":"object","properties":{"ok":"boolean"}}}}}}}}'
+      src/api.js: 'export function ping(value) { return value; }
+
+        '
+      child/open-contract.yaml: "version: \"1\"\nname: child-contract\ndatasets: [dataset.yaml]\n\
+        implementation:\n  sources: [src]\nfilesystem:\n  read: [src]\n  write: []\n"
+      child/dataset.yaml: 'version: 1
+
+        cases: []
+
+        '
+      child/src/api.js: 'export function child() { return true; }
+
+        '
+  expected:
+    exit_code: 0
+    stdout: "flowchart TD\n  C0[\"root-contract\"]\n  C1[\"child-contract\"]\n  C0\
+      \ --> C1\n"
+    stderr: ''
+  coverage_fingerprint: 39993c232246cb10b13def2fdc6c3e68
+- id: show-interface-map-writes-uml-class-diagram
+  setup: show-interface-map-writes-uml-class-diagram
+  input:
+    args:
+    - show-interface-map
+    - open-contract.yaml
+    - --format
+    - class
+    - --output
+    - interface.mmd
+    files:
+      open-contract.yaml: "version: \"1\"\nname: root-contract\ndatasets: [dataset.yaml]\n\
+        implementation:\n  sources: [src]\n  interface: [public-interface.json, class-only-interface.json,\
+        \ classes-interface.json]\nnested_contracts: [child/open-contract.yaml, ./child/open-contract.yaml]\n\
+        filesystem:\n  read: [src, public-interface.json, class-only-interface.json,\
+        \ classes-interface.json]\n  write: []\n"
+      dataset.yaml: 'version: 1
+
+        cases: []
+
+        '
+      public-interface.json: '{"interface":{"functions":{"ping":{"parameters":{"value":"string"},"returns":"string"}}}}'
+      class-only-interface.json: '{"interface":{"classes":{"BareClient":{"constructor":{"parameters":{"items":{"type":"array"}}}}}}}'
+      classes-interface.json: '{"interface":{"classes":{"PingClient":{"constructor":{"parameters":{"options":{"type":"object","properties":{"timeout":"integer"}}}},"properties":{"timeout":{"type":"integer","readonly":true},"open":{"type":"boolean","readonly":false}},"methods":{"send":{"parameters":{"values":{"type":"array","items":"string"}},"returns":{"type":"object","properties":{"ok":"boolean"}}}}}}}}'
+      src/api.js: 'export function ping(value) { return value; }
+
+        '
+      child/open-contract.yaml: "version: \"1\"\nname: child-contract\ndatasets: [dataset.yaml]\n\
+        implementation:\n  sources: [src]\nfilesystem:\n  read: [src]\n  write: []\n"
+      child/dataset.yaml: 'version: 1
+
+        cases: []
+
+        '
+      child/src/api.js: 'export function child() { return true; }
+
+        '
+  expected:
+    exit_code: 0
+    stdout: 'Wrote class interface diagram to interface.mmd
+
+      '
+    stderr: ''
+    output_file: "classDiagram\n  class C0 {\n    <<contract interface>>\n    +ping(value:\
+      \ string) string\n  }\n  note for C0 \"root-contract\"\n  class C0T0 {\n   \
+      \ +BareClient(items: array<any>)\n  }\n  note for C0T0 \"BareClient\"\n  C0\
+      \ ..> C0T0 : declares\n  class C0T1 {\n    +PingClient(options: object)\n  \
+      \  +open: boolean\n    +timeout: integer {readonly}\n    +send(values: array<string>)\
+      \ object\n  }\n  note for C0T1 \"PingClient\"\n  C0 ..> C0T1 : declares\n  class\
+      \ C1 {\n    <<no interface declared>>\n  }\n  note for C1 \"child-contract\"\
+      \n  C0 ..> C1 : nests\n"
+  coverage_fingerprint: fe50589a527cf61f43b5e153a6b788a8
+- id: show-interface-map-requires-manifest
+  input:
+    args:
+    - show-interface-map
+  expected:
+    exit_code: 2
+    stdout: ''
+    stderr: 'contract-runner: missing manifest path
+
+      '
+  coverage_fingerprint: ad8ba0f5013b1cd4dcdbf30a4a011e8c
+- id: show-interface-map-requires-format
+  input:
+    args:
+    - show-interface-map
+    - open-contract.yaml
+  expected:
+    exit_code: 2
+    stdout: ''
+    stderr: 'contract-runner: missing --format <tree|class>
+
+      '
+  coverage_fingerprint: e791ea8ef482ba3c6c9e245f6c47cd8c
+- id: show-interface-map-format-requires-value
+  input:
+    args:
+    - show-interface-map
+    - open-contract.yaml
+    - --format
+  expected:
+    exit_code: 2
+    stdout: ''
+    stderr: 'contract-runner: missing diagram format
+
+      '
+  coverage_fingerprint: e7124830f7f16136ba36a1a6eea6259d
+- id: show-interface-map-rejects-invalid-format
+  input:
+    args:
+    - show-interface-map
+    - open-contract.yaml
+    - --format
+    - graph
+  expected:
+    exit_code: 2
+    stdout: ''
+    stderr: 'contract-runner: invalid diagram format "graph"; expected tree or class
+
+      '
+  coverage_fingerprint: 64658914fb129d33b9fd3f7d791cfc8e
+- id: show-interface-map-output-requires-path
+  input:
+    args:
+    - show-interface-map
+    - open-contract.yaml
+    - --format
+    - tree
+    - --output
+  expected:
+    exit_code: 2
+    stdout: ''
+    stderr: 'contract-runner: missing output path
+
+      '
+  coverage_fingerprint: 28ba15005f01ae57fa7990296c9656db
+- id: show-interface-map-rejects-unknown-option
+  input:
+    args:
+    - show-interface-map
+    - open-contract.yaml
+    - --unexpected
+  expected:
+    exit_code: 2
+    stdout: ''
+    stderr: 'contract-runner: unknown argument: --unexpected
+
+      '
+  coverage_fingerprint: ceabbaae7f7ff62b3c5855b827fff919
+- id: show-interface-map-reports-missing-manifest
+  input:
+    args:
+    - show-interface-map
+    - missing-open-contract.yaml
+    - --format
+    - tree
+  expected:
+    exit_code: 2
+    stdout: ''
+    stderr: 'contract-runner: interface map: No such file or directory (os error 2)
+
+      '
+  coverage_fingerprint: 21283d1ce8d9b6dfafea7b7426b606da
+- id: show-interface-map-reports-invalid-nested-manifest
+  setup: show-interface-map-reports-invalid-nested-manifest
+  input:
+    args:
+    - show-interface-map
+    - open-contract.yaml
+    - --format
+    - tree
+    files:
+      open-contract.yaml: "version: \"1\"\nname: root-contract\ndatasets: [dataset.yaml]\n\
+        implementation:\n  sources: [src]\nnested_contracts: [child/open-contract.yaml]\n\
+        filesystem:\n  read: [src]\n  write: []\n"
+      dataset.yaml: 'version: 1
+
+        cases: []
+
+        '
+      src/api.js: 'export function ping(value) { return value; }
+
+        '
+      child/open-contract.yaml: "version: \"1\"\ndatasets: [dataset.yaml]\nimplementation:\n\
+        \  sources: [src]\nfilesystem:\n  read: [src]\n  write: []\n"
+      child/dataset.yaml: 'version: 1
+
+        cases: []
+
+        '
+      child/src/api.js: 'export function child() { return true; }
+
+        '
+  expected:
+    exit_code: 2
+    stdout: ''
+    stderr: 'contract-runner: interface map: invalid manifest: missing field `name`
+
+      '
+  coverage_fingerprint: 06eebc87a3521f6f7141001a4dca5fca
+- id: show-interface-map-reports-output-write-error
+  setup: show-interface-map-reports-output-write-error
+  input:
+    args:
+    - show-interface-map
+    - open-contract.yaml
+    - --format
+    - tree
+    - --output
+    - missing/interface.mmd
+    files:
+      open-contract.yaml: "version: \"1\"\nname: root-contract\ndatasets: [dataset.yaml]\n\
+        implementation:\n  sources: [src]\nfilesystem:\n  read: [src]\n  write: []\n"
+      dataset.yaml: 'version: 1
+
+        cases: []
+
+        '
+      src/api.js: 'export function ping(value) { return value; }
+
+        '
+  expected:
+    exit_code: 2
+    stdout: ''
+    stderr: 'contract-runner: cannot write interface diagram missing/interface.mmd:
+      No such file or directory (os error 2)
+
+      '
+  coverage_fingerprint: 5153a2fb41fc9001aa4bdee54ea97fbf
+- id: show-interface-map-rejects-nested-cycle
+  setup: show-interface-map-rejects-nested-cycle
+  input:
+    args:
+    - show-interface-map
+    - open-contract.yaml
+    - --format
+    - tree
+    files:
+      open-contract.yaml: "version: \"1\"\nname: root-contract\ndatasets: [dataset.yaml]\n\
+        implementation:\n  sources: [src]\nnested_contracts: [child/open-contract.yaml]\n\
+        filesystem:\n  read: [src]\n  write: []\n"
+      dataset.yaml: 'version: 1
+
+        cases: []
+
+        '
+      src/api.js: 'export function ping(value) { return value; }
+
+        '
+      child/open-contract.yaml: "version: \"1\"\nname: child-contract\ndatasets: [dataset.yaml]\n\
+        implementation:\n  sources: [src]\nnested_contracts: [../open-contract.yaml]\n\
+        filesystem:\n  read: [src]\n  write: []\n"
+      child/dataset.yaml: 'version: 1
+
+        cases: []
+
+        '
+      child/src/api.js: 'export function child() { return true; }
+
+        '
+  expected:
+    exit_code: 2
+    stdout: ''
+    stderr: 'contract-runner: interface map: nested contract cycle detected: root-contract
+
+      '
+  coverage_fingerprint: 9eae4f989c74f4a77699a7bcf028dd9e

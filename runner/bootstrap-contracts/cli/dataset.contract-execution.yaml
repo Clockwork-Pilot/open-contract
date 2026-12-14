@@ -10,7 +10,7 @@ cases:
     stderr: 'contract-runner: missing manifest path
 
       '
-  coverage_fingerprint: d0aa6557d82b95e61b9422b28739b6ee
+  coverage_fingerprint: 14c4c4e1344b5aecb91fe06409c183e8
 - id: run-manifest-accepts-open-contract-yaml
   input:
     args:
@@ -27,7 +27,7 @@ cases:
       2)
 
       '
-  coverage_fingerprint: b2259f52c1857e086ecb1f3efda8b738
+  coverage_fingerprint: 92db15f6952e58d366ded95d16ba448f
 - id: run-manifest-accepts-qualified-open-contract-yaml
   input:
     args:
@@ -44,7 +44,7 @@ cases:
       2)
 
       '
-  coverage_fingerprint: b2259f52c1857e086ecb1f3efda8b738
+  coverage_fingerprint: 92db15f6952e58d366ded95d16ba448f
 - id: run-manifest-accepts-prefixed-open-contract-yml
   input:
     args:
@@ -61,7 +61,7 @@ cases:
       2)
 
       '
-  coverage_fingerprint: b2259f52c1857e086ecb1f3efda8b738
+  coverage_fingerprint: 92db15f6952e58d366ded95d16ba448f
 - id: run-manifest-rejects-unmarked-root-filename
   input:
     args:
@@ -74,7 +74,7 @@ cases:
       open-contract segment before .yaml or .yml
 
       '
-  coverage_fingerprint: 09ca52d8acfbe83945f0bc64cbb2ddb0
+  coverage_fingerprint: 2aaea1e2f20d93efd8ac1e022026cb62
 - id: run-manifest-rejects-marker-substring
   input:
     args:
@@ -87,7 +87,7 @@ cases:
       open-contract segment before .yaml or .yml
 
       '
-  coverage_fingerprint: 09ca52d8acfbe83945f0bc64cbb2ddb0
+  coverage_fingerprint: 2aaea1e2f20d93efd8ac1e022026cb62
 - id: run-manifest-rejects-unsupported-extension
   input:
     args:
@@ -100,7 +100,7 @@ cases:
       open-contract segment before .yaml or .yml
 
       '
-  coverage_fingerprint: 09ca52d8acfbe83945f0bc64cbb2ddb0
+  coverage_fingerprint: 2aaea1e2f20d93efd8ac1e022026cb62
 - id: run-manifest-rejects-path-without-basename
   input:
     args:
@@ -113,7 +113,7 @@ cases:
       open-contract segment before .yaml or .yml
 
       '
-  coverage_fingerprint: 09ca52d8acfbe83945f0bc64cbb2ddb0
+  coverage_fingerprint: 2aaea1e2f20d93efd8ac1e022026cb62
 - id: runs-the-complete-contract-input
   setup: runs-the-complete-contract-input
   input:
@@ -219,7 +219,7 @@ cases:
             value: 2
           coverage_fingerprint: 404b1e07654ffe922eefb87f98c5a8a9
           interface_id: validate
-  coverage_fingerprint: fb4c3b34d2df9ff457335d54675633ed
+  coverage_fingerprint: 87536564cdaf38948fe88f10582b5e17
 - id: lists-contracts-executed-through-recursive-nesting
   setup: lists-contracts-executed-through-recursive-nesting
   input:
@@ -307,7 +307,7 @@ cases:
         status: passed
       - contract: nested-grandchild
         status: passed
-  coverage_fingerprint: 3cf730d8cdf70180e5c51c35987398fe
+  coverage_fingerprint: 8913e594cda375f5f5eec87523fd4774
 - id: run-manifest-rejects-missing-manifest-with-bwrap
   input:
     args:
@@ -324,4 +324,4 @@ cases:
       2)
 
       '
-  coverage_fingerprint: 54fa3130ce770d1065561f3046a24b56
+  coverage_fingerprint: f2fb09eef59512b5c5e201ab8b087699

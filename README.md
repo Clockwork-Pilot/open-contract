@@ -186,6 +186,15 @@ If a contract uses another contract's files without listing its manifest under
 does not execute that contract's dataset. The using contract must declare the
 required paths in its own filesystem policy.
 
+Use the read-only `show-interface-map` CLI command to inspect a root contract's
+declared structure and public interfaces. `--format tree` renders the
+`nested_contracts` hierarchy; `--format class` renders the declared functions,
+constructors, properties, and methods as Mermaid UML class diagram source. Both formats
+follow manifest declarations and do not infer relationships or operations from
+implementation code. See the [CLI guide](runner/bootstrap-contracts/cli/README.md#inspect-contract-interfaces)
+for stdout and file-output examples. The command emits Mermaid source rather
+than rendering an image.
+
 ## Isolation backends
 
 - **Bubblewrap** provides a restricted filesystem view and namespace

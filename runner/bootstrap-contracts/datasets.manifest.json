@@ -75,7 +75,7 @@
           "id": "cli-options-and-errors",
           "path": "dataset.cli-options-and-errors.yaml",
           "schema": null,
-          "case_ids_sha256": "f192d2ec426b77632a0a485dcf7bd8242f083eb034d0687f5acc99916f20f6f1"
+          "case_ids_sha256": "b5615f35148871383c81508a4aa571abf1d48ed607a46b659b0e0ee7b8427742"
         },
         {
           "id": "contract-execution",

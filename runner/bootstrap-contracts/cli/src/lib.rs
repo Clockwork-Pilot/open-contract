@@ -6,6 +6,7 @@ use runner_batch::{
 };
 use runner_errors::ContractError;
 use runner_isolation::{auto_backend, Backend, StagedTree};
+use runner_manifest::{resolve_nested_manifest_path, ManifestPlan};
 use serde_json::{json, Value};
 use std::fs;
 use std::path::PathBuf;
@@ -58,8 +59,12 @@ fn run(mut args: impl Iterator<Item = String>, stdout: &mut String) -> Result<()
         stdout.push_str(&show_plan(args)?);
         return Ok(());
     }
+    if subcommand.as_deref() == Some("show-interface-map") {
+        stdout.push_str(&show_interface_map(args)?);
+        return Ok(());
+    }
     if subcommand.as_deref() != Some("run-manifest") {
-        return Err((2, "usage: contract-runner <run-manifest|show-isolation-plan> <manifest-path> [--isolation <auto|tempdir|none|bwrap|landlock>] [--isolation-runtime <path>] [--coverage-report <path>] [--coverage-html <directory>] [--disable-fingerprints|--update-fingerprints] [--no-nested-contracts]".into()).into());
+        return Err((2, "usage: contract-runner <run-manifest|show-isolation-plan|show-interface-map> <manifest-path> [--format <tree|class>] [--output <path>] [--isolation <auto|tempdir|none|bwrap|landlock>] [--isolation-runtime <path>] [--coverage-report <path>] [--coverage-html <directory>] [--disable-fingerprints|--update-fingerprints] [--no-nested-contracts]".into()).into());
     }
     let manifest = PathBuf::from(args.next().ok_or((2, "missing manifest path".into()))?);
     if !has_open_contract_filename(&manifest) {
@@ -233,6 +238,257 @@ fn run(mut args: impl Iterator<Item = String>, stdout: &mut String) -> Result<()
             .into());
     }
     Ok(())
+}
+
+fn show_interface_map(mut args: impl Iterator<Item = String>) -> Result<String, ContractError> {
+    let manifest = PathBuf::from(args.next().ok_or((2, "missing manifest path".into()))?);
+    let mut format = None;
+    let mut output_path = None;
+    while let Some(argument) = args.next() {
+        match argument.as_str() {
+            "--format" => {
+                format = Some(args.next().ok_or((2, "missing diagram format".into()))?);
+            }
+            "--output" => {
+                output_path = Some(PathBuf::from(
+                    args.next().ok_or((2, "missing output path".into()))?,
+                ));
+            }
+            other => return Err((2, format!("unknown argument: {other}")).into()),
+        }
+    }
+    let format = format.ok_or((2, "missing --format <tree|class>".into()))?;
+    if !matches!(format.as_str(), "tree" | "class") {
+        return Err((
+            2,
+            format!("invalid diagram format {format:?}; expected tree or class"),
+        )
+            .into());
+    }
+
+    let root = ManifestPlan::load(&manifest)
+        .map_err(|error| ContractError::from((2, error)).context("interface map"))?;
+    let (contracts, edges) = collect_interface_contracts(root)
+        .map_err(|error| ContractError::from((2, error)).context("interface map"))?;
+    let diagram = if format == "tree" {
+        render_contract_tree(&contracts, &edges)
+    } else {
+        render_contract_classes(&contracts, &edges)
+    };
+
+    if let Some(path) = output_path {
+        fs::write(&path, diagram).map_err(|error| {
+            ContractError::from((
+                2,
+                format!("cannot write interface diagram {}: {error}", path.display()),
+            ))
+        })?;
+        Ok(format!(
+            "Wrote {format} interface diagram to {}\n",
+            path.display()
+        ))
+    } else {
+        Ok(diagram)
+    }
+}
+
+fn collect_interface_contracts(
+    root: ManifestPlan,
+) -> Result<(Vec<ManifestPlan>, Vec<(usize, usize)>), String> {
+    fn visit(
+        plan: ManifestPlan,
+        stack: &mut Vec<PathBuf>,
+        indexes: &mut std::collections::HashMap<PathBuf, usize>,
+        contracts: &mut Vec<ManifestPlan>,
+        edges: &mut Vec<(usize, usize)>,
+    ) -> Result<usize, String> {
+        if stack.contains(&plan.manifest_path) {
+            return Err(format!(
+                "nested contract cycle detected: {}",
+                plan.manifest.name
+            ));
+        }
+        if let Some(index) = indexes.get(&plan.manifest_path) {
+            return Ok(*index);
+        }
+        let index = contracts.len();
+        indexes.insert(plan.manifest_path.clone(), index);
+        stack.push(plan.manifest_path.clone());
+        contracts.push(plan.clone());
+        for nested in &plan.manifest.nested_contracts {
+            let path = resolve_nested_manifest_path(&plan.package_root, nested)?; // dataset-coverage-exclude: the root manifest planner already validates every nested path; only a concurrent filesystem change can fail this recheck
+            let child = ManifestPlan::load(path)?;
+            let child_index = visit(child, stack, indexes, contracts, edges)?;
+            if !edges.contains(&(index, child_index)) {
+                edges.push((index, child_index));
+            }
+        }
+        stack.pop();
+        Ok(index)
+    }
+
+    let mut contracts = Vec::new();
+    let mut edges = Vec::new();
+    visit(
+        root,
+        &mut Vec::new(),
+        &mut std::collections::HashMap::new(),
+        &mut contracts,
+        &mut edges,
+    )?;
+    Ok((contracts, edges))
+}
+
+fn render_contract_tree(contracts: &[ManifestPlan], edges: &[(usize, usize)]) -> String {
+    let mut output = String::from("flowchart TD\n");
+    for (index, contract) in contracts.iter().enumerate() {
+        output.push_str(&format!(
+            "  C{index}[\"{}\"]\n",
+            escape_mermaid_label(&contract.manifest.name)
+        ));
+    }
+    for (parent, child) in edges {
+        output.push_str(&format!("  C{parent} --> C{child}\n"));
+    }
+    output
+}
+
+fn render_contract_classes(contracts: &[ManifestPlan], edges: &[(usize, usize)]) -> String {
+    let mut output = String::from("classDiagram\n");
+    for (index, contract) in contracts.iter().enumerate() {
+        let interfaces = contract
+            .interfaces
+            .values()
+            .filter_map(|value| value.get("interface"))
+            .collect::<Vec<_>>();
+        let functions = interfaces
+            .iter()
+            .filter_map(|interface| interface.get("functions").and_then(Value::as_object))
+            .flat_map(|functions| functions.iter())
+            .collect::<Vec<_>>();
+
+        output.push_str(&format!("  class C{index} {{\n"));
+        if interfaces.is_empty() {
+            output.push_str("    <<no interface declared>>\n");
+        } else {
+            output.push_str("    <<contract interface>>\n");
+        }
+        for (name, signature) in functions {
+            output.push_str(&format!("    +{}\n", render_function(name, signature)));
+        }
+        output.push_str("  }\n");
+        output.push_str(&format!(
+            "  note for C{index} \"{}\"\n",
+            escape_mermaid_label(&contract.manifest.name)
+        ));
+
+        let mut type_index = 0;
+        for interface in interfaces {
+            if let Some(classes) = interface.get("classes").and_then(Value::as_object) {
+                for (name, class) in classes {
+                    let class_index = type_index;
+                    type_index += 1;
+                    let type_id = format!("C{index}T{class_index}");
+                    output.push_str(&format!("  class {type_id} {{\n"));
+                    // dataset-coverage-exclude: public-interface.v1 requires class constructors with a parameters object; invalid declarations fail during manifest loading
+                    if let Some(parameters) = class
+                        .get("constructor")
+                        .and_then(|constructor| constructor.get("parameters"))
+                    {
+                        output
+                            .push_str(&format!("    +{name}({})\n", render_parameters(parameters)));
+                    } // dataset-coverage-exclude-line
+                    if let Some(properties) = class.get("properties").and_then(Value::as_object) {
+                        for (property, declaration) in properties {
+                            let property_type = declaration
+                                .get("type")
+                                .map(render_interface_type)
+                                .unwrap_or_else(|| "any".into()); // dataset-coverage-exclude: public-interface.v1 requires a type for every class property; invalid declarations fail during manifest loading; dataset-coverage-exclude-line
+                            let readonly = declaration
+                                .get("readonly")
+                                .and_then(Value::as_bool)
+                                .unwrap_or(false);
+                            let qualifier = if readonly { " {readonly}" } else { "" };
+                            output.push_str(&format!(
+                                "    +{property}: {property_type}{qualifier}\n"
+                            ));
+                        }
+                    }
+                    if let Some(methods) = class.get("methods").and_then(Value::as_object) {
+                        for (method, signature) in methods {
+                            output.push_str(&format!(
+                                "    +{}\n",
+                                render_function(method, signature)
+                            ));
+                        }
+                    }
+                    output.push_str("  }\n");
+                    output.push_str(&format!(
+                        "  note for {type_id} \"{}\"\n",
+                        escape_mermaid_label(name)
+                    ));
+                    output.push_str(&format!("  C{index} ..> {type_id} : declares\n"));
+                }
+            }
+        }
+    }
+    for (parent, child) in edges {
+        output.push_str(&format!("  C{parent} ..> C{child} : nests\n"));
+    }
+    output
+}
+
+fn render_function(name: &str, signature: &Value) -> String {
+    let parameters = signature
+        .get("parameters")
+        .map(render_parameters)
+        .unwrap_or_default();
+    let returns = signature
+        .get("returns")
+        .map(render_interface_type)
+        .unwrap_or_else(|| "any".into()); // dataset-coverage-exclude: public-interface.v1 requires returns on every declared function; malformed interfaces fail during manifest loading; dataset-coverage-exclude-line
+    format!("{name}({parameters}) {returns}")
+}
+
+fn render_parameters(parameters: &Value) -> String {
+    parameters
+        .as_object()
+        .map(|parameters| {
+            parameters
+                .iter()
+                .map(|(name, value)| format!("{name}: {}", render_interface_type(value)))
+                .collect::<Vec<_>>()
+                .join(", ")
+        })
+        .unwrap_or_default()
+}
+
+fn render_interface_type(value: &Value) -> String {
+    match value {
+        Value::String(name) => name.clone(),
+        Value::Object(object) => match object.get("type").and_then(Value::as_str) {
+            Some("array") => format!(
+                "array<{}>",
+                object
+                    .get("items")
+                    .map(render_interface_type)
+                    .unwrap_or_else(|| "any".into())
+            ),
+            Some("object") => "object".into(),
+            Some(name) => name.into(), // dataset-coverage-exclude: public-interface.v1 allows only array and object typed schemas; dataset-coverage-exclude-line
+            None => "object".into(), // dataset-coverage-exclude: public-interface.v1 requires a type field on object schemas; dataset-coverage-exclude-line
+        },
+        _ => "any".into(), // dataset-coverage-exclude: public-interface.v1 restricts interface types to supported strings and typed objects; malformed interfaces fail during manifest loading; dataset-coverage-exclude-line
+    }
+}
+
+fn escape_mermaid_label(value: &str) -> String {
+    value
+        .replace('&', "&amp;")
+        .replace('"', "&quot;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('\n', " ")
 }
 
 fn show_plan(mut args: impl Iterator<Item = String>) -> Result<String, ContractError> {
