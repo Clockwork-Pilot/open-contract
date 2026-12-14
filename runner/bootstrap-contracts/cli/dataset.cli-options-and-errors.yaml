@@ -164,9 +164,9 @@ cases:
     files:
       open-contract.yaml: "version: \"1\"\nname: root-contract\ndatasets: [dataset.yaml]\n\
         implementation:\n  sources: [src]\n  interface: [public-interface.json, class-only-interface.json,\
-        \ classes-interface.json]\nnested_contracts: [child/open-contract.yaml, ./child/open-contract.yaml]\n\
-        filesystem:\n  read: [src, public-interface.json, class-only-interface.json,\
-        \ classes-interface.json]\n  write: []\n"
+        \ classes-interface.json]\nnested_contracts: [child/open-contract.yaml, ./child/open-contract.yaml,\
+        \ n1b-internal/open-contract.yaml]\nfilesystem:\n  read: [src, public-interface.json,\
+        \ class-only-interface.json, classes-interface.json]\n  write: []\n"
       dataset.yaml: 'version: 1
 
         cases: []
@@ -178,22 +178,49 @@ cases:
       src/api.js: 'export function ping(value) { return value; }
 
         '
-      child/open-contract.yaml: "version: \"1\"\nname: child-contract\ndatasets: [dataset.yaml]\n\
-        implementation:\n  sources: [src]\nfilesystem:\n  read: [src]\n  write: []\n"
+      n1b-internal/open-contract.yaml: "version: \"1\"\nname: n1b-internal\ndatasets:\
+        \ [dataset.yaml]\nimplementation:\n  sources: [src]\n  interface: [public-interface.json]\n\
+        filesystem:\n  read: [src, public-interface.json]\n  write: []\n"
+      n1b-internal/dataset.yaml: 'version: 1
+
+        cases: []
+
+        '
+      n1b-internal/public-interface.json: '{"interface":{"classes":{"N1bInternalContract":{"constructor":{"parameters":{"db":"any","options":"any"}},"methods":{"recognizes":{"parameters":{"input":"any"},"returns":"boolean"},"activate":{"parameters":{"input":"any","options":"any"},"returns":"any"},"validate":{"parameters":{"input":"any","options":"any"},"returns":"any"},"deactivate":{"parameters":{"input":"any","options":"any"},"returns":"any"}}},"N1bInternalLicenseManagement":{"constructor":{"parameters":{"db":"any","options":"any"}},"methods":{"createLicense":{"parameters":{"input":"any","options":"any"},"returns":"any"},"deleteLicense":{"parameters":{"input":"any","options":"any"},"returns":"any"},"lookupCredential":{"parameters":{"input":"any","options":"any"},"returns":"any"},"getLicense":{"parameters":{"input":"any","options":"any"},"returns":"any"},"createActivationRecord":{"parameters":{"input":"any","options":"any"},"returns":"any"},"deleteActivationRecord":{"parameters":{"input":"any","options":"any"},"returns":"any"},"listActivations":{"parameters":{"input":"any","options":"any"},"returns":"any"},"revokeLicense":{"parameters":{"input":"any","options":"any"},"returns":"any"}}}}}}'
+      n1b-internal/src/api.js: 'export function run(input) { return input; }
+
+        '
+      child/open-contract.yaml: "version: \"1\"\nname: license-server-openapi\ndatasets:\
+        \ [dataset.yaml]\nnested_contracts: [grandchild/open-contract.yaml]\nimplementation:\n\
+        \  sources: [src]\n  interface: [public-interface.json]\nfilesystem:\n  read:\
+        \ [src, public-interface.json]\n  write: []\n"
       child/dataset.yaml: 'version: 1
 
         cases: []
 
         '
+      child/public-interface.json: '{"interface":{"functions":{"createOpenApiDocsEndpoint":{"parameters":{"env":"any"},"returns":"any"}},"classes":{"OpenApiEndpoint":{"constructor":{"parameters":{"env":"any"}},"methods":{"serve":{"parameters":{"request":{"type":"object"}},"returns":{"type":"object"}}}}}}}'
       child/src/api.js: 'export function child() { return true; }
+
+        '
+      child/grandchild/open-contract.yaml: "version: \"1\"\nname: leaf-contract\n\
+        datasets: [dataset.yaml]\nimplementation:\n  sources: [src]\nfilesystem:\n\
+        \  read: [src]\n  write: []\n"
+      child/grandchild/dataset.yaml: 'version: 1
+
+        cases: []
+
+        '
+      child/grandchild/src/api.js: 'export function leaf() { return true; }
 
         '
   expected:
     exit_code: 0
-    stdout: "flowchart TD\n  C0[\"root-contract\"]\n  C1[\"child-contract\"]\n  C0\
-      \ --> C1\n"
+    stdout: "flowchart TD\n  C0[\"root-contract\"]\n  C1[\"license-server-openapi\"\
+      ]\n  C2[\"leaf-contract\"]\n  C3[\"n1b-internal\"]\n  C0 --> C1\n  C0 --> C3\n\
+      \  C1 --> C2\n"
     stderr: ''
-  coverage_fingerprint: 39993c232246cb10b13def2fdc6c3e68
+  coverage_fingerprint: 498b50960a07e6aae44ca583a5ad6486
 - id: show-interface-map-writes-uml-class-diagram
   setup: show-interface-map-writes-uml-class-diagram
   input:
@@ -207,9 +234,9 @@ cases:
     files:
       open-contract.yaml: "version: \"1\"\nname: root-contract\ndatasets: [dataset.yaml]\n\
         implementation:\n  sources: [src]\n  interface: [public-interface.json, class-only-interface.json,\
-        \ classes-interface.json]\nnested_contracts: [child/open-contract.yaml, ./child/open-contract.yaml]\n\
-        filesystem:\n  read: [src, public-interface.json, class-only-interface.json,\
-        \ classes-interface.json]\n  write: []\n"
+        \ classes-interface.json]\nnested_contracts: [child/open-contract.yaml, ./child/open-contract.yaml,\
+        \ n1b-internal/open-contract.yaml]\nfilesystem:\n  read: [src, public-interface.json,\
+        \ class-only-interface.json, classes-interface.json]\n  write: []\n"
       dataset.yaml: 'version: 1
 
         cases: []
@@ -221,14 +248,40 @@ cases:
       src/api.js: 'export function ping(value) { return value; }
 
         '
-      child/open-contract.yaml: "version: \"1\"\nname: child-contract\ndatasets: [dataset.yaml]\n\
-        implementation:\n  sources: [src]\nfilesystem:\n  read: [src]\n  write: []\n"
+      n1b-internal/open-contract.yaml: "version: \"1\"\nname: n1b-internal\ndatasets:\
+        \ [dataset.yaml]\nimplementation:\n  sources: [src]\n  interface: [public-interface.json]\n\
+        filesystem:\n  read: [src, public-interface.json]\n  write: []\n"
+      n1b-internal/dataset.yaml: 'version: 1
+
+        cases: []
+
+        '
+      n1b-internal/public-interface.json: '{"interface":{"classes":{"N1bInternalContract":{"constructor":{"parameters":{"db":"any","options":"any"}},"methods":{"recognizes":{"parameters":{"input":"any"},"returns":"boolean"},"activate":{"parameters":{"input":"any","options":"any"},"returns":"any"},"validate":{"parameters":{"input":"any","options":"any"},"returns":"any"},"deactivate":{"parameters":{"input":"any","options":"any"},"returns":"any"}}},"N1bInternalLicenseManagement":{"constructor":{"parameters":{"db":"any","options":"any"}},"methods":{"createLicense":{"parameters":{"input":"any","options":"any"},"returns":"any"},"deleteLicense":{"parameters":{"input":"any","options":"any"},"returns":"any"},"lookupCredential":{"parameters":{"input":"any","options":"any"},"returns":"any"},"getLicense":{"parameters":{"input":"any","options":"any"},"returns":"any"},"createActivationRecord":{"parameters":{"input":"any","options":"any"},"returns":"any"},"deleteActivationRecord":{"parameters":{"input":"any","options":"any"},"returns":"any"},"listActivations":{"parameters":{"input":"any","options":"any"},"returns":"any"},"revokeLicense":{"parameters":{"input":"any","options":"any"},"returns":"any"}}}}}}'
+      n1b-internal/src/api.js: 'export function run(input) { return input; }
+
+        '
+      child/open-contract.yaml: "version: \"1\"\nname: license-server-openapi\ndatasets:\
+        \ [dataset.yaml]\nnested_contracts: [grandchild/open-contract.yaml]\nimplementation:\n\
+        \  sources: [src]\n  interface: [public-interface.json]\nfilesystem:\n  read:\
+        \ [src, public-interface.json]\n  write: []\n"
       child/dataset.yaml: 'version: 1
 
         cases: []
 
         '
+      child/public-interface.json: '{"interface":{"functions":{"createOpenApiDocsEndpoint":{"parameters":{"env":"any"},"returns":"any"}},"classes":{"OpenApiEndpoint":{"constructor":{"parameters":{"env":"any"}},"methods":{"serve":{"parameters":{"request":{"type":"object"}},"returns":{"type":"object"}}}}}}}'
       child/src/api.js: 'export function child() { return true; }
+
+        '
+      child/grandchild/open-contract.yaml: "version: \"1\"\nname: leaf-contract\n\
+        datasets: [dataset.yaml]\nimplementation:\n  sources: [src]\nfilesystem:\n\
+        \  read: [src]\n  write: []\n"
+      child/grandchild/dataset.yaml: 'version: 1
+
+        cases: []
+
+        '
+      child/grandchild/src/api.js: 'export function leaf() { return true; }
 
         '
   expected:
@@ -237,15 +290,26 @@ cases:
 
       '
     stderr: ''
-    output_file: "classDiagram\n  class C0 {\n    <<contract interface>>\n    +ping(value:\
-      \ string) string\n  }\n  note for C0 \"root-contract\"\n  class C0T0 {\n   \
-      \ +BareClient(items: array<any>)\n  }\n  note for C0T0 \"BareClient\"\n  C0\
-      \ ..> C0T0 : declares\n  class C0T1 {\n    +PingClient(options: object)\n  \
-      \  +open: boolean\n    +timeout: integer {readonly}\n    +send(values: array<string>)\
-      \ object\n  }\n  note for C0T1 \"PingClient\"\n  C0 ..> C0T1 : declares\n  class\
-      \ C1 {\n    <<no interface declared>>\n  }\n  note for C1 \"child-contract\"\
-      \n  C0 ..> C1 : nests\n"
-  coverage_fingerprint: fe50589a527cf61f43b5e153a6b788a8
+    output_file: "classDiagram\n  class RootContract {\n    +ping(value: string) string\n\
+      \  }\n  class BareClient {\n    +BareClient(items: array<any>)\n  }\n  class\
+      \ PingClient {\n    +PingClient(options: object)\n    +timeout: integer {readonly}\n\
+      \    +open: boolean\n    +send(values: array<string>) object\n  }\n  class LicenseServerOpenApi\
+      \ {\n    +createOpenApiDocsEndpoint(env: any) any\n  }\n  class OpenApiEndpoint\
+      \ {\n    +OpenApiEndpoint(env: any)\n    +serve(request: object) object\n  }\n\
+      \  class LeafContract {\n    <<no interface declared>>\n  }\n  note for LeafContract\
+      \ \"leaf-contract\"\n  class N1bInternalContract {\n    +N1bInternalContract(db:\
+      \ any, options: any)\n    +recognizes(input: any) boolean\n    +activate(input:\
+      \ any, options: any) any\n    +validate(input: any, options: any) any\n    +deactivate(input:\
+      \ any, options: any) any\n  }\n  class N1bInternalLicenseManagement {\n    +N1bInternalLicenseManagement(db:\
+      \ any, options: any)\n    +createLicense(input: any, options: any) any\n   \
+      \ +deleteLicense(input: any, options: any) any\n    +lookupCredential(input:\
+      \ any, options: any) any\n    +getLicense(input: any, options: any) any\n  \
+      \  +createActivationRecord(input: any, options: any) any\n    +deleteActivationRecord(input:\
+      \ any, options: any) any\n    +listActivations(input: any, options: any) any\n\
+      \    +revokeLicense(input: any, options: any) any\n  }\n  RootContract ..> LicenseServerOpenApi\
+      \ : nests\n  RootContract ..> N1bInternalContract : nests\n  LicenseServerOpenApi\
+      \ ..> LeafContract : nests\n"
+  coverage_fingerprint: e95a1d9edeb6334c2f1c869d21f7071a
 - id: show-interface-map-requires-manifest
   input:
     args:
@@ -403,7 +467,7 @@ cases:
       No such file or directory (os error 2)
 
       '
-  coverage_fingerprint: 5153a2fb41fc9001aa4bdee54ea97fbf
+  coverage_fingerprint: e45bb373877ff5c7c674a2d5399a41a9
 - id: show-interface-map-rejects-nested-cycle
   setup: show-interface-map-rejects-nested-cycle
   input:
@@ -424,8 +488,8 @@ cases:
       src/api.js: 'export function ping(value) { return value; }
 
         '
-      child/open-contract.yaml: "version: \"1\"\nname: child-contract\ndatasets: [dataset.yaml]\n\
-        implementation:\n  sources: [src]\nnested_contracts: [../open-contract.yaml]\n\
+      child/open-contract.yaml: "version: \"1\"\nname: child-contract\ndatasets:\
+        \ [dataset.yaml]\nimplementation:\n  sources: [src]\nnested_contracts: [../open-contract.yaml]\n\
         filesystem:\n  read: [src]\n  write: []\n"
       child/dataset.yaml: 'version: 1
 

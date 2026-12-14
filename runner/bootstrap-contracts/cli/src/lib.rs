@@ -347,7 +347,9 @@ fn render_contract_tree(contracts: &[ManifestPlan], edges: &[(usize, usize)]) ->
             escape_mermaid_label(&contract.manifest.name)
         ));
     }
-    for (parent, child) in edges {
+    let mut ordered_edges = edges.to_vec();
+    ordered_edges.sort_by_key(|(parent, child)| (*parent, *child));
+    for (parent, child) in &ordered_edges {
         output.push_str(&format!("  C{parent} --> C{child}\n"));
     }
     output
@@ -355,87 +357,137 @@ fn render_contract_tree(contracts: &[ManifestPlan], edges: &[(usize, usize)]) ->
 
 fn render_contract_classes(contracts: &[ManifestPlan], edges: &[(usize, usize)]) -> String {
     let mut output = String::from("classDiagram\n");
-    for (index, contract) in contracts.iter().enumerate() {
-        let interfaces = contract
-            .interfaces
-            .values()
-            .filter_map(|value| value.get("interface"))
-            .collect::<Vec<_>>();
-        let functions = interfaces
-            .iter()
-            .filter_map(|interface| interface.get("functions").and_then(Value::as_object))
-            .flat_map(|functions| functions.iter())
-            .collect::<Vec<_>>();
+    let interfaces = contracts
+        .iter()
+        .map(|contract| {
+            contract
+                .interfaces
+                .values()
+                .filter_map(|value| value.get("interface"))
+                .collect::<Vec<_>>()
+        })
+        .collect::<Vec<_>>();
+    let canonical_names = contracts
+        .iter()
+        .zip(&interfaces)
+        .map(|(contract, interfaces)| {
+            let function_class = interfaces.iter().any(|interface| {
+                interface
+                    .get("functions")
+                    .and_then(Value::as_object)
+                    .is_some_and(|functions| !functions.is_empty())
+            });
+            if function_class {
+                pascal_case(&contract.manifest.name)
+            } else {
+                interfaces
+                    .iter()
+                    .filter_map(|interface| interface.get("classes").and_then(Value::as_object))
+                    .flat_map(|classes| classes.keys())
+                    .next()
+                    .cloned()
+                    .unwrap_or_else(|| pascal_case(&contract.manifest.name))
+            }
+        })
+        .collect::<Vec<_>>();
 
-        output.push_str(&format!("  class C{index} {{\n"));
-        if interfaces.is_empty() {
-            output.push_str("    <<no interface declared>>\n");
-        } else {
-            output.push_str("    <<contract interface>>\n");
+    for (index, (contract, interfaces)) in contracts.iter().zip(&interfaces).enumerate() {
+        let mut rendered_class = false;
+        let has_functions = interfaces.iter().any(|interface| {
+            interface
+                .get("functions")
+                .and_then(Value::as_object)
+                .map_or(false, |functions| !functions.is_empty())
+        });
+        if has_functions {
+            let function_class = pascal_case(&contract.manifest.name);
+            output.push_str(&format!("  class {function_class} {{\n"));
+            for interface in interfaces {
+                if let Some(functions) = interface.get("functions").and_then(Value::as_object) {
+                    for (name, signature) in functions {
+                        output.push_str(&format!("    +{}\n", render_function(name, signature)));
+                    }
+                }
+            }
+            output.push_str("  }\n");
+            rendered_class = true;
         }
-        for (name, signature) in functions {
-            output.push_str(&format!("    +{}\n", render_function(name, signature)));
-        }
-        output.push_str("  }\n");
-        output.push_str(&format!(
-            "  note for C{index} \"{}\"\n",
-            escape_mermaid_label(&contract.manifest.name)
-        ));
-
-        let mut type_index = 0;
         for interface in interfaces {
             if let Some(classes) = interface.get("classes").and_then(Value::as_object) {
                 for (name, class) in classes {
-                    let class_index = type_index;
-                    type_index += 1;
-                    let type_id = format!("C{index}T{class_index}");
-                    output.push_str(&format!("  class {type_id} {{\n"));
-                    // dataset-coverage-exclude: public-interface.v1 requires class constructors with a parameters object; invalid declarations fail during manifest loading
-                    if let Some(parameters) = class
-                        .get("constructor")
-                        .and_then(|constructor| constructor.get("parameters"))
-                    {
-                        output
-                            .push_str(&format!("    +{name}({})\n", render_parameters(parameters)));
-                    } // dataset-coverage-exclude-line
-                    if let Some(properties) = class.get("properties").and_then(Value::as_object) {
-                        for (property, declaration) in properties {
-                            let property_type = declaration
-                                .get("type")
-                                .map(render_interface_type)
-                                .unwrap_or_else(|| "any".into()); // dataset-coverage-exclude: public-interface.v1 requires a type for every class property; invalid declarations fail during manifest loading; dataset-coverage-exclude-line
-                            let readonly = declaration
-                                .get("readonly")
-                                .and_then(Value::as_bool)
-                                .unwrap_or(false);
-                            let qualifier = if readonly { " {readonly}" } else { "" };
-                            output.push_str(&format!(
-                                "    +{property}: {property_type}{qualifier}\n"
-                            ));
-                        }
-                    }
-                    if let Some(methods) = class.get("methods").and_then(Value::as_object) {
-                        for (method, signature) in methods {
-                            output.push_str(&format!(
-                                "    +{}\n",
-                                render_function(method, signature)
-                            ));
-                        }
-                    }
+                    output.push_str(&format!("  class {name} {{\n"));
+                    render_interface_class_members(&mut output, name, class);
                     output.push_str("  }\n");
-                    output.push_str(&format!(
-                        "  note for {type_id} \"{}\"\n",
-                        escape_mermaid_label(name)
-                    ));
-                    output.push_str(&format!("  C{index} ..> {type_id} : declares\n"));
+                    rendered_class = true;
                 }
             }
         }
+        if !rendered_class {
+            let class_name = &canonical_names[index];
+            output.push_str(&format!("  class {class_name} {{\n"));
+            output.push_str("    <<no interface declared>>\n");
+            output.push_str("  }\n");
+            output.push_str(&format!(
+                "  note for {class_name} \"{}\"\n",
+                escape_mermaid_label(&contract.manifest.name)
+            ));
+        }
     }
-    for (parent, child) in edges {
-        output.push_str(&format!("  C{parent} ..> C{child} : nests\n"));
+    let mut ordered_edges = edges.to_vec();
+    ordered_edges.sort_by_key(|(parent, child)| (*parent, *child));
+    for (parent, child) in &ordered_edges {
+        output.push_str(&format!(
+            "  {} ..> {} : nests\n",
+            canonical_names[*parent], canonical_names[*child]
+        ));
     }
     output
+}
+
+fn render_interface_class_members(output: &mut String, name: &str, class: &Value) {
+    // dataset-coverage-exclude: public-interface.v1 requires class constructors with a parameters object; invalid declarations fail during manifest loading
+    if let Some(parameters) = class
+        .get("constructor")
+        .and_then(|constructor| constructor.get("parameters"))
+    {
+        output.push_str(&format!("    +{name}({})\n", render_parameters(parameters)));
+    } // dataset-coverage-exclude-line
+    if let Some(properties) = class.get("properties").and_then(Value::as_object) {
+        for (property, declaration) in properties {
+            let property_type = declaration
+                .get("type")
+                .map(render_interface_type)
+                .unwrap_or_else(|| "any".into()); // dataset-coverage-exclude: public-interface.v1 requires a type for every class property; invalid declarations fail during manifest loading; dataset-coverage-exclude-line
+            let readonly = declaration
+                .get("readonly")
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
+            let qualifier = if readonly { " {readonly}" } else { "" };
+            output.push_str(&format!("    +{property}: {property_type}{qualifier}\n"));
+        }
+    }
+    if let Some(methods) = class.get("methods").and_then(Value::as_object) {
+        for (method, signature) in methods {
+            output.push_str(&format!("    +{}\n", render_function(method, signature)));
+        }
+    }
+}
+
+fn pascal_case(value: &str) -> String {
+    value
+        .split(|character: char| !character.is_ascii_alphanumeric())
+        .filter(|part| !part.is_empty())
+        .map(|part| {
+            if part.eq_ignore_ascii_case("openapi") {
+                return "OpenApi".into();
+            }
+            let mut characters = part.chars();
+            characters
+                .next()
+                .map(|first| first.to_ascii_uppercase().to_string() + characters.as_str())
+                .unwrap_or_default()
+        })
+        .collect()
 }
 
 fn render_function(name: &str, signature: &Value) -> String {

@@ -23,8 +23,11 @@ reports.
 `show-interface-map` is a read-only command that follows the selected root
 manifest's `nested_contracts` declarations and reads each contract's declared
 implementation interface files. Select `tree` to show manifest nesting or
-`class` to show declared functions, constructors, properties, and methods as a
-Mermaid UML class diagram. The output marks nesting as a manifest relationship;
+`class` to show the public API declarations as UML classes. Each contract's
+`interface.functions` appear in a class named from the manifest, while each
+`interface.classes` export appears as its own named class with its declared
+constructor, properties, and methods. Nesting edges connect each contract's
+representative class and are labeled `nests`. The output follows declarations;
 it does not infer calls from implementation code.
 
 Print a Mermaid tree to the terminal:

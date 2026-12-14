@@ -191,7 +191,10 @@ declared structure and public interfaces. `--format tree` renders the
 `nested_contracts` hierarchy; `--format class` renders the declared functions,
 constructors, properties, and methods as Mermaid UML class diagram source. Both formats
 follow manifest declarations and do not infer relationships or operations from
-implementation code. See the [CLI guide](runner/bootstrap-contracts/cli/README.md#inspect-contract-interfaces)
+implementation code. In class format, each manifest's functions and each declared
+class export appear as separate named UML classes; parent-child manifest relations
+are labeled `nests`. See the
+[CLI guide](runner/bootstrap-contracts/cli/README.md#inspect-contract-interfaces)
 for stdout and file-output examples. The command emits Mermaid source rather
 than rendering an image.
 
