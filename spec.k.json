@@ -1,0 +1,32 @@
+{
+  "type": "Spec",
+  "model_version": 1,
+  "created_at": "2026-12-17T22:37:24.196875Z",
+  "updated_at": "2026-12-17T22:40:15.071058Z",
+  "version": 1,
+  "description": "Executable checks for the Open Contract repository.",
+  "contains_unverified_constraints": false,
+  "features": {
+    "open_contract_check_suite": {
+      "type": "Feature",
+      "model_version": 1,
+      "created_at": "2026-12-17T22:37:51.119462Z",
+      "updated_at": "2026-12-17T22:40:15.071136Z",
+      "id": "open_contract_check_suite",
+      "description": "Run the complete Open Contract Makefile verification suite",
+      "goals": [
+        "Run the default check-contracts target and the fingerprint-enabled bootstrap contract target."
+      ],
+      "constraints": {
+        "makefile_complete_checks": {
+          "id": "makefile_complete_checks",
+          "cmd": "set -eu\nmake -C . check-contracts",
+          "description": "Run the Makefile's full default check suite and the fingerprint-enabled bootstrap suite.",
+          "failed_once": true,
+          "passed_once": true,
+          "timeout": 1800
+        }
+      }
+    }
+  }
+}

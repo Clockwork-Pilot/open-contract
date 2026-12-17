@@ -1,0 +1,17 @@
+{
+  "type": "Project",
+  "created_at": "2026-12-17T22:37:28.262891Z",
+  "updated_at": "2026-12-17T22:37:44.363047Z",
+  "name": "open-contract",
+  "description": "Project index for Open Contract repository checks.",
+  "specs": {
+    "spec.k.json": {
+      "spec_dir": ".",
+      "envs": {
+        "CWPILOT_PROJECT_ROOT": {
+          "value": "."
+        }
+      }
+    }
+  }
+}
