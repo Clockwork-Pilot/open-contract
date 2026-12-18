@@ -9,4 +9,9 @@ runner/bootstrap-contracts/*/target/
 runner/rust/target/
 .coverage/
 
+project.k.md
+spec-checks.k.json
+spec-checks.k.md
+spec.k.md
+
 runner/bootstrap-contracts/dataset-harness/target/
