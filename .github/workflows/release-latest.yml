@@ -25,7 +25,7 @@ jobs:
           pwd
           ls -la "$GITHUB_WORKSPACE/runner/rust/Cargo.toml"
           docker run --rm \
-            --volume "$GITHUB_WORKSPACE:/workspace" \
+            --volume "$GITHUB_WORKSPACE:/workspace:Z" \
             --workdir /workspace \
             contract-runner-builder \
             sh -lc 'pwd; ls -la runner/rust/Cargo.toml'
@@ -33,7 +33,7 @@ jobs:
       - name: Build release binary
         run: |
           docker run --rm \
-            --volume "$GITHUB_WORKSPACE:/workspace" \
+            --volume "$GITHUB_WORKSPACE:/workspace:Z" \
             --workdir /workspace \
             contract-runner-builder \
             cargo build --release --locked --manifest-path runner/rust/Cargo.toml
