@@ -2,6 +2,17 @@
   "version": 1,
   "cases": [
     {
+      "id": "setup-before-dataset-validation",
+      "setup": "setup-before-dataset-validation",
+      "input": {},
+      "expected": {
+        "setup_ran_before_invalid_dataset": true,
+        "setup_failure_preempted_dataset_validation": true,
+        "setup_invoked_once_for_multiple_datasets": true
+      },
+      "coverage_fingerprint": "a4483fc1af74ce7eac39d13964302f26"
+    },
+    {
       "id": "load-dataset-reports-missing-file",
       "setup": "load-dataset-reports-missing-file",
       "input": {
@@ -21,7 +32,7 @@
       },
       "expected": {},
       "predicate": "exists(.error)",
-      "coverage_fingerprint": "9f0bf712a731c507e4d4943dc50cd7ed"
+      "coverage_fingerprint": "604ad689ec5bdaf5ed65ac89550db269"
     }
   ]
 }

@@ -942,21 +942,33 @@ pub fn run_contract_tree_with_fingerprint_mode_and_nested_contracts_and_coverage
     } else {
         vec![root.clone()]
     };
-    let mut batches = Vec::new();
-    let mut checks_by_contract = Vec::new();
+
     let mut names = std::collections::HashSet::new();
     for manifest in &manifests {
-        let package_prefix = manifest
-            .package_root
-            .strip_prefix(&root.package_root)
-            .unwrap_or(&manifest.package_root)
-            .to_path_buf();
         if !names.insert(manifest.manifest.name.clone()) {
             return Err(format!(
                 "duplicate contract name in nested tree: {}",
                 manifest.manifest.name
             ));
         }
+    }
+
+    // Complete setup for every collected contract before opening or validating
+    // any declared dataset. A setup failure therefore stops dataset access.
+    for manifest in &manifests {
+        adapter.contract_started(&manifest.manifest.name);
+        run_contract_setup(manifest)?; // dataset-coverage-exclude-line
+        manifest.validate_setup_paths()?; // dataset-coverage-exclude-line
+    }
+
+    let mut batches = Vec::new();
+    let mut checks_by_contract = Vec::new();
+    for manifest in &manifests {
+        let package_prefix = manifest
+            .package_root
+            .strip_prefix(&root.package_root)
+            .unwrap_or(&manifest.package_root)
+            .to_path_buf();
         for dataset_spec in &manifest.manifest.datasets {
             let dataset_name = dataset_spec.path();
             let data_path = manifest.package_root.join(dataset_name);
@@ -1020,9 +1032,6 @@ pub fn run_contract_tree_with_fingerprint_mode_and_nested_contracts_and_coverage
     let adapter_batches = contract_batches
         .iter()
         .map(|batch| {
-            adapter.contract_started(&batch.manifest.manifest.name);
-            run_contract_setup(&batch.manifest)?; // dataset-coverage-exclude-line
-            batch.manifest.validate_setup_paths()?; // dataset-coverage-exclude-line
             let (isolated_manifest, additional_paths) =
                 manifest_with_child_implementation_only(&batch.manifest, &parsed_manifests)?; // dataset-coverage-exclude-line
             let invocation_tree = StagedTree::create_for_backend_with_additional_paths(

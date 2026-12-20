@@ -22,7 +22,7 @@
       },
       "expected": {},
       "predicate": "exists(.results)",
-      "coverage_fingerprint": "269e61a9072208eadc0d945909f8f058"
+      "coverage_fingerprint": "d64c855bb5c53dfe85aea0b9b874a3e1"
     },
     {
       "id": "per-dataset-yaml-schema-rejects-invalid-input-before-adapter",
@@ -46,7 +46,7 @@
       },
       "expected": {},
       "predicate": "contains(.error, 'input at $: expected string')",
-      "coverage_fingerprint": "0ac2af71b68fe77702388c624a2ec7c0"
+      "coverage_fingerprint": "a8e7f688a95489f8f3d0c91b3405e1cd"
     },
     {
       "id": "value-schema-valid-recursive-types-and-bounds",
@@ -164,7 +164,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "554f5012260eaaf644a02d267c6c0ee5",
+      "coverage_fingerprint": "0ef26d60e285d5ab4832c7db09aaf146",
       "predicate": "contains(.error, 'unsupported schema keyword')"
     },
     {

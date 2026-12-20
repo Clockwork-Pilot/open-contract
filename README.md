@@ -1,3 +1,5 @@
+![Open Contract cover](open-contract.svg)
+
 # Open Contract
 
 Open Contract has one generic runner, written in Rust. It plans a manifest,
@@ -143,10 +145,14 @@ Each child invocation receives the filesystem policy declared by that child's
 own manifest.
 
 A manifest may also declare `execution.setup` beside its required
-`execution.command`. The runner runs setup from that contract's package before
-creating the contract's staged tree and isolation boundary. Setup artifacts are
-available to the isolated command only when the filesystem policy declares
-them.
+`execution.command`. After collecting and validating the root and nested
+manifests, the runner runs setup once for each contract that declares it,
+before reading or validating any declared dataset. Setup runs from that
+contract's package outside the isolation boundary. If setup is absent, no setup
+process is launched; if setup fails, dataset loading does not begin. Setup
+artifacts are available to the isolated command only when the filesystem policy
+declares them. Setup therefore runs even when a dataset is later found to be
+missing or invalid.
 
 ### Contract commands and language adapters
 
@@ -155,14 +161,18 @@ The contract owns the command that receives the batch. When a manifest declares
 files needed to run it. The runner exposes that entrypoint to the command as
 `OPEN_CONTRACT_LANGUAGE_ENTRYPOINT`; the contract's command wrapper loads the
 adapter and calls it. The runner does not launch the adapter as a second
-command. When `execution.setup` is declared, the runner runs it before staging
-the contract tree and creating isolation, allowing its artifacts to be staged
-under the contract's filesystem policy.
+command. When `execution.setup` is declared, it runs before dataset loading,
+then the runner stages the contract tree and creates isolation, allowing setup
+artifacts to be staged under the contract's filesystem policy.
 
 ```mermaid
 flowchart TD
-    M[Contract manifest] -->|execution.setup, if declared| S[Setup]
-    S -->|complete before staging| R[Runner]
+    M[Collect and validate manifest tree] --> S{execution.setup declared?}
+    S -->|yes, once per contract| Q[Run setup in each package]
+    S -->|no| D[Read and validate datasets]
+    Q -->|all setup completes first| D
+    M --> R[Runner]
+    D --> R
     M -->|execution.command| R
     M -->|language_adapter| L[Adapter runtime manifest]
     L -->|entrypoint and files| R

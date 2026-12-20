@@ -78,6 +78,9 @@ mod profile;
 /// invoking the batch runner's public contract execution API.
 pub(super) fn validate_dataset_entry(entry: &DatasetCase) -> Result<(), String> {
     let input = &entry.input;
+    if entry.id == "setup-before-dataset-validation" {
+        return validate_setup_before_dataset_validation(entry);
+    }
     if entry.id == "nested-contract-separate-isolates-and-setup" {
         return validate_nested_contract_isolation_case(entry);
     }
@@ -110,6 +113,134 @@ pub(super) fn validate_dataset_entry(entry: &DatasetCase) -> Result<(), String> 
         _ => &IdentityDatasetAdapter,
     };
     validate_dataset_entry_with_adapter(entry, adapter)
+}
+
+fn validate_setup_before_dataset_validation(entry: &DatasetCase) -> Result<(), String> {
+    let fixture = tempdir().map_err(|error| format!("setup ordering fixture: {error}"))?;
+    let package = fixture.path();
+    let malformed = r#"{"#;
+
+    let setup_first = package.join("setup-first");
+    let setup_first_manifest = write_setup_order_manifest(
+        &setup_first,
+        "setup-first",
+        &["/bin/sh", "-c", "printf ready > setup.marker"],
+        &[("dataset.json", malformed)],
+    )?;
+    let setup_first_result = run_contract_tree(
+        &setup_first_manifest,
+        Backend::None,
+        &IdentityDatasetAdapter,
+    );
+    let setup_ran_before_invalid_dataset = setup_first.join("setup.marker").is_file()
+        && setup_first_result.as_ref().err().is_some_and(|error| {
+            error.contains("invalid dataset") && error.contains("dataset.json")
+        });
+
+    let setup_fails = package.join("setup-fails");
+    let setup_fails_manifest = write_setup_order_manifest(
+        &setup_fails,
+        "setup-fails",
+        &["/bin/sh", "-c", "printf setup-failed >&2; exit 17"],
+        &[("dataset.json", malformed)],
+    )?;
+    let setup_fails_result = run_contract_tree(
+        &setup_fails_manifest,
+        Backend::None,
+        &IdentityDatasetAdapter,
+    );
+    let setup_failure_preempted_dataset_validation =
+        setup_fails_result.as_ref().err().is_some_and(|error| {
+            error.contains("execution.setup failed")
+                && error.contains("setup-failed")
+                && !error.contains("invalid dataset")
+        });
+
+    let setup_once = package.join("setup-once");
+    let setup_once_manifest = write_setup_order_manifest(
+        &setup_once,
+        "setup-once",
+        &["/bin/sh", "-c", "printf x >> setup.count"],
+        &[
+            (
+                "dataset.json",
+                r#"{"version":1,"cases":[{"id":"first","interface_id":"echo","input":{"value":1},"expected":{"value":1}}]}"#,
+            ),
+            (
+                "second.json",
+                r#"{"version":1,"cases":[{"id":"second","interface_id":"echo","input":{"value":2},"expected":{"value":2}}]}"#,
+            ),
+        ],
+    )?;
+    let setup_once_result = runner_batch::run_contract_tree_with_fingerprint_mode(
+        &setup_once_manifest,
+        Backend::None,
+        None,
+        FingerprintMode::Disabled,
+        &IdentityDatasetAdapter,
+    );
+    let setup_invoked_once_for_multiple_datasets = setup_once_result.is_ok()
+        && fs::read_to_string(setup_once.join("setup.count"))
+            .ok()
+            .as_deref()
+            == Some("x");
+
+    let actual = json!({
+        "setup_ran_before_invalid_dataset": setup_ran_before_invalid_dataset,
+        "setup_failure_preempted_dataset_validation": setup_failure_preempted_dataset_validation,
+        "setup_invoked_once_for_multiple_datasets": setup_invoked_once_for_multiple_datasets,
+    });
+    check_public_output(
+        &actual,
+        &entry.expected.clone().unwrap_or(Value::Null),
+        entry.predicate.as_deref(),
+    )
+}
+
+fn write_setup_order_manifest(
+    package: &Path,
+    name: &str,
+    setup_command: &[&str],
+    datasets: &[(&str, &str)],
+) -> Result<PathBuf, String> {
+    fs::create_dir_all(package.join("src"))
+        .map_err(|error| format!("create setup ordering source directory: {error}"))?;
+    write(
+        package.join("src/validator.py"),
+        "def validate(value): return value\n",
+    )?;
+    write(
+        package.join("public-interface.json"),
+        r#"{"interface":{"functions":{"echo":{"parameters":{"value":"any"},"returns":"any"}}}}"#,
+    )?;
+    for (dataset_name, dataset_contents) in datasets {
+        write(package.join(dataset_name), dataset_contents)?;
+    }
+    let dataset_names = datasets
+        .iter()
+        .map(|(dataset_name, _)| *dataset_name)
+        .collect::<Vec<_>>();
+    let mut read_paths = dataset_names.clone();
+    read_paths.extend(["src", "public-interface.json"]);
+    let manifest = json!({
+        "version": "1",
+        "name": name,
+        "datasets": dataset_names,
+        "implementation": {"sources": ["src"], "interface": ["public-interface.json"]},
+        "execution": {
+            "setup": setup_command,
+            "command": ["/bin/true"]
+        },
+        "filesystem": {
+            "read": read_paths,
+            "write": ["setup.marker", "setup.count"]
+        }
+    });
+    let manifest_path = package.join("open-contract.yaml");
+    let manifest_source = serde_yaml::to_string(&manifest)
+        .map_err(|error| format!("serialize setup ordering manifest: {error}"))?;
+    write(manifest_path.clone(), &manifest_source)?;
+    Ok(manifest_path)
 }
 
 fn validate_value_schema_case(entry: &DatasetCase) -> Result<(), String> {
