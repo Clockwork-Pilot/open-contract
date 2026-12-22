@@ -34,7 +34,7 @@ Print a Mermaid tree to the terminal:
 
 ```sh
 cargo run --manifest-path runner/rust/Cargo.toml -- \
-  show-interface-map applications/license-server/open-contract.yaml \
+  show-interface-map runner/bootstrap-contracts/cli/open-contract.yaml \
   --format tree
 ```
 
@@ -42,8 +42,8 @@ Write a UML class diagram's Mermaid source to a file:
 
 ```sh
 cargo run --manifest-path runner/rust/Cargo.toml -- \
-  show-interface-map applications/license-server/open-contract.yaml \
-  --format class --output docs/license-server-interfaces.mmd
+  show-interface-map runner/bootstrap-contracts/cli/open-contract.yaml \
+  --format class --output docs/contract-interfaces.mmd
 ```
 
 The command writes Mermaid source, not a rendered image. Paste it into a

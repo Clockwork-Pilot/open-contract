@@ -1601,7 +1601,6 @@ mod tests {
             std::fs::read_to_string(report_directory.join("index.html")).expect("llvm-cov index");
         assert!(index.contains("lib.rs"));
         assert!(index.contains("coverage/src/lib.rs.html"));
-        assert!(!index.contains("workspace/contract-license-server/open-contract"));
         let source_link = index
             .split("href='")
             .filter_map(|item| item.split_once('\'').map(|(link, _)| link))

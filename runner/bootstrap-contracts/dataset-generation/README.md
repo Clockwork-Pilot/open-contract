@@ -26,7 +26,7 @@ capped at 512 cases, and generated strings at 4096 characters.
 Unsupported schema keywords are rejected so constraints cannot be silently
 ignored. An `examples` value that violates its schema is rejected as well.
 
-For example, an agent inspecting `issueLicense(customer, options)` could provide:
+For example, an agent inspecting `createDocument(customer, options)` could provide:
 
 ```yaml
 type: object
