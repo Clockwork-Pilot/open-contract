@@ -1,28 +1,20 @@
 version: 1
 
-# Host paths mounted read-only in the Bubblewrap namespace.
-# Paths must be absolute and exist on the host.
-read_only:
-  - /usr
-  - /lib
-  - /lib64
-  - /bin
-  - /sbin
-  - /etc/ssl/openssl.cnf
+filesystem:
+  host_read_only:
+    - /usr
+    - /lib
+    - /lib64
+    - /bin
+    - /sbin
+    - /etc/ssl/openssl.cnf
 
 environment:
-  OPENSSL_CONF: /etc/ssl/openssl.cnf
-
-inherit_environment:
-  - PATH
-  - LANG
-
-environment_defaults:
-  PATH: /usr/local/bin:/usr/bin:/bin
-  LANG: C.UTF-8
-
-# Also mount the executable resolved from execution.command read-only.
-command_executable: true
-# Mount its containing directory and install prefix, plus the same roots for
-# the resolved executable target (for example, through a symlink).
-command_executable_root_depths: [1, 2]
+  host_inputs: [PATH, LANG]
+  assignments:
+    - name: PATH
+      value: "${PATH:-/usr/local/bin:/usr/bin:/bin}"
+    - name: LANG
+      value: "${LANG:-C.UTF-8}"
+    - name: OPENSSL_CONF
+      value: /etc/ssl/openssl.cnf

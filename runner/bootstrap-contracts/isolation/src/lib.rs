@@ -467,8 +467,8 @@ pub fn resolve_manifest_environment(
     )
 }
 
-/// Expand a single manifest value against an already-resolved runtime
-/// environment, including external process variables not explicitly mapped.
+/// Expand a single manifest value against the already-resolved policy and
+/// contract environment without reading additional process variables.
 pub fn expand_manifest_value(
     value: &str,
     environment: &std::collections::BTreeMap<String, String>,

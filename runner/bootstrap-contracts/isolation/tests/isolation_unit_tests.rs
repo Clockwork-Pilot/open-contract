@@ -53,7 +53,7 @@ fn manifest_selected_language_adapter_runtime_is_available_without_filesystem_mo
     std::fs::write(adapter.join("src/adapter.py"), "adapter-runtime-ok").unwrap();
     std::fs::write(
         adapter.join("runtime.yaml"),
-        "version: 1\nentrypoint: src/adapter.py\nfiles: [src]\nenvironment_paths: {ADAPTER_RUNTIME_ROOT: src}\n",
+        "version: 1\nentrypoint: src/adapter.py\nfilesystem: {package_read_only: [src]}\nenvironment: {assignments: [{name: ADAPTER_RUNTIME_ROOT, package_path: src}]}\n",
     )
     .unwrap();
     std::fs::write(
@@ -91,6 +91,23 @@ fn manifest_selected_language_adapter_runtime_is_available_without_filesystem_mo
         "adapter-runtime-ok"
     );
     assert!(!tree.read.iter().any(|path| path.contains("adapter/src")));
+
+    let variable = "OPEN_CONTRACT_TEST_UNLISTED_HOST_VALUE";
+    let prior = std::env::var_os(variable);
+    std::env::set_var(variable, "must-not-reach-child");
+    let child_environment = tree.run_command_at(
+        Backend::None,
+        &tree.root,
+        &["/usr/bin/env".into()],
+        b"",
+    );
+    match prior {
+        Some(value) => std::env::set_var(variable, value),
+        None => std::env::remove_var(variable),
+    }
+    let child_environment = child_environment.unwrap();
+    assert!(child_environment.status.success());
+    assert!(!String::from_utf8_lossy(&child_environment.stdout).contains(variable));
 }
 
 #[test]
@@ -99,7 +116,7 @@ fn runtime_environment_layers_resolve_manifest_adapter_and_external_values() {
     let runtime = temp.path().join("isolation.yaml");
     std::fs::write(
         &runtime,
-        "version: 1\nread_only: []\nenvironment: {ISOLATION_VALUE: isolated}\n",
+        "version: 1\nfilesystem: {host_read_only: []}\nenvironment: {host_inputs: [OPEN_CONTRACT_TEST_EXTERNAL_LAYER], assignments: [{name: ISOLATION_VALUE, value: isolated}]}\n",
     )
     .unwrap();
     let adapter = temp.path().join("adapter");
@@ -108,7 +125,7 @@ fn runtime_environment_layers_resolve_manifest_adapter_and_external_values() {
     let adapter_manifest = adapter.join("runtime.yaml");
     std::fs::write(
         &adapter_manifest,
-        "version: 1\nentrypoint: entry.py\nfiles: [entry.py]\nenvironment: {ADAPTER_VALUE: '${ISOLATION_VALUE}-adapter'}\n",
+        "version: 1\nentrypoint: entry.py\nfilesystem: {package_read_only: [entry.py]}\nenvironment: {assignments: [{name: ADAPTER_VALUE, value: '${ISOLATION_VALUE}-adapter'}]}\n",
     )
     .unwrap();
     let prior = std::env::var_os("OPEN_CONTRACT_TEST_EXTERNAL_LAYER");

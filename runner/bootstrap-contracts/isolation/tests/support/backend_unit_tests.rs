@@ -12,26 +12,34 @@ use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
 #[test]
-// Dataset inputs cannot control the runner process's PATH; this checks host
-// PATH inheritance and an explicit runtime override at the isolation boundary.
-fn safe_environment_applies_inheritance_defaults_and_runtime_overrides() {
+// Host PATH is available only through the policy allowlist and explicit assignment.
+fn sandbox_policy_environment_allows_and_assigns_host_inputs() {
     let host_path = std::env::var("PATH")
         .ok()
         .filter(|path| !path.is_empty())
         .unwrap_or_else(|| "/usr/local/bin:/usr/bin:/bin".into());
-    let mut runtime = runtime(Backend::Bubblewrap, None).expect("Bubblewrap runtime");
-    assert_eq!(runtime.inherited_environment, ["PATH", "LANG"]);
-    assert_eq!(
-        runtime.environment_defaults.get("PATH").map(String::as_str),
-        Some("/usr/local/bin:/usr/bin:/bin")
-    );
-    let inherited = super::backend::safe_environment(&runtime);
+    let inherited = crate::backend::resolve_runtime_environment(
+        Backend::Bubblewrap,
+        None,
+        None,
+        &std::collections::BTreeMap::new(),
+    )
+    .expect("bundled SandboxPolicy environment");
     assert_eq!(inherited.get("PATH"), Some(&host_path));
 
-    runtime
-        .environment
-        .insert("PATH".to_owned(), "/runtime/tool/bin".to_owned());
-    let overridden = super::backend::safe_environment(&runtime);
+    let runtime_manifest = tempfile::NamedTempFile::new().expect("runtime manifest");
+    fs::write(
+        runtime_manifest.path(),
+        "version: 1\nenvironment: {host_inputs: [PATH], assignments: [{name: PATH, value: /runtime/tool/bin}]}\n",
+    )
+    .expect("write runtime policy");
+    let overridden = crate::backend::resolve_runtime_environment(
+        Backend::Bubblewrap,
+        Some(runtime_manifest.path()),
+        None,
+        &std::collections::BTreeMap::new(),
+    )
+    .expect("runtime assignment");
     assert_eq!(
         overridden.get("PATH").map(String::as_str),
         Some("/runtime/tool/bin")
@@ -44,10 +52,18 @@ fn embedded_isolation_runtime_defaults_do_not_require_runner_checkout() {
         let configured = runtime(backend, None)
             .unwrap_or_else(|error| panic!("{backend:?} embedded runtime failed: {error}"));
         assert_eq!(configured.command_executable_root_depths, [1, 2]);
-        assert_eq!(configured.inherited_environment, ["PATH", "LANG"]);
+        let environment = crate::backend::resolve_runtime_environment(
+            backend,
+            None,
+            None,
+            &std::collections::BTreeMap::new(),
+        )
+        .unwrap_or_else(|error| panic!("{backend:?} embedded environment failed: {error}"));
+        assert!(environment.contains_key("PATH"));
+        assert!(environment.contains_key("LANG"));
         assert_eq!(
-            configured.environment_defaults.get("LANG").map(String::as_str),
-            Some("C.UTF-8")
+            environment.get("OPENSSL_CONF").map(String::as_str),
+            Some("/etc/ssl/openssl.cnf")
         );
     }
 }
@@ -63,7 +79,7 @@ fn isolation_runtime_override_is_loaded_without_runner_checkout() {
     fs::write(
         &manifest,
         format!(
-            "version: 1\nread_only:\n  - {}\ncommand_executable: false\n",
+            "version: 1\nfilesystem:\n  host_read_only:\n    - {}\n",
             readable.display()
         ),
     )
@@ -76,7 +92,7 @@ fn isolation_runtime_override_is_loaded_without_runner_checkout() {
         Ok(_) => panic!("unsupported override version must fail validation"),
         Err(error) => error,
     };
-    assert!(error.contains("unsupported isolation runtime manifest version 2"));
+    assert!(error.contains("unsupported SandboxPolicy manifest version 2"));
 }
 
 #[test]

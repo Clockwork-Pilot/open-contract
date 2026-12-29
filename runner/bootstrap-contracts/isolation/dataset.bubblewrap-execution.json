@@ -55,6 +55,8 @@
       "input": {
         "operation": "command",
         "backend": "bwrap",
+        "runtime_yaml": "version: 1\nenvironment: {host_inputs: [OPEN_CONTRACT_TEST_PACKAGE_ROOT], assignments: [{name: OPEN_CONTRACT_TEST_PACKAGE_ROOT, value: '${OPEN_CONTRACT_TEST_PACKAGE_ROOT}'}]}\n",
+        "runtime_package_root_input": "OPEN_CONTRACT_TEST_PACKAGE_ROOT",
         "command": [
           "/bin/echo",
           "${OPEN_CONTRACT_TEST_PACKAGE_ROOT}",

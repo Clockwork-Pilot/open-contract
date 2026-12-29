@@ -1,5 +1,6 @@
 version: 1
 entrypoint: src/batch-adapter.cjs
-files:
-  - package.json
-  - src
+filesystem:
+  package_read_only:
+    - package.json
+    - src

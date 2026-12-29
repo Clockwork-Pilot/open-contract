@@ -47,8 +47,9 @@ make -C contract-languages/rust install-dependencies
 The installation copies `llvm-profdata`, `llvm-cov`, and their LLVM libraries
 from the active toolchain into ignored `.deps/bin` and `.deps/lib` directories.
 It reuses that installation until the selected compiler changes; `RUSTC` selects
-the compiler. `runtime.yaml` declares `.deps` and supplies the tool paths as
-`LLVM_PROFDATA` and `LLVM_COV`. Examples invoke this installation goal themselves.
+the compiler. The adapter `SandboxPolicy` declares `.deps` under
+`filesystem.package_read_only` and supplies the tool paths with `package_path`
+assignments for `LLVM_PROFDATA` and `LLVM_COV`. Examples invoke this installation goal themselves.
 No example-generated isolation manifest or host sysroot access is needed.
 
 When used outside the runner, the adapter also accepts `LLVM_PROFDATA` and

@@ -1,8 +1,12 @@
 version: 1
 entrypoint: src/lib.rs
-files:
-  - src
-  - .deps
-environment_paths:
-  LLVM_PROFDATA: .deps/bin/llvm-profdata
-  LLVM_COV: .deps/bin/llvm-cov
+filesystem:
+  package_read_only:
+    - src
+    - .deps
+environment:
+  assignments:
+    - name: LLVM_PROFDATA
+      package_path: .deps/bin/llvm-profdata
+    - name: LLVM_COV
+      package_path: .deps/bin/llvm-cov

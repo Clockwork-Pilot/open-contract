@@ -205,7 +205,7 @@ fn validate_setup_before_dataset_validation(entry: &DatasetCase) -> Result<(), S
     )
     .map_err(|error| error.to_string())?;
     manifest["environment"] = json!({
-        "BOOTSTRAP_VALUE": "manifest-${OPEN_CONTRACT_BOOTSTRAP_SETUP_EXTERNAL}"
+        "BOOTSTRAP_VALUE": "manifest-value"
     });
     manifest["execution"]["command"] = json!([
         "/bin/sh",
@@ -223,8 +223,6 @@ fn validate_setup_before_dataset_validation(entry: &DatasetCase) -> Result<(), S
         serde_json::to_vec_pretty(&manifest).map_err(|error| error.to_string())?,
     )
     .map_err(|error| error.to_string())?;
-    let prior = std::env::var_os("OPEN_CONTRACT_BOOTSTRAP_SETUP_EXTERNAL");
-    std::env::set_var("OPEN_CONTRACT_BOOTSTRAP_SETUP_EXTERNAL", "external");
     let setup_environment_result = runner_batch::run_contract_tree_with_fingerprint_mode(
         &environment_manifest,
         Backend::None,
@@ -232,20 +230,16 @@ fn validate_setup_before_dataset_validation(entry: &DatasetCase) -> Result<(), S
         FingerprintMode::Disabled,
         &EnvironmentDatasetAdapter,
     );
-    match prior {
-        Some(value) => std::env::set_var("OPEN_CONTRACT_BOOTSTRAP_SETUP_EXTERNAL", value),
-        None => std::env::remove_var("OPEN_CONTRACT_BOOTSTRAP_SETUP_EXTERNAL"),
-    }
     let setup_received_manifest_environment = setup_environment_result.is_ok()
         && fs::read_to_string(setup_environment.join("setup-value.txt"))
             .ok()
             .as_deref()
-            == Some("manifest-external");
+            == Some("manifest-value");
     let command_received_manifest_environment =
         fs::read_to_string(setup_environment.join("command-value.txt"))
             .ok()
             .as_deref()
-            == Some("manifest-external");
+            == Some("manifest-value");
 
     let setup_missing_program = package.join("setup-missing-program");
     let setup_missing_program_manifest = write_setup_order_manifest(

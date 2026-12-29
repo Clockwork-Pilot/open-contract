@@ -1,8 +1,9 @@
 # Open Contracts schemas
 
-`contract-manifest.v1.schema.json` defines the contract manifest.
-`language-adapter-runtime.v1.schema.json` defines the flat runtime manifest
-referenced by a contract's `language_adapter` field.
+`contract-manifest.v1.schema.json` defines the Open Contract v1 manifest.
+`sandbox-policy.v1.schema.json` defines the shared runtime policy used by both
+backend runtime YAML files and the policy referenced by a contract's existing
+`language_adapter` field.
 
 The manifest may include an optional top-level `metadata` object for
 consumer-owned JSON-compatible values. Open Contract preserves this data on

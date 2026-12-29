@@ -157,7 +157,7 @@ missing or invalid.
 ### Contract commands and language adapters
 
 The contract owns the command that receives the batch. When a manifest declares
-`language_adapter`, its runtime manifest selects an adapter entrypoint and the
+`language_adapter`, its SandboxPolicy selects an adapter entrypoint and the
 files needed to run it. The runner exposes that entrypoint to the command as
 `OPEN_CONTRACT_LANGUAGE_ENTRYPOINT`; the contract's command wrapper loads the
 adapter and calls it. The runner does not launch the adapter as a second
@@ -174,7 +174,7 @@ flowchart TD
     M --> R[Runner]
     D --> R
     M -->|execution.command| R
-    M -->|language_adapter| L[Adapter runtime manifest]
+    M -->|language_adapter| L[Adapter SandboxPolicy]
     L -->|entrypoint and files| R
     R -->|stages declared filesystem and runtime files| I[Isolated contract]
     R -->|sets OPEN_CONTRACT_LANGUAGE_ENTRYPOINT| C[Contract command wrapper]
@@ -355,14 +355,15 @@ Access requirements belong in versioned YAML at the layer that owns them:
 | Language adapter tools, libraries, and installed dependencies | The language adapter's `runtime.yaml`, selected by the contract manifest |
 | Contract inputs, implementation, executable, and writable outputs | The contract manifest's top-level path fields and filesystem declarations |
 
-The runner combines the selected backend runtime, each contract's filesystem
-policy, and the adapter runtime explicitly named by `language_adapter`.
-`language_adapter` points directly to one flat `runtime.yaml`; the runner does
-not infer a language or search for packages. `--isolation-runtime <file>`
-replaces the OS-backend default; it does not replace adapter runtime
-declarations. Keep intentional overrides in maintained YAML files. Do not
-generate permission manifests or add hidden access grants in example scripts
-or Make recipes.
+The runner combines the selected backend policy, each contract's filesystem
+policy, and the adapter policy explicitly named by `language_adapter`.
+`language_adapter` still points directly to one `runtime.yaml`; the runner does
+not infer a language or search for packages. Backend policies and adapter
+policies use the same `SandboxPolicy` schema and resolver. `--isolation-runtime
+<file>` replaces the OS-backend default; it does not replace adapter policy
+data. Keep intentional overrides in maintained YAML files. Do not generate
+permission manifests or add hidden access grants in example scripts or Make
+recipes.
 
 Manifests may declare a top-level `environment` map for setup and execution:
 
@@ -372,13 +373,16 @@ environment:
   API_TOKEN: "${SERVICE_TOKEN}"
 ```
 
-`${NAME}` references resolve at runtime across the selected isolation runtime,
-the language adapter runtime, the contract environment, and the invoking
-process environment. Contract values override same-named runtime defaults.
-Unset or invalid references and reference cycles fail before the command starts.
+`${NAME}` references resolve at runtime across policy assignments and the
+contract environment. A policy's `environment.host_inputs` explicitly
+allowlists host variables available to substitutions; other host variables are
+unavailable. For example, a contract using `SERVICE_ROOT` and `SERVICE_TOKEN`
+must run with a backend or adapter policy that lists both names in
+`host_inputs`. Contract values override same-named policy assignments. Unset
+or invalid references and reference cycles fail before the command starts.
 Values remain one environment value or argv element; the runner does not invoke
 a shell or split interpolated values. `execution.setup` receives the same
-resolved contract and external environment values as `execution.command`.
+resolved policy and contract environment values as `execution.command`.
 
 For `run-manifest` and `show-isolation-plan`, repeat
 `--isolation-read-path <path>` or `--isolation-write-path <path>` to append
@@ -393,7 +397,7 @@ Language adapters own dependency installation. For example,
 toolchain's LLVM coverage tools and libraries into its ignored `.deps/` directory.
 The Rust adapter's `runtime.yaml` declares those tools. Python similarly
 installs dependencies under its adapter directory and declares them in its
-runtime manifest. A custom adapter can provide its own runtime manifest; the
+SandboxPolicy file. A custom adapter can provide its own policy file; the
 runner does not need a language-specific registry.
 
 ### Permission denied (`EACCES`) under isolation

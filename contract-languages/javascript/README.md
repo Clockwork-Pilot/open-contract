@@ -30,7 +30,8 @@ process.stdout.write(JSON.stringify(report));
 ```
 
 The contract manifest points `language_adapter` to the adapter's `runtime.yaml`.
-That file declares its entrypoint, runtime files, and environment. The runner
+That file uses the shared `SandboxPolicy` schema to declare its entrypoint,
+package files, and environment assignments. The runner
 exposes the resolved entrypoint as `OPEN_CONTRACT_LANGUAGE_ENTRYPOINT`; adapter
 runtime files do not need duplicate entries in the contract's filesystem policy.
 

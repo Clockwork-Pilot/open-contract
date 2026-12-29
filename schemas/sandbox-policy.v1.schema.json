@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://open-contracts.dev/schemas/sandbox-policy.v1.schema.json",
+  "title": "Open Contract SandboxPolicy v1",
+  "type": "object",
+  "required": ["version"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {"const": 1},
+    "filesystem": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "host_read_only": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"type": "string", "minLength": 1, "pattern": "^/"}
+        },
+        "package_read_only": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"$ref": "#/$defs/packagePath"}
+        }
+      }
+    },
+    "entrypoint": {"$ref": "#/$defs/packagePath"},
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "host_inputs": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"$ref": "#/$defs/environmentName"}
+        },
+        "assignments": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/environmentAssignment"}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "environmentName": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+    },
+    "packagePath": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*\\\\).+$",
+      "description": "Path relative to the directory containing the SandboxPolicy document."
+    },
+    "environmentAssignment": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"$ref": "#/$defs/environmentName"},
+        "value": {"type": "string"},
+        "package_path": {"$ref": "#/$defs/packagePath"}
+      },
+      "oneOf": [
+        {"required": ["value"], "not": {"required": ["package_path"]}},
+        {"required": ["package_path"], "not": {"required": ["value"]}}
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {"required": ["entrypoint"]},
+      "then": {
+        "required": ["filesystem"],
+        "properties": {
+          "filesystem": {
+            "required": ["package_read_only"],
+            "properties": {
+              "package_read_only": {"minItems": 1}
+            }
+          }
+        }
+      }
+    }
+  ]
+}

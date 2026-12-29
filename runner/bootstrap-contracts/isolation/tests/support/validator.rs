@@ -378,7 +378,7 @@ fn check_isolation_runtime_manifest(tree: &StagedTree, expected: &Value) -> Resu
     let runtime_manifest = temporary.path().join("runtime.yaml");
     std::fs::write(
         &runtime_manifest,
-        "version: 1\nread_only: []\nenvironment_defaults: {PATH: /usr/local/bin:/usr/bin:/bin}\nenvironment: {RUNTIME_MARKER: from-runtime-yaml}\ncommand_executable: true\n",
+        "version: 1\nfilesystem: {host_read_only: []}\nenvironment: {host_inputs: [PATH], assignments: [{name: PATH, value: '${PATH:-/usr/local/bin:/usr/bin:/bin}'}, {name: RUNTIME_MARKER, value: from-runtime-yaml}]}\n",
     )
     .map_err(|error| error.to_string())?;
 
@@ -429,25 +429,25 @@ fn check_isolation_runtime_manifest(tree: &StagedTree, expected: &Value) -> Resu
         (
             "invalid.yaml",
             "version: [\n".to_string(),
-            "invalid isolation runtime manifest",
+            "invalid SandboxPolicy manifest",
         ),
         (
             "unsupported.yaml",
             "version: 2\n".to_string(),
-            "unsupported isolation runtime manifest version",
+            "unsupported SandboxPolicy manifest version",
         ),
         (
             "relative.yaml",
-            "version: 1\nread_only: [relative]\n".to_string(),
-            "paths must be absolute",
+            "version: 1\nfilesystem: {host_read_only: [relative]}\n".to_string(),
+            "host_read_only paths must be absolute",
         ),
         (
             "unavailable.yaml",
             format!(
-                "version: 1\nread_only: [{}]\n",
+                "version: 1\nfilesystem: {{host_read_only: [{}]}}\n",
                 temporary.path().join("not-present").display()
             ),
-            "isolation runtime path",
+            "SandboxPolicy host_read_only path",
         ),
     ];
     for (name, contents, message) in invalid_manifests {
@@ -501,8 +501,14 @@ fn exercise_language_adapter_runtime_manifest(expected: &Value) -> Result<(), St
         "version: '1'\nname: language-adapter-fixture\ndatasets: [dataset.yaml]\nimplementation: {sources: [src], interface: [public-interface.json]}\nlanguage_adapter: adapter/runtime.yaml\nfilesystem: {read: [dataset.yaml, public-interface.json, src, adapter], write: []}\n",
     )?;
     let runtime_manifest = adapter.join("runtime.yaml");
-    let valid_runtime = "version: 1\nentrypoint: helper.py\nfiles: [helper.py]\nenvironment: {OPEN_CONTRACT_LANGUAGE_RUNTIME_MARKER: loaded}\nenvironment_paths: {OPEN_CONTRACT_LANGUAGE_RUNTIME_FILE: helper.py}\n";
-    write(&runtime_manifest, valid_runtime)?;
+    let adapter_root = adapter
+        .canonicalize()
+        .map_err(|error| error.to_string())?;
+    let valid_runtime = format!(
+        "version: 1\nentrypoint: helper.py\nfilesystem: {{host_read_only: [{}], package_read_only: [helper.py]}}\nenvironment: {{assignments: [{{name: OPEN_CONTRACT_LANGUAGE_RUNTIME_MARKER, value: loaded}}, {{name: OPEN_CONTRACT_LANGUAGE_RUNTIME_FILE, package_path: helper.py}}]}}\n",
+        adapter_root.display()
+    );
+    write(&runtime_manifest, &valid_runtime)?;
     let plan = ManifestPlan::load(&manifest)
         .map_err(|error| format!("cannot load language adapter fixture contract: {error}"))?;
     let tree = StagedTree::create_for_backend(&plan, Backend::None, None)?;
@@ -545,7 +551,7 @@ fn exercise_language_adapter_runtime_manifest(expected: &Value) -> Result<(), St
             missing_error.contains("cannot resolve language adapter runtime manifest"),
             "unexpected missing runtime manifest error: {missing_error}"
         );
-        write(&runtime_manifest, valid_runtime)?;
+        write(&runtime_manifest, &valid_runtime)?;
 
         std::fs::remove_file(&runtime_manifest).map_err(|error| error.to_string())?;
         std::fs::create_dir(&runtime_manifest).map_err(|error| error.to_string())?;
@@ -561,37 +567,42 @@ fn exercise_language_adapter_runtime_manifest(expected: &Value) -> Result<(), St
         );
         std::fs::remove_dir(&runtime_manifest).map_err(|error| error.to_string())?;
 
-        expect_error("version: [\n", "invalid language adapter runtime manifest")?;
+        expect_error("version: [\n", "invalid SandboxPolicy manifest")?;
         expect_error(
-            "version: 2\nentrypoint: helper.py\nfiles: [helper.py]\n",
-            "unsupported language adapter runtime manifest version",
+            "version: 2\nentrypoint: helper.py\nfilesystem: {package_read_only: [helper.py]}\n",
+            "unsupported SandboxPolicy manifest version",
         )?;
         expect_error(
-            "version: 1\nentrypoint: helper.py\nfiles: []\n",
-            "declares no files",
+            "version: 1\nentrypoint: helper.py\nfilesystem: {package_read_only: []}\n",
+            "declares no package_read_only paths",
         )?;
         expect_error(
-            "version: 1\nentrypoint: helper.py\nfiles: [../helper.py]\n",
+            "version: 1\nfilesystem: {package_read_only: [helper.py]}\n",
+            "SandboxPolicy adapter has no entrypoint",
+        )?;
+        expect_error(
+            "version: 1\nentrypoint: helper.py\nfilesystem: {package_read_only: [../helper.py]}\n",
             "paths must stay inside",
         )?;
         expect_error(
-            "version: 1\nentrypoint: helper.py\nfiles: [/tmp/helper.py]\n",
+            "version: 1\nentrypoint: helper.py\nfilesystem: {package_read_only: [/tmp/helper.py]}\n",
             "paths must stay inside",
         )?;
         expect_error(
-            "version: 1\nentrypoint: helper.py\nfiles: [missing.py]\n",
+            "version: 1\nentrypoint: helper.py\nfilesystem: {package_read_only: [missing.py]}\n",
             "is unavailable",
         )?;
         expect_error(
-            "version: 1\nentrypoint: missing.py\nfiles: [helper.py]\n",
+            "version: 1\nentrypoint: missing.py\nfilesystem: {package_read_only: [helper.py]}\n",
             "is unavailable",
         )?;
         expect_error(
-            "version: 1\nentrypoint: other.py\nfiles: [helper.py]\n",
+            "version: 1\nentrypoint: other.py\nfilesystem: {package_read_only: [helper.py]}\n",
             "entrypoint must be a file included",
         )?;
-        expect_error("version: 1\nentrypoint: helper.py\nfiles: [helper.py]\nenvironment_paths: {MISSING: missing.py}\n", "is unavailable")?;
-        expect_error("version: 1\nentrypoint: helper.py\nfiles: [helper.py]\nenvironment_paths: {UNDECLARED: other.py}\n", "outside declared files")?;
+        expect_error("version: 1\nentrypoint: helper.py\nfilesystem: {package_read_only: [helper.py]}\nenvironment: {assignments: [{name: MISSING, package_path: missing.py}]}\n", "is unavailable")?;
+        expect_error("version: 1\nentrypoint: helper.py\nfilesystem: {package_read_only: [helper.py]}\nenvironment: {assignments: [{name: UNDECLARED, package_path: other.py}]}\n", "outside package_read_only")?;
+        expect_error("version: 1\nentrypoint: helper.py\nfilesystem: {package_read_only: [helper.py]}\nenvironment: {assignments: [{name: INVALID}]}\n", "must define exactly one of value or package_path")?;
 
         #[cfg(unix)]
         {
@@ -603,13 +614,13 @@ fn exercise_language_adapter_runtime_manifest(expected: &Value) -> Result<(), St
             )
             .map_err(|error| error.to_string())?;
             expect_error(
-                "version: 1\nentrypoint: escape.py\nfiles: [escape.py]\n",
+                "version: 1\nentrypoint: escape.py\nfilesystem: {package_read_only: [escape.py]}\n",
                 "escapes its package",
             )?;
         }
         Ok(())
     })();
-    let restore = write(&runtime_manifest, valid_runtime);
+    let restore = write(&runtime_manifest, &valid_runtime);
     checks?;
     restore?;
     ensure!(
@@ -922,7 +933,36 @@ fn check_command(tree: &StagedTree, input: &Value, expected: &Value) -> Result<(
         })
         .collect::<Result<Vec<_>, _>>()?;
     let stdin = input["stdin"].as_str().unwrap_or_default();
-    let result = tree.run_command(backend, &tree.root, &command, stdin.as_bytes());
+    let mut runtime_root_name = None;
+    let result = if let Some(runtime_yaml) = input["runtime_yaml"].as_str() {
+        let runtime_manifest = tempfile::NamedTempFile::new().map_err(|error| error.to_string())?;
+        std::fs::write(runtime_manifest.path(), runtime_yaml)
+            .map_err(|error| error.to_string())?;
+        let custom_tree = StagedTree::create_with_runtime(
+            &tree.root_plan,
+            Some(runtime_manifest.path().to_path_buf()),
+        )?;
+        runtime_root_name = custom_tree
+            .root
+            .file_name()
+            .and_then(|name| name.to_str())
+            .map(str::to_owned);
+        let package_root_input = input["runtime_package_root_input"].as_str();
+        let prior_package_root = package_root_input.and_then(|name| std::env::var_os(name));
+        if let Some(name) = package_root_input {
+            std::env::set_var(name, &custom_tree.root);
+        }
+        let result = custom_tree.run_command(backend, &custom_tree.root, &command, stdin.as_bytes());
+        if let Some(name) = package_root_input {
+            match prior_package_root {
+                Some(value) => std::env::set_var(name, value),
+                None => std::env::remove_var(name),
+            }
+        }
+        result
+    } else {
+        tree.run_command(backend, &tree.root, &command, stdin.as_bytes())
+    };
     if let Some(needle) = expected["error_contains"].as_str() {
         let error = result
             .err()
@@ -962,10 +1002,9 @@ fn check_command(tree: &StagedTree, input: &Value, expected: &Value) -> Result<(
         );
     }
     if expected["stdout_contains_staged_subpath"] == true {
-        let root_name = tree
-            .root
-            .file_name()
-            .and_then(|name| name.to_str())
+        let root_name = runtime_root_name
+            .as_deref()
+            .or_else(|| tree.root.file_name().and_then(|name| name.to_str()))
             .ok_or_else(|| "staged root has no usable directory name".to_string())?;
         ensure!(
             stdout.contains(&format!("/contract/{root_name}/support")),
