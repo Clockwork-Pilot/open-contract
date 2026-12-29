@@ -378,7 +378,7 @@ fn check_isolation_runtime_manifest(tree: &StagedTree, expected: &Value) -> Resu
     let runtime_manifest = temporary.path().join("runtime.yaml");
     std::fs::write(
         &runtime_manifest,
-        "version: 1\nread_only: []\nenvironment: {RUNTIME_MARKER: from-runtime-yaml}\ncommand_executable: true\n",
+        "version: 1\nread_only: []\nenvironment_defaults: {PATH: /usr/local/bin:/usr/bin:/bin}\nenvironment: {RUNTIME_MARKER: from-runtime-yaml}\ncommand_executable: true\n",
     )
     .map_err(|error| error.to_string())?;
 

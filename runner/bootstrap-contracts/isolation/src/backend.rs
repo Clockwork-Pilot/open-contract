@@ -225,7 +225,7 @@ fn prepare_command(
         );
     }
     let resolved_executable = if runtime.command_executable {
-        let execution_environment = safe_environment(&runtime.environment);
+        let execution_environment = safe_environment(&runtime);
         let search_path = execution_environment.get("PATH").map(String::as_str);
         let executable = find_executable_in_path(&command[0], search_path).ok_or_else(|| {
             format!(
@@ -233,9 +233,10 @@ fn prepare_command(
                 command[0]
             )
         })?;
-        runtime
-            .roots
-            .extend(runtime_command_roots_for_executable(&executable));
+        runtime.roots.extend(runtime_command_roots_for_executable(
+            &executable,
+            &runtime.command_executable_root_depths,
+        ));
         runtime.roots.sort();
         runtime.roots.dedup();
         Some(executable)
@@ -255,13 +256,13 @@ pub(super) fn resolve_runtime_environment(
     language_adapter: Option<&Path>,
     contract_environment: &BTreeMap<String, String>,
 ) -> Result<BTreeMap<String, String>, String> {
-    Ok(resolve_runtime_configuration(
+    let runtime = resolve_runtime_configuration(
         backend,
         isolation_runtime,
         language_adapter,
         contract_environment,
-    )?
-    .environment)
+    )?;
+    Ok(safe_environment(&runtime))
 }
 
 fn resolve_runtime_configuration(
@@ -589,8 +590,11 @@ fn validate_environment_name(name: &str) -> Result<(), String> {
 
 pub(super) struct Runtime {
     roots: Vec<PathBuf>,
-    environment: BTreeMap<String, String>,
+    pub(super) environment: BTreeMap<String, String>,
+    pub(super) inherited_environment: Vec<String>,
+    pub(super) environment_defaults: BTreeMap<String, String>,
     command_executable: bool,
+    pub(super) command_executable_root_depths: Vec<usize>,
 }
 
 #[derive(Deserialize)]
@@ -600,9 +604,19 @@ struct IsolationRuntimeManifest {
     #[serde(default)]
     read_only: Vec<PathBuf>,
     #[serde(default)]
+    inherit_environment: Option<Vec<String>>,
+    #[serde(default)]
+    environment_defaults: BTreeMap<String, String>,
+    #[serde(default)]
     environment: BTreeMap<String, String>,
     #[serde(default)]
     command_executable: bool,
+    #[serde(default = "default_command_executable_root_depths")]
+    command_executable_root_depths: Vec<usize>,
+}
+
+fn default_command_executable_root_depths() -> Vec<usize> {
+    vec![1]
 }
 
 pub(super) fn runtime(
@@ -612,7 +626,10 @@ pub(super) fn runtime(
     let mut runtime = Runtime {
         roots: Vec::new(),
         environment: BTreeMap::new(),
+        inherited_environment: Vec::new(),
+        environment_defaults: BTreeMap::new(),
         command_executable: false,
+        command_executable_root_depths: default_command_executable_root_depths(),
     };
     let embedded_runtime = match backend {
         Backend::Bubblewrap => Some((
@@ -677,8 +694,15 @@ fn add_isolation_runtime_contents(
         // are host symlinks to directories under /usr.
         runtime.roots.push(path);
     }
+    if let Some(inherited_environment) = manifest.inherit_environment {
+        runtime.inherited_environment = inherited_environment;
+    }
+    runtime
+        .environment_defaults
+        .extend(manifest.environment_defaults);
     runtime.environment.extend(manifest.environment);
     runtime.command_executable = manifest.command_executable;
+    runtime.command_executable_root_depths = manifest.command_executable_root_depths;
     Ok(())
 }
 
@@ -805,7 +829,7 @@ fn run_bubblewrap(
 
     let mut child = Command::new(bwrap);
     child.args(args).arg("--chdir").arg(guest_cwd);
-    let mut safe_env = safe_environment(&runtime.environment);
+    let mut safe_env = safe_environment(runtime);
     set_temp_environment(&mut safe_env, guest_tmp);
     for (key, value) in &safe_env {
         child.arg("--setenv").arg(key).arg(value);
@@ -854,7 +878,7 @@ fn run_landlock(
     allowed.push((command_tmp.to_path_buf(), true));
     let rules = landlock_rules(&allowed)?;
     let ruleset = create_landlock_ruleset(&rules).map_err(|error| error.to_string())?;
-    let mut environment = safe_environment(&runtime.environment);
+    let mut environment = safe_environment(runtime);
     set_temp_environment(&mut environment, command_tmp);
     let mut child = command(argv, &cwd.host, &environment);
     unsafe {
@@ -1032,35 +1056,54 @@ fn find_executable_in_path(name: &str, search_path: Option<&str>) -> Option<Path
         .or_else(|| (path.components().count() > 1).then(|| path.to_path_buf()))
 }
 
-pub(super) fn runtime_command_roots_for_executable(executable: &Path) -> Vec<PathBuf> {
+pub(super) fn runtime_command_roots_for_executable(
+    executable: &Path,
+    root_depths: &[usize],
+) -> Vec<PathBuf> {
     let mut roots = Vec::new();
-    if let Some(directory) = executable.parent().filter(|_| executable.is_absolute()) {
-        roots.push(directory.to_path_buf());
+    add_runtime_executable_roots(&mut roots, executable, root_depths);
+    if let Some(resolved) = canonicalize_runtime_executable(executable) {
+        add_runtime_executable_roots(&mut roots, &resolved, root_depths);
     }
-    roots.extend(
-        canonicalize_runtime_executable(executable)
-            .filter(|_| executable.is_absolute())
-            .and_then(|resolved| resolved.parent().map(Path::to_path_buf)),
-    );
     roots.sort();
     roots.dedup();
     roots
 }
 
-fn safe_environment(runtime: &BTreeMap<String, String>) -> BTreeMap<String, String> {
-    let mut environment = BTreeMap::from([
-        ("PATH".into(), "/usr/local/bin:/usr/bin:/bin".into()),
-        ("HOME".into(), "/tmp".into()),
-        (
-            "LANG".into(),
-            std::env::var("LANG").unwrap_or_else(|_| "C.UTF-8".into()),
-        ),
-    ]);
-    environment.extend(
-        runtime
-            .iter()
-            .map(|(key, value)| (key.clone(), value.clone())),
-    );
+fn add_runtime_executable_roots(
+    roots: &mut Vec<PathBuf>,
+    executable: &Path,
+    root_depths: &[usize],
+) {
+    if !executable.is_absolute() {
+        return;
+    }
+    for depth in root_depths {
+        let mut root = executable;
+        let mut complete = true;
+        for _ in 0..*depth {
+            let Some(parent) = root.parent() else {
+                complete = false; // dataset-coverage-exclude-line: a path without a parent is `/`, which cannot be an executable declared in a manifest; backend unit test covers this guard
+                break; // dataset-coverage-exclude-line
+            };
+            root = parent;
+        }
+        if complete && root.is_absolute() && root != Path::new("/") {
+            roots.push(root.to_path_buf());
+        }
+    }
+}
+
+pub(super) fn safe_environment(runtime: &Runtime) -> BTreeMap<String, String> {
+    let mut environment = runtime.environment_defaults.clone();
+    for name in &runtime.inherited_environment {
+        if let Ok(value) = std::env::var(name) {
+            if !value.is_empty() {
+                environment.insert(name.clone(), value);
+            }
+        }
+    }
+    environment.extend(runtime.environment.clone());
     environment
 }
 

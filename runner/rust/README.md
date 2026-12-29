@@ -164,10 +164,10 @@ adapter dependencies from a language name.
 
 For `bwrap` and `landlock`, the runner selects the corresponding bundled system
 runtime YAML from `runner/isolation-runtime/<backend>.yaml`. Override that
-selection with `--isolation-runtime <path>`; the override replaces the bundled
-file. Each YAML lists absolute host paths made available read-only and
-environment values passed to the isolated command. Paths must exist. For
-example:
+selection with `--isolation-runtime <path>`; the override replaces the
+backend-specific bundled file. Each backend YAML lists absolute host paths made
+available read-only, inherited environment variable names, fallback values, and
+explicit environment values. Paths must exist. For example:
 
 ```sh
 cargo run --manifest-path runner/rust/Cargo.toml -- run-manifest open-contract.yaml \
@@ -179,10 +179,25 @@ Bubblewrap mounts listed paths read-only. Landlock grants read and execute
 access to listed paths. The `command_executable` setting explicitly grants
 access to the executable resolved from `execution.command`, including an
 executable supplied through an environment reference such as `${NODE_BIN}`.
+`command_executable_root_depths` declares executable path depths to expose;
+depth `0` is the executable file, depth `1` is its containing directory, and
+depth `2` is that directory's parent. The same depths apply to a resolved
+symlink target, and `/` is never inferred as a runtime root. The bundled
+Bubblewrap and Landlock configurations expose depths `1` and `2`.
 `--isolation-runtime` is only accepted with `bwrap` and `landlock`; it is not
 accepted with `none` or `tempdir`. Runtime YAML describes host runtime
 dependencies such as system libraries and executables. Contract-owned or
 shared contract files belong in `filesystem.read`/`filesystem.write`.
+
+A custom runtime YAML can inherit host `PATH` and `LANG` and provide fallbacks
+when either is absent:
+
+```yaml
+inherit_environment: [PATH, LANG]
+environment_defaults:
+  PATH: /usr/local/bin:/usr/bin:/bin
+  LANG: C.UTF-8
+```
 
 `--coverage-report <path>` writes a version 1 JSON artifact. Each contract entry
 includes its coverage status, declared/covered/missing sources, dataset and

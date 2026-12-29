@@ -1,10 +1,10 @@
+use crate::Backend;
 use crate::backend::{
-    collect_output, collect_output_with_wait, create_landlock_ruleset,
+    LandlockCall, collect_output, collect_output_with_wait, create_landlock_ruleset,
     create_landlock_ruleset_with, install_landlock, install_landlock_with, landlock_pre_exec,
     landlock_rules, landlock_rules_with_open, open_landlock_rule_path, run, runtime,
-    runtime_command_roots_for_executable, LandlockCall,
+    runtime_command_roots_for_executable,
 };
-use crate::Backend;
 use std::fs;
 use std::io;
 use std::os::fd::FromRawFd;
@@ -12,10 +12,43 @@ use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
 #[test]
+// Dataset inputs cannot control the runner process's PATH; this checks host
+// PATH inheritance and an explicit runtime override at the isolation boundary.
+fn safe_environment_applies_inheritance_defaults_and_runtime_overrides() {
+    let host_path = std::env::var("PATH")
+        .ok()
+        .filter(|path| !path.is_empty())
+        .unwrap_or_else(|| "/usr/local/bin:/usr/bin:/bin".into());
+    let mut runtime = runtime(Backend::Bubblewrap, None).expect("Bubblewrap runtime");
+    assert_eq!(runtime.inherited_environment, ["PATH", "LANG"]);
+    assert_eq!(
+        runtime.environment_defaults.get("PATH").map(String::as_str),
+        Some("/usr/local/bin:/usr/bin:/bin")
+    );
+    let inherited = super::backend::safe_environment(&runtime);
+    assert_eq!(inherited.get("PATH"), Some(&host_path));
+
+    runtime
+        .environment
+        .insert("PATH".to_owned(), "/runtime/tool/bin".to_owned());
+    let overridden = super::backend::safe_environment(&runtime);
+    assert_eq!(
+        overridden.get("PATH").map(String::as_str),
+        Some("/runtime/tool/bin")
+    );
+}
+
+#[test]
 fn embedded_isolation_runtime_defaults_do_not_require_runner_checkout() {
     for backend in [Backend::Bubblewrap, Backend::Landlock] {
-        runtime(backend, None)
+        let configured = runtime(backend, None)
             .unwrap_or_else(|error| panic!("{backend:?} embedded runtime failed: {error}"));
+        assert_eq!(configured.command_executable_root_depths, [1, 2]);
+        assert_eq!(configured.inherited_environment, ["PATH", "LANG"]);
+        assert_eq!(
+            configured.environment_defaults.get("LANG").map(String::as_str),
+            Some("C.UTF-8")
+        );
     }
 }
 
@@ -63,7 +96,7 @@ fn fixture_fd() -> libc::c_long {
 fn contract_commands_get_unique_temporary_directories_cleaned_after_exit() {
     let root = tempfile::tempdir().expect("contract root");
     let report = root.path().join("temporary-environment.txt");
-    let script = "printf '%s\\n%s\\n%s\\n' \"$TMPDIR\" \"$TMP\" \"$TEMP\" > \"$1\"; touch \"$TMPDIR/contract-marker\"";
+    let script = "printf '%s\\n%s\\n%s\\n' \"$TMPDIR\" \"$TMP\" \"$TEMP\" > \"$1\"; : > \"$TMPDIR/contract-marker\"";
     let command = vec![
         "/bin/sh".to_string(),
         "-c".to_string(),
@@ -93,7 +126,11 @@ fn contract_commands_get_unique_temporary_directories_cleaned_after_exit() {
             false,
         )
         .unwrap_or_else(|error| panic!("{backend:?} command failed: {error}"));
-        assert!(output.status.success(), "{backend:?} command failed");
+        assert!(
+            output.status.success(),
+            "{backend:?} command failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
         let paths = fs::read_to_string(&report).expect("temporary env report");
         let paths = paths.lines().collect::<Vec<_>>();
         assert_eq!(paths.len(), 3);
@@ -240,7 +277,7 @@ pub(crate) fn exercise_landlock_installation_paths() -> Result<(), String> {
         drop(ruleset);
     }
 
-    assert!(runtime_command_roots_for_executable(std::path::Path::new("")).len() <= 1);
+    assert!(runtime_command_roots_for_executable(std::path::Path::new(""), &[1, 2]).is_empty());
     let ruleset = create_landlock_ruleset_with(&rules, &mut |call| match call {
         LandlockCall::QueryAbi => 3,
         LandlockCall::CreateRuleset(_) => fixture_fd(),
@@ -363,6 +400,49 @@ fn executable_paths_outside_system_roots_are_added() {
     permissions.set_mode(0o755);
     fs::set_permissions(&executable, permissions).expect("make fixture executable");
 
-    let roots = runtime_command_roots_for_executable(&executable);
+    let roots = runtime_command_roots_for_executable(&executable, &[1, 2]);
     assert!(roots.contains(&PathBuf::from(directory.path())));
+}
+
+#[test]
+#[cfg(unix)]
+fn configured_executable_root_ancestors_include_symlink_targets() {
+    let runtime_prefix = tempfile::tempdir().expect("runtime prefix");
+    let runtime_bin = runtime_prefix.path().join("bin");
+    fs::create_dir(&runtime_bin).expect("create runtime bin directory");
+
+    let executable_prefix = tempfile::tempdir().expect("executable prefix");
+    let executable_bin = executable_prefix.path().join("bin");
+    fs::create_dir(&executable_bin).expect("create executable bin directory");
+    let target = executable_bin.join("contract-command");
+    fs::write(&target, "runtime payload").expect("write executable target");
+
+    let executable = runtime_bin.join("contract-command");
+    std::os::unix::fs::symlink(&target, &executable).expect("link executable into runtime bin");
+
+    let roots = runtime_command_roots_for_executable(&executable, &[1, 2]);
+    for root in [
+        runtime_bin,
+        runtime_prefix.path().to_path_buf(),
+        executable_bin,
+        executable_prefix.path().to_path_buf(),
+    ] {
+        assert!(
+            roots.contains(&root),
+            "missing runtime root {}",
+            root.display()
+        );
+    }
+}
+
+#[test]
+fn system_bin_paths_do_not_add_the_filesystem_root() {
+    let roots = runtime_command_roots_for_executable(std::path::Path::new("/bin/sh"), &[1, 2]);
+    assert!(!roots.contains(&PathBuf::from("/")));
+}
+
+#[test]
+fn executable_root_path_does_not_produce_runtime_roots() {
+    let roots = runtime_command_roots_for_executable(std::path::Path::new("/"), &[1]);
+    assert!(roots.is_empty());
 }

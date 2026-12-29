@@ -600,5 +600,5 @@ mod backend_unit_tests;
 mod staging_unit_tests;
 
 #[cfg(test)]
-#[path = "../tests/unit_dataset_runner.rs"]
+#[path = "../tests/support/unit_dataset_runner.rs"]
 mod dataset_runner_test;

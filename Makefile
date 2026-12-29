@@ -41,6 +41,10 @@ check-manifest-contract:
 
 check-isolation-contract:
 	$(PYTHON) runner/tools/check_bootstrap_contract_coverage.py runner/bootstrap-contracts/isolation
+	PATH="$(HOME)/.cargo/bin:$(PATH)" \
+	    CARGO_TARGET_DIR="$(CURDIR)/.coverage/isolation-unit-target" \
+	    CARGO_BUILD_JOBS=1 MAKEFLAGS= \
+	    $(CARGO) test --manifest-path runner/bootstrap-contracts/isolation/Cargo.toml --lib
 
 check-batch-execution-contract:
 	$(PYTHON) runner/tools/check_bootstrap_contract_coverage.py runner/bootstrap-contracts/batch-execution
@@ -100,7 +104,10 @@ check-predicate-contract:
 
 check-bootstrap-dataset-harness:
 	$(PYTHON) runner/tools/check_bootstrap_contract_coverage.py runner/bootstrap-contracts/dataset-harness
-	PATH="$(HOME)/.cargo/bin:$(PATH)" CARGO_BUILD_JOBS=1 MAKEFLAGS= $(CARGO) test --manifest-path runner/bootstrap-contracts/dataset-harness/Cargo.toml
+	PATH="$(HOME)/.cargo/bin:$(PATH)" \
+    CARGO_TARGET_DIR="$(CURDIR)/.coverage/bootstrap-dataset-harness-unit-target" \
+    CARGO_BUILD_JOBS=1 MAKEFLAGS= \
+    $(CARGO) test --manifest-path runner/bootstrap-contracts/dataset-harness/Cargo.toml
 
 check-rust-runtime-safety:
 	$(PYTHON) runner/tools/check_rust_runtime_safety.py

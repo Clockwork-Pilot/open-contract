@@ -14,7 +14,6 @@ enum CaseSetup {
     UnusableTemporaryDirectory,
     HideBubblewrapFromPath,
     MockBubblewrapLauncher,
-    PrintBubblewrapArguments,
     SetEnvironmentValue,
     ClearEnvironmentValue,
     InvalidUtf8EnvironmentValue,
@@ -781,9 +780,6 @@ pub(super) fn run_with_case_setup<T: Send>(
                 "#!/bin/sh\nwhile [ \"$#\" -gt 0 ]; do\n  if [ \"$1\" = \"--\" ]; then shift; exec \"$@\"; fi\n  shift\ndone\nexit 125\n",
                 run,
             )
-        }
-        (Some(_), Some(CaseSetup::PrintBubblewrapArguments)) => {
-            run_with_bubblewrap_launcher("#!/bin/sh\nprintf '%s\\n' \"$@\"\n", run)
         }
         (Some(_), Some(CaseSetup::StageBackendBubblewrapArguments)) => {
             run_with_bubblewrap_launcher("#!/bin/sh\nprintf '%s\\n' \"$@\"\n", run)

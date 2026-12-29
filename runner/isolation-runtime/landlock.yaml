@@ -13,5 +13,16 @@ read_only:
 environment:
   OPENSSL_CONF: /etc/ssl/openssl.cnf
 
+inherit_environment:
+  - PATH
+  - LANG
+
+environment_defaults:
+  PATH: /usr/local/bin:/usr/bin:/bin
+  LANG: C.UTF-8
+
 # Also grant access to the executable resolved from execution.command.
 command_executable: true
+# Grant its containing directory and install prefix, plus the same roots for
+# the resolved executable target (for example, through a symlink).
+command_executable_root_depths: [1, 2]
