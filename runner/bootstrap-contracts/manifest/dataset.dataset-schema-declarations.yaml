@@ -1,7 +1,7 @@
 version: 1
 cases:
 - id: manifest-dataset-entry-has-value-schema-paths
-  coverage_fingerprint: bcc7c21808a152c327bf379904dfa3e1
+  coverage_fingerprint: 7b65e4e91336075210dac47cd2248f0e
   input:
     operation: manifest
     yaml: "version: '1'\nname: schema-manifest\ndatasets:\n- path: dataset.json\n\
@@ -20,7 +20,7 @@ cases:
       \  sources:\n  - src\n  interface:\n  - public-interface.json\n"
   expected:
     valid: true
-  coverage_fingerprint: 174eef2e05865880a0be357d372975d3
+  coverage_fingerprint: 096c867668b5482693506ecb241f1269
 - id: dataset-schema-missing-parent-file
   input:
     operation: manifest
@@ -30,7 +30,7 @@ cases:
       implementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
-  coverage_fingerprint: 4c87fc52f11e1a52b74998a216a83c02
+  coverage_fingerprint: 97abe78f5765e8341796fa57816e8d00
 - id: dataset-schema-symlink-escape
   setup: dataset-schema-symlink-escape
   input:
@@ -40,7 +40,7 @@ cases:
       \  write: []\nimplementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
-  coverage_fingerprint: 24a8a82a23cb3d9af4b4744570905c61
+  coverage_fingerprint: db615e98677687432e6450cf3ef07c45
 - id: dataset-path-symlink-escape
   setup: dataset-path-symlink-escape
   input:
@@ -50,9 +50,9 @@ cases:
       \  sources:\n  - src\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
-  coverage_fingerprint: cfd05de6b609dba1bef713750df238c7
+  coverage_fingerprint: 5665eec51ecc585e1b9ce94b0dec3c4d
 - id: runner-dataset-schema-does-not-need-sandbox-read-access
-  coverage_fingerprint: bcc7c21808a152c327bf379904dfa3e1
+  coverage_fingerprint: 7b65e4e91336075210dac47cd2248f0e
   input:
     operation: manifest
     yaml: "version: '1'\nname: unreadable-schema-manifest\ndatasets:\n- path: dataset.json\n\
@@ -62,7 +62,7 @@ cases:
   expected:
     valid: true
 - id: manifest-dataset-entry-may-omit-schema
-  coverage_fingerprint: aaa675ae82cf4b879236812e2dbfef4c
+  coverage_fingerprint: b6d3f3fe6f5ef63b8cac0a9c4601b277
   input:
     operation: manifest
     yaml: "version: '1'\nname: schema-free-entry\ndatasets:\n- path: dataset.json\n\
@@ -71,7 +71,7 @@ cases:
   expected:
     valid: true
 - id: manifest-dataset-object-rejects-unknown-path-alias
-  coverage_fingerprint: ed1606333783b839fa870ab7233633b1
+  coverage_fingerprint: 26b6821a819864dd20b7df0302f2df9c
   input:
     operation: manifest
     yaml: "version: '1'\nname: unknown-dataset-alias\ndatasets:\n- path: '@missing/dataset.json'\n\
@@ -80,7 +80,7 @@ cases:
   expected:
     valid: false
 - id: manifest-dataset-object-rejects-unknown-schema-alias
-  coverage_fingerprint: 2e81cb3a4af2c392a58b0ff7d8bb7d69
+  coverage_fingerprint: 34fe99da6387e936cd08d44aa5558b8b
   input:
     operation: manifest
     yaml: "version: '1'\nname: unknown-schema-alias\ndatasets:\n- path: dataset.json\n\
@@ -90,7 +90,7 @@ cases:
   expected:
     valid: false
 - id: missing-dataset-file
-  coverage_fingerprint: 8f88c481c3777e048f9d531095e82fd9
+  coverage_fingerprint: eb3a0a00dd456f10e4b018b2ff961a81
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nfilesystem:\n  read:\n  - missing.json\n  -\

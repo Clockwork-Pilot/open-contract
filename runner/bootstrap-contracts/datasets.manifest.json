@@ -33,7 +33,7 @@
           "id": "isolation-planning",
           "path": "dataset.isolation-planning.json",
           "schema": null,
-          "case_ids_sha256": "5a01d7307c6c032f03593af69b3a7b2d91f57dedb0110da6f54c442155b385e6"
+          "case_ids_sha256": "aba9eed3cd6ab00d332dbc7dfdf8086c305ad81e5ed4c466173751086ca57ffd"
         },
         {
           "id": "manifest-adapter-results",
@@ -75,7 +75,7 @@
           "id": "cli-options-and-errors",
           "path": "dataset.cli-options-and-errors.yaml",
           "schema": null,
-          "case_ids_sha256": "b5615f35148871383c81508a4aa571abf1d48ed607a46b659b0e0ee7b8427742"
+          "case_ids_sha256": "66fff8c05afabd3de5c3440fd8de32ad430a5336aa1ba89da181ec1a0b2d6e6a"
         },
         {
           "id": "contract-execution",
@@ -93,7 +93,7 @@
           "id": "coverage-reporting",
           "path": "dataset.coverage-reporting.yaml",
           "schema": null,
-          "case_ids_sha256": "83842ee108dddcd145b4f05f5117e37fe3c3dd06ad59fcfc60b127e6a03b6a39"
+          "case_ids_sha256": "1988619e3f0dfb285b357b64baf20e00df532309c846ad577fda12dffede2951"
         },
         {
           "id": "fingerprint-management",
@@ -219,7 +219,7 @@
           "id": "command-execution",
           "path": "dataset.command-execution.json",
           "schema": null,
-          "case_ids_sha256": "b3adfb88ec7e935f4b71e3d199c83f431c1293a72fc98ec923cc55d72bd14e46"
+          "case_ids_sha256": "6789c7a9d846eea0988b07c58599a63ea50d59f2b7ab5056cafe488d01933efb"
         },
         {
           "id": "direct-execution",
@@ -285,7 +285,7 @@
           "id": "manifest-structure-and-validation",
           "path": "dataset.manifest-structure-and-validation.yaml",
           "schema": null,
-          "case_ids_sha256": "839b625f39f98dacd18126d2f50223e83fd3155c5d0fed68e5b631313fcdfb55"
+          "case_ids_sha256": "7c90c1b4a2e835c366991e3751e9c36ea1c642b1a79e499a8acbf6dd8168ebe3"
         },
         {
           "id": "nested-contract-declarations",

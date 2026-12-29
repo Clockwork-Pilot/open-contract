@@ -22,5 +22,5 @@ fn manifest_path_read_failures_are_unit_fixtures() {
     let directory = tempfile::tempdir().unwrap();
     assert!(ManifestPlan::load(directory.path()).is_err());
 
-    assert!(ManifestPlan::load("/").is_err());
+    assert!(ManifestPlan::load(std::path::Path::new("/")).is_err());
 }

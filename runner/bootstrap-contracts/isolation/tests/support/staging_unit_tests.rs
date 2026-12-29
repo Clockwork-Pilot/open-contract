@@ -30,7 +30,7 @@ fn exercise_copy_error_paths_inner() -> Result<(), String> {
     )
     .map_err(|error| error.to_string())?;
     let staging_plan =
-        runner_manifest::ManifestPlan::load(manifest).map_err(|error| error.to_string())?;
+        runner_manifest::ManifestPlan::load(&manifest).map_err(|error| error.to_string())?;
     let mut existing_write_plan = staging_plan.clone();
     existing_write_plan
         .manifest
@@ -254,8 +254,7 @@ fn exercise_copy_error_paths_inner() -> Result<(), String> {
         .map_err(|error| error.to_string())?;
         fs::write(external_child.path().join("dataset.json"), "{}")
             .map_err(|error| error.to_string())?;
-        fs::create_dir_all(external_child.path().join("src"))
-            .map_err(|error| error.to_string())?;
+        fs::create_dir_all(external_child.path().join("src")).map_err(|error| error.to_string())?;
         fs::write(external_child.path().join("src/validator.txt"), "validator")
             .map_err(|error| error.to_string())?;
         fs::write(external_child.path().join("public-interface.json"), r#"{"interface":{"functions":{"validate":{"parameters":{"value":"any"},"returns":"any"}}}}"#)

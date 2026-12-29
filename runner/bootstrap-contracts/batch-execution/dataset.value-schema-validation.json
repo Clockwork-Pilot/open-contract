@@ -22,7 +22,7 @@
       },
       "expected": {},
       "predicate": "exists(.results)",
-      "coverage_fingerprint": "d64c855bb5c53dfe85aea0b9b874a3e1"
+      "coverage_fingerprint": "ed5459407718dab0e07a7c4f423d9a40"
     },
     {
       "id": "per-dataset-yaml-schema-rejects-invalid-input-before-adapter",
@@ -46,7 +46,7 @@
       },
       "expected": {},
       "predicate": "contains(.error, 'input at $: expected string')",
-      "coverage_fingerprint": "a8e7f688a95489f8f3d0c91b3405e1cd"
+      "coverage_fingerprint": "cc64aac9d3bf55408a5cb5c85fd90520"
     },
     {
       "id": "value-schema-valid-recursive-types-and-bounds",

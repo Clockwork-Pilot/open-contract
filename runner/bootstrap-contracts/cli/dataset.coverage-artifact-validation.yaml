@@ -144,6 +144,7 @@ cases:
             covered_lines:
             - 1
             uncovered_lines: []
+        case_fingerprints: []
         supplemental_tests:
           passed: true
           cases: 1
@@ -171,7 +172,7 @@ cases:
   expected:
     written: false
   predicate: contains(.error, 'minimum_coverage_percent')
-  coverage_fingerprint: 038f2c7bd413e0f7348a928f8d8e72ef
+  coverage_fingerprint: 2b6488c5912a363bfb6a5995eb155b44
 - id: rejects-invalid-nested-coverage-totals
   input:
     invalid_coverage_report_field: dataset-object

@@ -8,11 +8,12 @@ cases:
     stdout: ''
     stderr: 'contract-runner: usage: contract-runner <run-manifest|show-isolation-plan|show-interface-map>
       <manifest-path> [--format <tree|class>] [--output <path>] [--isolation <auto|tempdir|none|bwrap|landlock>]
-      [--isolation-runtime <path>] [--coverage-report <path>] [--coverage-html <directory>]
-      [--disable-fingerprints|--update-fingerprints] [--no-nested-contracts]
+      [--isolation-runtime <path>] [--isolation-read-path <path>] [--isolation-write-path
+      <path>] [--isolation-ignore-missing-paths] [--coverage-report <path>] [--coverage-html
+      <directory>] [--disable-fingerprints|--update-fingerprints] [--no-nested-contracts]
 
       '
-  coverage_fingerprint: 420749604fab8486c04d126ffbfb368c
+  coverage_fingerprint: 88ef15f4b7cc92bf5b50da1c4bdd4b85
 - id: unknown-subcommand-is-rejected
   input:
     args:
@@ -22,11 +23,12 @@ cases:
     stdout: ''
     stderr: 'contract-runner: usage: contract-runner <run-manifest|show-isolation-plan|show-interface-map>
       <manifest-path> [--format <tree|class>] [--output <path>] [--isolation <auto|tempdir|none|bwrap|landlock>]
-      [--isolation-runtime <path>] [--coverage-report <path>] [--coverage-html <directory>]
-      [--disable-fingerprints|--update-fingerprints] [--no-nested-contracts]
+      [--isolation-runtime <path>] [--isolation-read-path <path>] [--isolation-write-path
+      <path>] [--isolation-ignore-missing-paths] [--coverage-report <path>] [--coverage-html
+      <directory>] [--disable-fingerprints|--update-fingerprints] [--no-nested-contracts]
 
       '
-  coverage_fingerprint: 420749604fab8486c04d126ffbfb368c
+  coverage_fingerprint: 88ef15f4b7cc92bf5b50da1c4bdd4b85
 - id: rejects-unknown-option
   input:
     args:
@@ -34,6 +36,11 @@ cases:
     - open-contract.yaml
     - --isolation
     - none
+    - --isolation-read-path
+    - missing-read.txt
+    - --isolation-write-path
+    - missing-write.txt
+    - --isolation-ignore-missing-paths
     - --unknown
   expected:
     exit_code: 2
@@ -41,7 +48,7 @@ cases:
     stderr: 'contract-runner: unknown argument: --unknown
 
       '
-  coverage_fingerprint: 8941e11dc6557f42de1e5b9fd7f74718
+  coverage_fingerprint: 77ce1dac7558bbe01c1daae8b73b1518
 - id: rejects-invalid-isolation-backend
   input:
     args:
@@ -56,7 +63,7 @@ cases:
       tempdir, none, bwrap, or landlock
 
       '
-  coverage_fingerprint: bd80937f00381b52f86cb9e06193e379
+  coverage_fingerprint: 4fe4f77e2d3889580fc4b750823b628c
 - id: rejects-runtime-with-no-isolation
   input:
     args:
@@ -75,7 +82,7 @@ cases:
       none
 
       '
-  coverage_fingerprint: 274ab942d61f68b4753ef10c35c21205
+  coverage_fingerprint: bcc55046479f50ef49276bbcd663c3ea
 - id: rejects-runtime-with-tempdir
   input:
     args:
@@ -94,7 +101,7 @@ cases:
       tempdir
 
       '
-  coverage_fingerprint: d0e355786a9050704d1de5c86910de9d
+  coverage_fingerprint: 26ffc1a291f6b007fab5f7f642f282b0
 - id: isolation-option-requires-value
   input:
     args:
@@ -107,7 +114,7 @@ cases:
     stderr: 'contract-runner: missing isolation backend
 
       '
-  coverage_fingerprint: 3e32cfdf0d605357399c2aa976299d0b
+  coverage_fingerprint: 27c0f3c2e5b88c23899f73e5a7a96d87
 - id: coverage-option-requires-path
   input:
     args:
@@ -122,7 +129,7 @@ cases:
     stderr: 'contract-runner: missing coverage report path
 
       '
-  coverage_fingerprint: a877aaef81c72f48c8bc32c022a63dfc
+  coverage_fingerprint: 96d922451e55ca123405eb493783e306
 - id: coverage-html-option-requires-directory
   input:
     args:
@@ -137,7 +144,7 @@ cases:
     stderr: 'contract-runner: missing HTML coverage directory
 
       '
-  coverage_fingerprint: e527db4f52037ff9c697db8083ad2d55
+  coverage_fingerprint: 584bde360c045c987daae4841c083309
 - id: runtime-option-requires-path
   input:
     args:
@@ -152,7 +159,7 @@ cases:
     stderr: 'contract-runner: missing isolation runtime path
 
       '
-  coverage_fingerprint: 679be97dd2fbc7a771b474c819d998f4
+  coverage_fingerprint: 73de52bcdb867d950754a90e32f2bde6
 - id: show-interface-map-renders-nested-contract-tree
   setup: show-interface-map-renders-nested-contract-tree
   input:
@@ -178,9 +185,10 @@ cases:
       src/api.js: 'export function ping(value) { return value; }
 
         '
-      utility-contract/open-contract.yaml: "version: \"1\"\nname: utility-contract\ndatasets:\
-        \ [dataset.yaml]\nimplementation:\n  sources: [src]\n  interface: [public-interface.json]\n\
-        filesystem:\n  read: [src, public-interface.json]\n  write: []\n"
+      utility-contract/open-contract.yaml: "version: \"1\"\nname: utility-contract\n\
+        datasets: [dataset.yaml]\nimplementation:\n  sources: [src]\n  interface:\
+        \ [public-interface.json]\nfilesystem:\n  read: [src, public-interface.json]\n\
+        \  write: []\n"
       utility-contract/dataset.yaml: 'version: 1
 
         cases: []
@@ -190,10 +198,10 @@ cases:
       utility-contract/src/api.js: 'export function run(input) { return input; }
 
         '
-      child/open-contract.yaml: "version: \"1\"\nname: child-openapi\ndatasets:\
-        \ [dataset.yaml]\nnested_contracts: [grandchild/open-contract.yaml]\nimplementation:\n\
-        \  sources: [src]\n  interface: [public-interface.json]\nfilesystem:\n  read:\
-        \ [src, public-interface.json]\n  write: []\n"
+      child/open-contract.yaml: "version: \"1\"\nname: child-openapi\ndatasets: [dataset.yaml]\n\
+        nested_contracts: [grandchild/open-contract.yaml]\nimplementation:\n  sources:\
+        \ [src]\n  interface: [public-interface.json]\nfilesystem:\n  read: [src,\
+        \ public-interface.json]\n  write: []\n"
       child/dataset.yaml: 'version: 1
 
         cases: []
@@ -216,9 +224,9 @@ cases:
         '
   expected:
     exit_code: 0
-    stdout: "flowchart TD\n  C0[\"root-contract\"]\n  C1[\"child-openapi\"\
-      ]\n  C2[\"leaf-contract\"]\n  C3[\"utility-contract\"]\n  C0 --> C1\n  C0 --> C3\n\
-      \  C1 --> C2\n"
+    stdout: "flowchart TD\n  C0[\"root-contract\"]\n  C1[\"child-openapi\"]\n  C2[\"\
+      leaf-contract\"]\n  C3[\"utility-contract\"]\n  C0 --> C1\n  C0 --> C3\n  C1\
+      \ --> C2\n"
     stderr: ''
   coverage_fingerprint: 498b50960a07e6aae44ca583a5ad6486
 - id: show-interface-map-writes-uml-class-diagram
@@ -248,9 +256,10 @@ cases:
       src/api.js: 'export function ping(value) { return value; }
 
         '
-      utility-contract/open-contract.yaml: "version: \"1\"\nname: utility-contract\ndatasets:\
-        \ [dataset.yaml]\nimplementation:\n  sources: [src]\n  interface: [public-interface.json]\n\
-        filesystem:\n  read: [src, public-interface.json]\n  write: []\n"
+      utility-contract/open-contract.yaml: "version: \"1\"\nname: utility-contract\n\
+        datasets: [dataset.yaml]\nimplementation:\n  sources: [src]\n  interface:\
+        \ [public-interface.json]\nfilesystem:\n  read: [src, public-interface.json]\n\
+        \  write: []\n"
       utility-contract/dataset.yaml: 'version: 1
 
         cases: []
@@ -260,10 +269,10 @@ cases:
       utility-contract/src/api.js: 'export function run(input) { return input; }
 
         '
-      child/open-contract.yaml: "version: \"1\"\nname: child-openapi\ndatasets:\
-        \ [dataset.yaml]\nnested_contracts: [grandchild/open-contract.yaml]\nimplementation:\n\
-        \  sources: [src]\n  interface: [public-interface.json]\nfilesystem:\n  read:\
-        \ [src, public-interface.json]\n  write: []\n"
+      child/open-contract.yaml: "version: \"1\"\nname: child-openapi\ndatasets: [dataset.yaml]\n\
+        nested_contracts: [grandchild/open-contract.yaml]\nimplementation:\n  sources:\
+        \ [src]\n  interface: [public-interface.json]\nfilesystem:\n  read: [src,\
+        \ public-interface.json]\n  write: []\n"
       child/dataset.yaml: 'version: 1
 
         cases: []
@@ -294,21 +303,20 @@ cases:
       \  }\n  class BareClient {\n    +BareClient(items: array<any>)\n  }\n  class\
       \ PingClient {\n    +PingClient(options: object)\n    +timeout: integer {readonly}\n\
       \    +open: boolean\n    +send(values: array<string>) object\n  }\n  class ChildOpenApi\
-      \ {\n    +handleRequest(env: any) any\n  }\n  class ChildEndpoint\
-      \ {\n    +ChildEndpoint(env: any)\n    +serve(request: object) object\n  }\n\
-      \  class LeafContract {\n    <<no interface declared>>\n  }\n  note for LeafContract\
-      \ \"leaf-contract\"\n  class UtilityContract {\n    +UtilityContract(db:\
-      \ any, options: any)\n    +matches(input: any) boolean\n    +open(input:\
-      \ any, options: any) any\n    +check(input: any, options: any) any\n    +close(input:\
-      \ any, options: any) any\n  }\n  class UtilityStore {\n    +UtilityStore(db:\
-      \ any, options: any)\n    +createItem(input: any, options: any) any\n   \
-      \ +deleteItem(input: any, options: any) any\n    +lookupItem(input:\
-      \ any, options: any) any\n    +getItem(input: any, options: any) any\n  \
-      \  +createRecord(input: any, options: any) any\n    +deleteRecord(input:\
-      \ any, options: any) any\n    +listRecords(input: any, options: any) any\n\
-      \    +archiveItem(input: any, options: any) any\n  }\n  RootContract ..> ChildOpenApi\
-      \ : nests\n  RootContract ..> UtilityContract : nests\n  ChildOpenApi\
-      \ ..> LeafContract : nests\n"
+      \ {\n    +handleRequest(env: any) any\n  }\n  class ChildEndpoint {\n    +ChildEndpoint(env:\
+      \ any)\n    +serve(request: object) object\n  }\n  class LeafContract {\n  \
+      \  <<no interface declared>>\n  }\n  note for LeafContract \"leaf-contract\"\
+      \n  class UtilityContract {\n    +UtilityContract(db: any, options: any)\n \
+      \   +matches(input: any) boolean\n    +open(input: any, options: any) any\n\
+      \    +check(input: any, options: any) any\n    +close(input: any, options: any)\
+      \ any\n  }\n  class UtilityStore {\n    +UtilityStore(db: any, options: any)\n\
+      \    +createItem(input: any, options: any) any\n    +deleteItem(input: any,\
+      \ options: any) any\n    +lookupItem(input: any, options: any) any\n    +getItem(input:\
+      \ any, options: any) any\n    +createRecord(input: any, options: any) any\n\
+      \    +deleteRecord(input: any, options: any) any\n    +listRecords(input: any,\
+      \ options: any) any\n    +archiveItem(input: any, options: any) any\n  }\n \
+      \ RootContract ..> ChildOpenApi : nests\n  RootContract ..> UtilityContract\
+      \ : nests\n  ChildOpenApi ..> LeafContract : nests\n"
   coverage_fingerprint: e95a1d9edeb6334c2f1c869d21f7071a
 - id: show-interface-map-requires-manifest
   input:
@@ -488,8 +496,8 @@ cases:
       src/api.js: 'export function ping(value) { return value; }
 
         '
-      child/open-contract.yaml: "version: \"1\"\nname: child-openapi\ndatasets:\
-        \ [dataset.yaml]\nimplementation:\n  sources: [src]\nnested_contracts: [../open-contract.yaml]\n\
+      child/open-contract.yaml: "version: \"1\"\nname: child-openapi\ndatasets: [dataset.yaml]\n\
+        implementation:\n  sources: [src]\nnested_contracts: [../open-contract.yaml]\n\
         filesystem:\n  read: [src]\n  write: []\n"
       child/dataset.yaml: 'version: 1
 
@@ -506,3 +514,101 @@ cases:
 
       '
   coverage_fingerprint: 9eae4f989c74f4a77699a7bcf028dd9e
+- id: show-plan-accepts-repeatable-read-and-write-path-grants
+  setup: show-plan-accepts-repeatable-read-and-write-path-grants
+  input:
+    args:
+    - show-isolation-plan
+    - open-contract.yaml
+    - --isolation
+    - tempdir
+    - --isolation-read-path
+    - external/read.txt
+    - --isolation-read-path
+    - external/second.txt
+    - --isolation-write-path
+    - external
+    - --isolation-read-path
+    - missing-optional.txt
+    - --isolation-ignore-missing-paths
+    files:
+      open-contract.yaml: 'version: ''1''
+
+        name: path-grants
+
+        datasets: [dataset.json]
+
+        implementation: {sources: [src], interface: [public-interface.json]}
+
+        filesystem: {read: [dataset.json, src, public-interface.json], write: []}
+
+        '
+      dataset.json: '{"version":1,"cases":[]}'
+      public-interface.json: '{"interface":{"functions":{"echo":{"parameters":{"value":"any"},"returns":"any"}}}}'
+      src/impl.js: export function echo(value) { return value; }
+      external/read.txt: one
+      external/second.txt: two
+  expected:
+    exit_code: 0
+    stderr: ''
+    stdout_contains_all:
+    - external/read.txt
+    - external/second.txt
+    - external
+  coverage_fingerprint: 50830213e1493137c03394323dfb098d
+- id: show-plan-read-path-requires-a-value
+  input:
+    args:
+    - show-isolation-plan
+    - open-contract.yaml
+    - --isolation-read-path
+  expected:
+    exit_code: 2
+    stdout: ''
+    stderr: 'contract-runner: missing isolation read path
+
+      '
+  coverage_fingerprint: 6903764cc60ec8c2cd44e7c409b01145
+- id: show-plan-write-path-requires-a-value
+  input:
+    args:
+    - show-isolation-plan
+    - open-contract.yaml
+    - --isolation-write-path
+  expected:
+    exit_code: 2
+    stdout: ''
+    stderr: 'contract-runner: missing isolation write path
+
+      '
+  coverage_fingerprint: 46f69c52f4e108205da21ec27f20074d
+- id: run-manifest-read-path-requires-a-value
+  input:
+    args:
+    - run-manifest
+    - open-contract.yaml
+    - --isolation
+    - none
+    - --isolation-read-path
+  expected:
+    exit_code: 2
+    stdout: ''
+    stderr: 'contract-runner: missing isolation read path
+
+      '
+  coverage_fingerprint: 958c580f6c70e81d01ea02699102ecca
+- id: run-manifest-write-path-requires-a-value
+  input:
+    args:
+    - run-manifest
+    - open-contract.yaml
+    - --isolation
+    - none
+    - --isolation-write-path
+  expected:
+    exit_code: 2
+    stdout: ''
+    stderr: 'contract-runner: missing isolation write path
+
+      '
+  coverage_fingerprint: 667ae45c51804fc9c31d7e6546efb422

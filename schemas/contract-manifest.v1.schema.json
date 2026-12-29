@@ -37,6 +37,12 @@
         "command": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}
       }
     },
+    "environment": {
+      "type": "object",
+      "propertyNames": {"pattern": "^[A-Za-z_][A-Za-z0-9_]*$"},
+      "additionalProperties": {"type": "string"},
+      "description": "Contract-owned environment values for setup and execution. Values may reference declared or external variables using ${NAME}; resolution happens at runtime after isolation and adapter configuration is loaded."
+    },
     "language_adapter": {"$ref": "#/$defs/filesystemPath", "description": "Path to one language adapter runtime.yaml. The runner loads this exact file; its declared runtime resources are added to this contract command."},
     "filesystem": {
       "type": "object",

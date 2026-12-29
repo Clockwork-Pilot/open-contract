@@ -39,7 +39,7 @@ fn setup_fixture_does_not_replace_required_operation_input() {
         "version: '1'\nname: setup-guard\ndatasets: [dataset.json]\ncoverage_sources: [validator.py]\nfilesystem: {read: [dataset.json, validator.py], write: []}\n",
     )
     .unwrap();
-    let plan = ManifestPlan::load(package.join("contract.yaml")).unwrap();
+    let plan = ManifestPlan::load(&package.join("contract.yaml")).unwrap();
     let case = DatasetCase {
         id: "setup-fixture-does-not-replace-operation-input".into(),
         input: serde_json::json!({

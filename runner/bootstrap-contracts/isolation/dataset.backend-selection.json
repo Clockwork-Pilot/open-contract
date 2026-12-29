@@ -11,7 +11,7 @@
         "backend": "bwrap",
         "failed_probes": 0
       },
-      "coverage_fingerprint": "27703940ad96925af488d2efaba8ddfd"
+      "coverage_fingerprint": "8b0e76687b9cb03e67516f91825de0db"
     },
     {
       "id": "auto-backend-falls-back-to-landlock",
@@ -23,7 +23,7 @@
         "backend": "landlock",
         "failed_probes": 1
       },
-      "coverage_fingerprint": "1d0504292ed9116040e059e446e5b650"
+      "coverage_fingerprint": "04c7690108f15b7a07a2f50608a16473"
     },
     {
       "id": "auto-backend-reports-missing-bubblewrap",
@@ -35,7 +35,7 @@
         "backend": "landlock",
         "failed_probes": 1
       },
-      "coverage_fingerprint": "8aee26cba0e8cf6398143ace342e5243"
+      "coverage_fingerprint": "0610b63dd6e7499b7cf2d216f8719f1e"
     },
     {
       "id": "auto-backend-falls-back-after-bubblewrap-error-output",
@@ -47,7 +47,7 @@
         "backend": "landlock",
         "failed_probes": 1
       },
-      "coverage_fingerprint": "ea74a28a3d8ddd4934b138f256bf106c"
+      "coverage_fingerprint": "0cf397035a5e035a7c0171dc5271cb21"
     },
     {
       "id": "auto-backend-falls-back-when-true-is-missing",
@@ -71,7 +71,7 @@
         "backend": "tempdir",
         "failed_probes": 2
       },
-      "coverage_fingerprint": "5ed86b2d84d64a262f00ac82e74cf6dc"
+      "coverage_fingerprint": "71bfdccd7cd967f885aee24270179cf7"
     },
     {
       "id": "auto-backend-falls-back-to-tempdir",
@@ -84,7 +84,7 @@
         "backend": "tempdir",
         "failed_probes": 2
       },
-      "coverage_fingerprint": "9263fe811c44e758ce28c01492202b90"
+      "coverage_fingerprint": "b8ecb814ad94bb9b978e347ec21a7978"
     },
     {
       "id": "auto-backend-falls-back-to-none",
@@ -96,7 +96,7 @@
         "backend": "none",
         "failed_probes": 3
       },
-      "coverage_fingerprint": "236f37eee4288b36d78f93422b3e063a"
+      "coverage_fingerprint": "c30cc8a97d709bedef0b30b0739c86d9"
     }
   ]
 }

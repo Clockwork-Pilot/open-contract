@@ -12,6 +12,10 @@ coverage, normalized `coverage_lines`, and adapter-reported `coverage_entities`.
 Entities carry a relative source path, metric, status, and the location/count
 precision supported by that adapter. The runner validates these payloads against
 `schemas/adapter-coverage.v1.schema.json` before calculating thresholds.
+Per-request `coverage_scopes` currently carry only covered source paths and
+line numbers. Branch and other detailed entities are aggregate adapter data;
+the protocol does not attach branch/edge entities to a case or step, so the
+runner cannot identify which individual case covered a branch.
 Fixtures run before their associated call; a sequence fixture runs once before
 its first step. An optional caller transform defaults to identity. Adapters do
 not replace public calls with harness operations. The Rust runner checks each result

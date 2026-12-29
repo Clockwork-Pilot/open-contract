@@ -2,6 +2,56 @@
   "version": 1,
   "cases": [
     {
+      "id": "show-isolation-plan-expands-contract-filesystem-environment-values",
+      "input": {
+        "operation": "show-isolation-plan",
+        "backend": "none",
+        "manifest_yaml": "version: '1'\nname: environment-paths\ndatasets: [dataset.json]\nenvironment: {SOURCE_ROOT: src}\nlanguage_adapter: adapter-runtime.yaml\nfilesystem: {read: [dataset.json, '${ADAPTER_SOURCE}/validator.py', public-interface.json], write: []}\nimplementation: {sources: [src], interface: [public-interface.json]}\n",
+        "adapter_runtime_yaml": "version: 1\nentrypoint: src/validator.py\nfiles: [src]\nenvironment: {ADAPTER_SOURCE: src}\n",
+        "isolation_path_options": {
+          "read": [],
+          "write": []
+        }
+      },
+      "expected": {},
+      "predicate": "contains(.plan, 'src/validator.py') AND NOT contains(.error, 'SOURCE_ROOT')",
+      "coverage_fingerprint": "208a7cad6a888e2bd57fd85b27bf4d1a"
+    },
+    {
+      "id": "filesystem-environment-reports-missing-manifest",
+      "input": {
+        "operation": "show-isolation-plan",
+        "backend": "none",
+        "manifest_missing": true
+      },
+      "expected": {},
+      "predicate": "contains(.error, 'No such file or directory')",
+      "coverage_fingerprint": "6cf1f3dd42421a5a5f07fefde99de05c"
+    },
+    {
+      "id": "filesystem-environment-rejects-invalid-environment-map",
+      "input": {
+        "operation": "show-isolation-plan",
+        "backend": "none",
+        "manifest_yaml": "version: '1'\nname: invalid-environment\ndatasets: [dataset.json]\nenvironment: wrong-shape\nfilesystem: {read: [dataset.json], write: []}\nimplementation: {sources: [src], interface: [public-interface.json]}\n"
+      },
+      "expected": {},
+      "predicate": "contains(.error, 'invalid manifest environment')",
+      "coverage_fingerprint": "7daf67626d1a65c1fc2c2f4bd1cf80d6"
+    },
+    {
+      "id": "filesystem-environment-reports-runtime-config-error",
+      "input": {
+        "operation": "show-isolation-plan",
+        "backend": "landlock",
+        "isolation_runtime": "missing-runtime.yaml",
+        "manifest_yaml": "version: '1'\nname: missing-runtime\ndatasets: [dataset.json]\nenvironment: {SOURCE_ROOT: src}\nfilesystem: {read: ['${SOURCE_ROOT}/validator.py'], write: []}\nimplementation: {sources: [src], interface: [public-interface.json]}\n"
+      },
+      "expected": {},
+      "predicate": "contains(.error, 'cannot read isolation runtime manifest missing-runtime.yaml')",
+      "coverage_fingerprint": "946439218da08b51a93f040b2e91d582"
+    },
+    {
       "id": "show-isolation-plan-none",
       "input": {
         "operation": "show-isolation-plan",
@@ -9,7 +59,7 @@
         "manifest_yaml": "version: '1'\nname: show-isolation-plan-none\nfilesystem:\n  read:\n  - src\n  - src/validator.py\n  - public-interface.json\n  - dataset.json\n  - validator.py\n  write:\n  - reports/result.json\nexecution:\n  command:\n  - /bin/true\ndatasets:\n- dataset.json\nimplementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
       },
       "expected": {},
-      "coverage_fingerprint": "a5beec348f9a2c353c647aa53215e0b9",
+      "coverage_fingerprint": "a3ab0a258f0a44bf2c2c548192c04665",
       "predicate": "contains(.plan, 'Isolation: none') AND contains(.plan, 'Filesystem enforcement: none (host access is unrestricted)') AND NOT contains(.plan, 'dataset.json') AND contains(.plan, 'reports/result.json (file)')"
     },
     {
@@ -20,7 +70,7 @@
         "manifest_yaml": "version: '1'\nname: show-isolation-plan-tempdir\nfilesystem:\n  read:\n  - src\n  - src/validator.py\n  - public-interface.json\n  - dataset.json\n  - validator.py\n  write:\n  - reports\nexecution:\n  command:\n  - /bin/true\ndatasets:\n- dataset.json\nimplementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
       },
       "expected": {},
-      "coverage_fingerprint": "79e0a3796c333613279a51bc7800df28",
+      "coverage_fingerprint": "3f08070f687e3bcd03f96f1891bd97a4",
       "predicate": "contains(.plan, 'Isolation: tempdir') AND contains(.plan, 'contract files are copied to a temporary tree') AND contains(.plan, 'reports (recursive)')"
     },
     {
@@ -31,7 +81,7 @@
         "manifest_yaml": "version: '1'\nname: show-isolation-plan-bubblewrap\nfilesystem:\n  read:\n  - src\n  - src/validator.py\n  - public-interface.json\n  - dataset.json\n  - validator.py\n  write:\n  - reports\nexecution:\n  command:\n  - /bin/true\ndatasets:\n- dataset.json\nimplementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
       },
       "expected": {},
-      "coverage_fingerprint": "060585206d80c7830faf92fc4ab494cf",
+      "coverage_fingerprint": "9e0c6ec1817d65b05f1214ad72b912fe",
       "predicate": "contains(.plan, 'Isolation: bubblewrap') AND contains(.plan, 'Bubblewrap fixed mounts: /proc, /dev, /tmp, /contract') AND contains(.plan, 'Bubblewrap contract root: /contract/<randomized-root>')"
     },
     {
@@ -42,7 +92,7 @@
         "manifest_yaml": "version: '1'\nname: show-isolation-plan-landlock\nfilesystem:\n  read:\n  - src\n  - src/validator.py\n  - public-interface.json\n  - dataset.json\n  - validator.py\n  write:\n  - reports\nexecution:\n  command:\n  - /bin/true\ndatasets:\n- dataset.json\nimplementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
       },
       "expected": {},
-      "coverage_fingerprint": "bd44d37f6c250fd6f84a8f23f995c4fb",
+      "coverage_fingerprint": "409e5eba4f05adad605e86b1f0b376bf",
       "predicate": "contains(.plan, 'Isolation: landlock') AND contains(.plan, 'Contract read-only paths:') AND contains(.plan, 'Contract writable paths:')"
     },
     {
@@ -57,7 +107,7 @@
         ]
       },
       "expected": {},
-      "coverage_fingerprint": "25f1a0d8ecaf8ac4bff1a4e029917b29",
+      "coverage_fingerprint": "740525d5aec818870d765dedaed9f1f0",
       "predicate": "contains(.plan, 'Isolation: tempdir') AND contains(.plan, 'Contract read-only paths:') AND contains(.plan, '/etc/ssl/certs/ca-certificates.crt') AND contains(.plan, 'Command argv: [\"/bin/true\"]') AND contains(.plan, 'Plan diagnostics') AND contains(.plan, 'outside the staged source root')"
     },
     {
@@ -71,7 +121,7 @@
         ]
       },
       "expected": {},
-      "coverage_fingerprint": "7185178d275e6db7dd38f5d12a45a835",
+      "coverage_fingerprint": "4fd2acd3c1aec841de1f2fd413877d21",
       "predicate": "contains(.plan, 'Isolation: landlock') AND contains(.plan, 'Command argv: [\"/bin/true\"]') AND contains(.plan, 'Runtime plan: unavailable') AND contains(.plan, 'Plan diagnostics')"
     },
     {
@@ -85,7 +135,7 @@
         ]
       },
       "expected": {},
-      "coverage_fingerprint": "c7aa759ba1db3229c3fbbf6f848dfac4",
+      "coverage_fingerprint": "fd13bdb9c47f20fd959099d35db8a8fe",
       "predicate": "contains(.plan, 'Contract batch-case-show-isolation-plan-includes-nested-contract:') AND contains(.plan, 'Contract nested-child:')"
     },
     {
@@ -99,7 +149,7 @@
         ]
       },
       "expected": {},
-      "coverage_fingerprint": "fbe867a9ea15786ea6e180189a932a2d",
+      "coverage_fingerprint": "96942b223bc3e455248c9ff88749f3d3",
       "predicate": "contains(.plan, 'Contract left:') AND contains(.plan, 'Contract right:') AND contains(.plan, 'Contract shared:')"
     },
     {
@@ -114,7 +164,7 @@
         ]
       },
       "expected": {},
-      "coverage_fingerprint": "4badafb9707fa71a70fc50305cff3030",
+      "coverage_fingerprint": "2dbd5de4cded486f68cd193f8ecff63c",
       "predicate": "contains(.plan, 'Contract read-only paths:') AND contains(.plan, 'nested contract') AND contains(.plan, 'could not be loaded') AND contains(.plan, 'Plan diagnostics')"
     },
     {
@@ -125,7 +175,7 @@
         "manifest_yaml": "version: [\n"
       },
       "expected": {},
-      "coverage_fingerprint": "c6ac392dd32aaf9fda32ef6b31621cf9",
+      "coverage_fingerprint": "d6b01ffe7ddf7db6970947cfd5abf237",
       "predicate": "contains(.error, 'invalid')"
     },
     {
@@ -136,7 +186,7 @@
         "manifest_yaml": "version: '1'\nname: missing-read-file\nfilesystem:\n  read:\n  - src\n  - src/validator.py\n  - public-interface.json\n  - missing.txt\n  write: []\nexecution:\n  command:\n  - /bin/true\ndatasets:\n- dataset.json\nimplementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
       },
       "expected": {},
-      "coverage_fingerprint": "c6ac392dd32aaf9fda32ef6b31621cf9",
+      "coverage_fingerprint": "1e5aa3497b5cb462c25ce592ae12b156",
       "predicate": "contains(.error, 'No such file')"
     },
     {
@@ -147,7 +197,7 @@
         "manifest_yaml": "version: '1'\nname: command-required\nfilesystem:\n  read:\n  - src\n  - src/validator.py\n  - public-interface.json\n  - dataset.json\n  - validator.py\n  write: []\ndatasets:\n- dataset.json\nimplementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
       },
       "expected": {},
-      "coverage_fingerprint": "2cdbbf8ff395dd73878255cc89306fac",
+      "coverage_fingerprint": "ad5a06a4a345867b4a323949570e2f7c",
       "predicate": "contains(.plan, 'Contract command-required:') AND contains(.plan, 'missing execution.command') AND contains(.plan, 'Plan diagnostics')"
     },
     {
@@ -160,7 +210,7 @@
         "manifest_yaml": "version: '1'\nname: show-support-directory\nfilesystem:\n  read:\n  - src\n  - src/validator.py\n  - public-interface.json\n  - dataset.json\n  - validator.py\n  - support\n  write: []\nexecution:\n  command:\n  - /bin/true\ndatasets:\n- dataset.json\nimplementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
       },
       "expected": {},
-      "coverage_fingerprint": "f14b07076628264d6006296e7441611f",
+      "coverage_fingerprint": "16126a34fa27efe125006e332f6df9d2",
       "predicate": "contains(.plan, 'support (recursive)')"
     },
     {
@@ -171,7 +221,7 @@
         "manifest_yaml": "version: '1'\nname: invalid-command-reference\nfilesystem:\n  read:\n  - src\n  - src/validator.py\n  - public-interface.json\n  - dataset.json\n  - validator.py\n  write: []\nexecution:\n  command:\n  - ${1INVALID}\ndatasets:\n- dataset.json\nimplementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
       },
       "expected": {},
-      "coverage_fingerprint": "7185178d275e6db7dd38f5d12a45a835",
+      "coverage_fingerprint": "1767f89949c578e8e9c8385a4b2ab728",
       "predicate": "contains(.plan, 'Command argv:') AND contains(.plan, 'Runtime plan: unavailable') AND contains(.plan, 'invalid environment variable name')"
     },
     {
@@ -197,8 +247,167 @@
         }
       },
       "expected": {},
-      "coverage_fingerprint": "f5a21c852d153e8e8d8797f51cb07acc",
+      "coverage_fingerprint": "8482dabebaaf4b6993ba0b2aa9314382",
       "predicate": "contains(.plan, 'Contract read-only paths:') AND contains(.plan, 'staging source escapes package') AND contains(.plan, 'Plan diagnostics')"
+    },
+    {
+      "id": "show-isolation-plan-adds-repeatable-path-grants",
+      "input": {
+        "operation": "show-isolation-plan",
+        "backend": "tempdir",
+        "isolation_path_options": {
+          "read": [
+            "external/one.txt",
+            "external/two.txt"
+          ],
+          "write": [
+            "output"
+          ]
+        }
+      },
+      "expected": {},
+      "coverage_fingerprint": "7ec3f8c85ad8d146e2baefea92893a48",
+      "predicate": "contains(.plan, 'external/one.txt') AND contains(.plan, 'external/two.txt') AND contains(.plan, 'output')"
+    },
+    {
+      "id": "show-isolation-plan-missing-path-fails-by-default",
+      "input": {
+        "operation": "show-isolation-plan",
+        "backend": "tempdir",
+        "isolation_path_options": {
+          "read": [
+            "missing.txt"
+          ],
+          "do_not_create": [
+            "missing.txt"
+          ]
+        }
+      },
+      "expected": {},
+      "coverage_fingerprint": "a5236cb3cf08687c6176afbeacbb4cc5",
+      "predicate": "contains(.error, '--isolation-read-path does not exist: missing.txt')"
+    },
+    {
+      "id": "show-isolation-plan-ignore-missing-path",
+      "input": {
+        "operation": "show-isolation-plan",
+        "backend": "tempdir",
+        "isolation_path_options": {
+          "read": [
+            "missing.txt"
+          ],
+          "do_not_create": [
+            "missing.txt"
+          ],
+          "ignore_missing": true
+        }
+      },
+      "expected": {},
+      "coverage_fingerprint": "5932fb5f90a565ff70e5123fcd76604e",
+      "predicate": "contains(.plan, 'Isolation: tempdir')"
+    },
+    {
+      "id": "show-isolation-plan-rejects-dataset-path-grant",
+      "input": {
+        "operation": "show-isolation-plan",
+        "backend": "tempdir",
+        "isolation_path_options": {
+          "read": [
+            "dataset.json"
+          ]
+        }
+      },
+      "expected": {},
+      "coverage_fingerprint": "059bf94de47a985366f2cdb8f13ab283",
+      "predicate": "contains(.error, 'exposes a declared dataset')"
+    },
+    {
+      "id": "run-contract-tree-adds-cli-path-grants",
+      "input": {
+        "operation": "run-contract-tree",
+        "backend": "tempdir",
+        "isolation_path_options": {
+          "read": [
+            "external/read.txt",
+            "external/second.txt"
+          ],
+          "write": [
+            "output"
+          ]
+        }
+      },
+      "expected": {
+        "executed": true
+      },
+      "coverage_fingerprint": "4ad8b434a89defde22e87a857dfa63bf"
+    },
+    {
+      "id": "run-contract-tree-missing-path-fails-by-default",
+      "input": {
+        "operation": "run-contract-tree",
+        "backend": "tempdir",
+        "isolation_path_options": {
+          "read": [
+            "missing.txt"
+          ],
+          "do_not_create": [
+            "missing.txt"
+          ]
+        }
+      },
+      "expected": {},
+      "predicate": ".executed == false AND contains(.error, '--isolation-read-path does not exist: missing.txt')",
+      "coverage_fingerprint": "019ba8d66fe53af799c94e27a16b2e14"
+    },
+    {
+      "id": "run-contract-tree-ignore-missing-path",
+      "input": {
+        "operation": "run-contract-tree",
+        "backend": "tempdir",
+        "isolation_path_options": {
+          "read": [
+            "missing.txt"
+          ],
+          "do_not_create": [
+            "missing.txt"
+          ],
+          "ignore_missing": true
+        }
+      },
+      "expected": {
+        "executed": true
+      },
+      "coverage_fingerprint": "640fb387b4251e6b931651e24012a961"
+    },
+    {
+      "id": "run-contract-tree-rejects-dataset-path-grant",
+      "input": {
+        "operation": "run-contract-tree",
+        "backend": "tempdir",
+        "isolation_path_options": {
+          "read": [
+            "dataset.json"
+          ]
+        }
+      },
+      "expected": {},
+      "predicate": ".executed == false AND contains(.error, 'exposes a declared dataset')",
+      "coverage_fingerprint": "d6f08d2d3cebfece1f147500e8f17bb7"
+    },
+    {
+      "id": "run-contract-tree-rejects-invalid-path-grant",
+      "input": {
+        "operation": "run-contract-tree",
+        "backend": "tempdir",
+        "isolation_path_options": {
+          "read": [
+            ""
+          ]
+        }
+      },
+      "expected": {},
+      "coverage_fingerprint": "feb053ada47c2fbe967c91b1722bd610",
+      "predicate": ".executed == false AND contains(.error, 'invalid filesystem path')"
     },
     {
       "id": "manifest-adapter-coverage-html-report",
@@ -217,7 +426,7 @@
         "blocked_root_rejected": true,
         "missing_index_rejected": true
       },
-      "coverage_fingerprint": "0d4cd4e57497c335258e0257745bd188"
+      "coverage_fingerprint": "473dda7a85b9e1c2c30417f1d88f3c7c"
     }
   ]
 }

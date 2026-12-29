@@ -20,7 +20,7 @@ cases:
 
       '
   predicate: 'contains(.stdout, ''Isolation auto selected: bwrap'')'
-  coverage_fingerprint: c7365314e995ba69e5ad229cb51eef75
+  coverage_fingerprint: a103c0816eeb32ba1e4e2ea3f761388f
 - id: run-manifest-explicitly-selects-landlock
   input:
     args:
@@ -37,7 +37,7 @@ cases:
       2)
 
       '
-  coverage_fingerprint: dba3f0008126ac25e48dee371b6e323a
+  coverage_fingerprint: 6995ba064ad7340bf1654126723d807c
 - id: run-manifest-auto-prefers-bwrap
   setup: run-manifest-auto-prefers-bwrap
   input:
@@ -60,7 +60,7 @@ cases:
 
       '
   predicate: 'contains(.stdout, ''Isolation auto selected: bwrap'')'
-  coverage_fingerprint: 11f5aec16847f570fad3c71efe341219
+  coverage_fingerprint: 9215a6f4c33d22e10df8d59c3052082d
 - id: run-manifest-auto-falls-back-to-tempdir
   input:
     args:
@@ -77,7 +77,7 @@ cases:
 
       '
   predicate: 'contains(.stdout, ''Isolation auto selected: tempdir'')'
-  coverage_fingerprint: 2f5aaf01ea8cde94e8ffb572a08390c3
+  coverage_fingerprint: ce75c998a9beb267fe301282d7e7f4d3
 - id: run-manifest-auto-falls-back-to-none
   setup: run-manifest-auto-falls-back-to-none
   input:
@@ -98,7 +98,7 @@ cases:
 
       '
   predicate: 'contains(.stdout, ''Isolation auto selected: none'')'
-  coverage_fingerprint: 324dcdb06e55d0223f248326cc98e49c
+  coverage_fingerprint: 6bd636f15f70ba5639d4b1ffacec849a
 - id: run-manifest-uses-isolation-environment
   setup: run-manifest-uses-isolation-environment
   input:
@@ -116,7 +116,7 @@ cases:
       2)
 
       '
-  coverage_fingerprint: 28dc4df89f01f4d4e453972c6a9091d0
+  coverage_fingerprint: c2a975e22123bcf3673cd7c0f8029246
 - id: run-manifest-rejects-invalid-isolation-environment
   setup: run-manifest-rejects-invalid-isolation-environment
   input:
@@ -132,7 +132,7 @@ cases:
       tempdir, none, bwrap, or landlock
 
       '
-  coverage_fingerprint: 151256db109677f191426db49fd40a2e
+  coverage_fingerprint: bd42dd18647a445dc3ed710d738bbfe1
 - id: run-manifest-skips-nested-contracts
   setup: run-manifest-skips-nested-contracts
   input:
@@ -200,4 +200,4 @@ cases:
       contracts:
       - contract: cli-root-only
         status: passed
-  coverage_fingerprint: a6095e3ef43b5f16b9f2091b7ce38bf4
+  coverage_fingerprint: 34a5bd67786e5d4853edfb2fba9cea35

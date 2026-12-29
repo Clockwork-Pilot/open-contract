@@ -6,6 +6,7 @@ use runner_verification::{match_output, MatchKind};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 use std::process::Command;
@@ -215,9 +216,34 @@ pub fn show_isolation_plan(
     backend: Backend,
     isolation_runtime: Option<PathBuf>,
 ) -> Result<String, String> {
-    let root = ManifestPlan::load(manifest_path)?;
+    show_isolation_plan_with_path_options(
+        manifest_path,
+        backend,
+        isolation_runtime,
+        IsolationPathOptions::default(),
+    )
+}
+
+pub fn show_isolation_plan_with_path_options(
+    manifest_path: impl AsRef<Path>,
+    backend: Backend,
+    isolation_runtime: Option<PathBuf>,
+    path_options: IsolationPathOptions,
+) -> Result<String, String> {
+    let mut root = load_contract_manifest_plan(
+        manifest_path.as_ref(),
+        backend,
+        isolation_runtime.as_deref(),
+    )?;
+    let additional_paths = apply_isolation_path_options(&mut root, &path_options)?;
     let mut output = String::new();
-    let tree_result = StagedTree::create_for_backend(&root, backend, isolation_runtime);
+    let tree_result = StagedTree::create_for_backend_with_additional_paths(
+        &root,
+        backend,
+        isolation_runtime,
+        true,
+        &additional_paths,
+    );
 
     let backend_name = match backend {
         Backend::TempDir => "tempdir",
@@ -341,7 +367,7 @@ fn preview_contract_plans(root: &ManifestPlan) -> (Vec<(ManifestPlan, PathBuf)>,
         let (parent, _) = plans[index].clone();
         for nested in &parent.manifest.nested_contracts {
             match runner_manifest::resolve_nested_manifest_path(&parent.package_root, nested)
-                .and_then(ManifestPlan::load)
+                .and_then(|path| ManifestPlan::load(&path))
             {
                 Ok(child) => {
                     let child_prefix = child
@@ -503,7 +529,69 @@ impl BatchAdapter for ManifestBatchAdapter {
 
 /// A parent may import a nested contract's public implementation, but it does
 /// not inherit the child's manifest, dataset, tests, or setup inputs.
-fn run_contract_setup(manifest: &ManifestPlan) -> Result<(), String> {
+fn apply_isolation_path_options(
+    root: &mut ManifestPlan,
+    options: &IsolationPathOptions,
+) -> Result<Vec<PathBuf>, String> {
+    let mut additional_paths = Vec::new();
+    for (permission, requested) in [("read", &options.read), ("write", &options.write)] {
+        for raw in requested {
+            let path = resolve_filesystem_path(&root.package_root, raw, false)?;
+            match fs::metadata(&path) {
+                Ok(_) => {}
+                Err(error)
+                    if error.kind() == std::io::ErrorKind::NotFound && options.ignore_missing =>
+                {
+                    continue;
+                }
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                    return Err(format!(
+                        "--isolation-{permission}-path does not exist: {raw}"
+                    ));
+                }
+                Err(error) => return Err(format!("cannot inspect {raw:?}: {error}")), // dataset-coverage-exclude-line
+            }
+            let dataset_paths = root
+                .manifest
+                .datasets
+                .iter()
+                .flat_map(|dataset| {
+                    [Some(dataset.path()), dataset.schema()]
+                        .into_iter()
+                        .flatten()
+                })
+                .map(|dataset| resolve_filesystem_path(&root.package_root, dataset, true))
+                .collect::<Result<Vec<_>, _>>()?; // dataset-coverage-exclude-line: ManifestPlan validation guarantees declared dataset paths resolve before CLI grants are applied
+            if dataset_paths
+                .iter()
+                .any(|dataset| path.starts_with(dataset) || dataset.starts_with(&path))
+            {
+                return Err(format!(
+                    "--isolation-{permission}-path exposes a declared dataset: {raw}"
+                ));
+            }
+            let target = if permission == "read" {
+                &mut root.manifest.filesystem.read
+            } else {
+                &mut root.manifest.filesystem.write
+            };
+            let absolute = path.to_string_lossy().into_owned();
+            if !target.contains(&absolute) {
+                target.push(absolute);
+            } // dataset-coverage-exclude-line: target insertion has no independent executable closing region
+            additional_paths.push(path);
+        }
+    }
+    additional_paths.sort();
+    additional_paths.dedup();
+    Ok(additional_paths)
+}
+
+fn run_contract_setup(
+    manifest: &ManifestPlan,
+    backend: Backend,
+    isolation_runtime: Option<&Path>,
+) -> Result<(), String> {
     // dataset-coverage-exclude: setup command launch/failure diagnostics are defensive execution errors exercised by ordinary unit tests
     let Some(execution) = manifest.manifest.execution.as_ref() else {
         return Ok(());
@@ -511,15 +599,23 @@ fn run_contract_setup(manifest: &ManifestPlan) -> Result<(), String> {
     let Some(setup) = &execution.setup else {
         return Ok(());
     };
-    let Some(program) = setup.first() else {
-        return Err(format!(
-            "contract {} execution.setup command must not be empty",
-            manifest.manifest.name
-        ));
+    if setup.first().is_none() {
+        return Err("empty execution.setup command".into()); // dataset-coverage-exclude-line
+    }
+    let (setup_command, environment) = runner_isolation::resolve_setup_command(
+        backend,
+        setup,
+        isolation_runtime,
+        manifest.language_adapter.as_deref(),
+        &manifest.manifest.environment,
+    )?;
+    let Some(program) = setup_command.first() else {
+        return Err("resolved setup command is empty".into()); // dataset-coverage-exclude-line
     };
     let output = Command::new(program)
-        .args(setup.iter().skip(1))
+        .args(setup_command.iter().skip(1))
         .current_dir(&manifest.package_root)
+        .envs(environment)
         .output()
         .map_err(|error| {
             format!(
@@ -828,6 +924,15 @@ pub struct BatchReport {
     pub coverage: Vec<CoverageRecord>,
 }
 
+/// Additional host paths granted to the root contract invocation by CLI
+/// options. Paths are resolved relative to the root package before execution.
+#[derive(Clone, Debug, Default)]
+pub struct IsolationPathOptions {
+    pub read: Vec<String>,
+    pub write: Vec<String>,
+    pub ignore_missing: bool,
+}
+
 pub fn run_contract_tree(
     manifest_path: impl AsRef<Path>,
     backend: Backend,
@@ -929,14 +1034,47 @@ pub fn run_contract_tree_with_fingerprint_mode_and_nested_contracts_and_coverage
     coverage_html_root: Option<&Path>,
     adapter: &dyn BatchAdapter,
 ) -> Result<BatchReport, String> {
+    run_contract_tree_with_options_and_isolation_paths(
+        manifest_path,
+        backend,
+        isolation_runtime,
+        fingerprint_mode,
+        include_nested_contracts,
+        coverage_html_root,
+        IsolationPathOptions::default(),
+        adapter,
+    )
+}
+
+/// Run a contract tree with extra root-contract path grants supplied by the
+/// CLI. These grants are appended to (never substituted for) manifest policy.
+pub fn run_contract_tree_with_options_and_isolation_paths(
+    manifest_path: impl AsRef<Path>,
+    backend: Backend,
+    isolation_runtime: Option<PathBuf>,
+    fingerprint_mode: FingerprintMode,
+    include_nested_contracts: bool,
+    coverage_html_root: Option<&Path>,
+    path_options: IsolationPathOptions,
+    adapter: &dyn BatchAdapter,
+) -> Result<BatchReport, String> {
     let coverage_fingerprints = fingerprint_mode != FingerprintMode::Disabled;
     let require_fingerprints = fingerprint_mode == FingerprintMode::Check;
     let compare_fingerprints = fingerprint_mode == FingerprintMode::Check;
-    let root = ManifestPlan::load(manifest_path)?;
+    let mut root = load_contract_manifest_plan(
+        manifest_path.as_ref(),
+        backend,
+        isolation_runtime.as_deref(),
+    )?;
+    let root_cli_paths = apply_isolation_path_options(&mut root, &path_options)?;
     if include_nested_contracts {
         validate_nested_manifest_filenames(&root)?;
     }
-    let parsed_manifests = collect_contract_manifest_plans(&root)?; // dataset-coverage-exclude-line
+    let parsed_manifests = collect_contract_manifest_plans(
+        &root,
+        backend,
+        isolation_runtime.as_deref(),
+    )?; // dataset-coverage-exclude-line
     let manifests = if include_nested_contracts {
         parsed_manifests.clone()
     } else {
@@ -957,7 +1095,7 @@ pub fn run_contract_tree_with_fingerprint_mode_and_nested_contracts_and_coverage
     // any declared dataset. A setup failure therefore stops dataset access.
     for manifest in &manifests {
         adapter.contract_started(&manifest.manifest.name);
-        run_contract_setup(manifest)?; // dataset-coverage-exclude-line
+        run_contract_setup(manifest, backend, isolation_runtime.as_deref())?; // dataset-coverage-exclude-line
         manifest.validate_setup_paths()?; // dataset-coverage-exclude-line
     }
 
@@ -1032,8 +1170,13 @@ pub fn run_contract_tree_with_fingerprint_mode_and_nested_contracts_and_coverage
     let adapter_batches = contract_batches
         .iter()
         .map(|batch| {
-            let (isolated_manifest, additional_paths) =
+            let (isolated_manifest, mut additional_paths) =
                 manifest_with_child_implementation_only(&batch.manifest, &parsed_manifests)?; // dataset-coverage-exclude-line
+            if batch.manifest.manifest_path == root.manifest_path {
+                additional_paths.extend(root_cli_paths.iter().cloned());
+                additional_paths.sort();
+                additional_paths.dedup();
+            }
             let invocation_tree = StagedTree::create_for_backend_with_additional_paths(
                 &isolated_manifest,
                 backend,
@@ -1259,12 +1402,65 @@ pub fn validate_nested_manifest_filenames(root: &ManifestPlan) -> Result<(), Str
     )
 }
 
+fn load_contract_manifest_plan(
+    manifest_path: &Path,
+    backend: Backend,
+    isolation_runtime: Option<&Path>,
+) -> Result<ManifestPlan, String> {
+    let bytes = fs::read(manifest_path).map_err(|error| error.to_string())?;
+    let raw: serde_yaml::Value = serde_yaml::from_slice(&bytes)
+        .map_err(|error| format!("invalid manifest: {error}"))?;
+    let contract_environment: BTreeMap<String, String> = raw
+        .get("environment")
+        .cloned()
+        .map(serde_yaml::from_value)
+        .transpose()
+        .map_err(|error| format!("invalid manifest environment: {error}"))?
+        .unwrap_or_default();
+    let mut package_root = manifest_path
+        .canonicalize()
+        .map_err(|error| error.to_string())?; // dataset-coverage-exclude-line: once fs::read succeeds, a canonicalization failure requires a concurrent host filesystem change
+    package_root.pop();
+    let language_adapter = raw
+        .get("language_adapter")
+        .and_then(serde_yaml::Value::as_str)
+        .map(Path::new)
+        .map(|path| package_root.join(path));
+    let path_values_use_environment = ["read", "write"].into_iter().any(|permission| {
+        raw.get("filesystem")
+            .and_then(|filesystem| filesystem.get(permission))
+            .and_then(serde_yaml::Value::as_sequence)
+            .into_iter()
+            .flatten()
+            .filter_map(serde_yaml::Value::as_str)
+            .any(|value| value.contains("${"))
+    });
+    let environment = match runner_isolation::resolve_manifest_environment(
+        backend,
+        isolation_runtime,
+        language_adapter.as_deref(),
+        &contract_environment,
+    ) {
+        Ok(environment) => environment,
+        Err(error) if path_values_use_environment => return Err(error),
+        Err(_) => BTreeMap::new(),
+    };
+    let mut resolve_path = |value: &str| {
+        runner_isolation::expand_manifest_value(value, &environment, "filesystem path")
+    };
+    ManifestPlan::load_with_path_resolver(manifest_path, &mut resolve_path)
+}
+
 fn collect_contract_manifest_plans(
     // dataset-coverage-exclude: cycle, duplicate-manifest, and traversal-error defenses are ordinary unit-test cases, not dataset API hooks
     root: &ManifestPlan,
+    backend: Backend,
+    isolation_runtime: Option<&Path>,
 ) -> Result<Vec<ManifestPlan>, String> {
     fn visit(
         plan: &ManifestPlan,
+        backend: Backend,
+        isolation_runtime: Option<&Path>,
         stack: &mut Vec<PathBuf>,
         visited: &mut std::collections::HashSet<PathBuf>,
         plans: &mut Vec<ManifestPlan>,
@@ -1281,10 +1477,9 @@ fn collect_contract_manifest_plans(
         stack.push(plan.manifest_path.clone());
         plans.push(plan.clone());
         for nested in &plan.manifest.nested_contracts {
-            let path =
-                runner_manifest::resolve_nested_manifest_path(&plan.package_root, nested)?;
-            let child = ManifestPlan::load(path)?;
-            visit(&child, stack, visited, plans)?;
+            let path = runner_manifest::resolve_nested_manifest_path(&plan.package_root, nested)?;
+            let child = load_contract_manifest_plan(&path, backend, isolation_runtime)?;
+            visit(&child, backend, isolation_runtime, stack, visited, plans)?;
         }
         stack.pop();
         Ok(())
@@ -1293,6 +1488,8 @@ fn collect_contract_manifest_plans(
     let mut plans = Vec::new();
     visit(
         root,
+        backend,
+        isolation_runtime,
         &mut Vec::new(),
         &mut std::collections::HashSet::new(),
         &mut plans,
@@ -1324,7 +1521,7 @@ fn validate_nested_manifest_filenames_recursive(
                 child_path.display()
             ));
         }
-        let child = ManifestPlan::load(child_path)?;
+        let child = ManifestPlan::load(&child_path)?;
         validate_nested_manifest_filenames_recursive(&child, stack, visited)?;
     }
     stack.pop();
@@ -1878,7 +2075,12 @@ fn coverage_for_key(
 ) -> (Option<CoverageFingerprint>, Option<String>) {
     let Some(mut coverage) = scopes.get(key).cloned() else {
         return (
-            None,
+            Some(CoverageFingerprint {
+                files: Vec::new(),
+                fingerprint: String::new(),
+                expected_fingerprint: expected.map(str::to_owned),
+                baseline_matches: None,
+            }),
             expected.map(|_| {
                 format!(
                     "coverage fingerprint unavailable for {}",

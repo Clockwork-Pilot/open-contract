@@ -15,7 +15,7 @@ pub(crate) fn execute_dataset() -> Result<usize, String> {
         if capture_path.is_some() {
             unsafe { profile::reset_counters() };
         }
-        validate(case)?;
+        validate(case).map_err(|error| format!("CLI dataset case {}: {error}", case.id))?;
         #[cfg(coverage)]
         if capture_path.is_some() {
             snapshots.push((case.id.clone(), profile::snapshot()?));
@@ -273,6 +273,45 @@ fn validate(case: &DatasetCase) -> Result<(), String> {
             .map_err(|error| format!("CLI coverage report is not JSON: {error}"))?;
         actual_value["coverage_report"] = report;
     }
+    if let Some(fragments) = expected
+        .as_object_mut()
+        .and_then(|expected| expected.remove("coverage_report_contains"))
+    {
+        let report = actual_value
+            .get("coverage_report")
+            .ok_or("coverage_report_contains requires coverage_report")?;
+        let report = serde_json::to_string(report)
+            .map_err(|error| format!("cannot serialize CLI coverage report: {error}"))?;
+        for fragment in fragments
+            .as_array()
+            .ok_or("expected.coverage_report_contains must be an array")?
+        {
+            let fragment = fragment
+                .as_str()
+                .ok_or("expected.coverage_report_contains entries must be strings")?;
+            if !report.contains(fragment) {
+                return Err(format!("CLI coverage report did not contain {fragment:?}"));
+            }
+        }
+    }
+    if let Some(fragments) = expected
+        .as_object_mut()
+        .and_then(|expected| expected.remove("stdout_contains_all"))
+    {
+        let fragments = fragments
+            .as_array()
+            .ok_or("expected.stdout_contains_all must be an array")?;
+        for fragment in fragments {
+            let fragment = fragment
+                .as_str()
+                .ok_or("expected.stdout_contains_all entries must be strings")?;
+            if !normalized_stdout.contains(fragment) {
+                return Err(format!(
+                    "CLI stdout did not contain {fragment:?}; actual stdout: {normalized_stdout:?}"
+                ));
+            }
+        }
+    }
     if expected.get("updated_dataset").is_some() {
         let dataset_path = input
             .get("dataset_path")
@@ -390,6 +429,15 @@ fn valid_coverage_report() -> Value {
                     "uncovered_lines": []
                 }]
             },
+            "case_fingerprints": [{
+                "case_id": "case",
+                "step_id": null,
+                "expected_fingerprint": "0123456789abcdef0123456789abcdef",
+                "observed_fingerprint": "0123456789abcdef0123456789abcdef",
+                "baseline_matches": true,
+                "status": "matched",
+                "files": [{"path": "src/validator.py", "covered_lines": [1]}]
+            }],
             "supplemental_tests": null,
             "native_report": null
         }]

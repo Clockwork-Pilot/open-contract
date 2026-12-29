@@ -1,8 +1,7 @@
 use runner_batch::{
-    has_open_contract_filename,
-    run_contract_tree_with_fingerprint_mode_and_nested_contracts_and_coverage_html,
-    show_isolation_plan, AdapterBatch, BatchAdapter, BatchReport, ContractBatch, FingerprintMode,
-    ManifestBatchAdapter,
+    has_open_contract_filename, run_contract_tree_with_options_and_isolation_paths,
+    show_isolation_plan_with_path_options, AdapterBatch, BatchAdapter, BatchReport, ContractBatch,
+    FingerprintMode, IsolationPathOptions, ManifestBatchAdapter,
 };
 use runner_errors::ContractError;
 use runner_isolation::{auto_backend, Backend, StagedTree};
@@ -64,7 +63,7 @@ fn run(mut args: impl Iterator<Item = String>, stdout: &mut String) -> Result<()
         return Ok(());
     }
     if subcommand.as_deref() != Some("run-manifest") {
-        return Err((2, "usage: contract-runner <run-manifest|show-isolation-plan|show-interface-map> <manifest-path> [--format <tree|class>] [--output <path>] [--isolation <auto|tempdir|none|bwrap|landlock>] [--isolation-runtime <path>] [--coverage-report <path>] [--coverage-html <directory>] [--disable-fingerprints|--update-fingerprints] [--no-nested-contracts]".into()).into());
+        return Err((2, "usage: contract-runner <run-manifest|show-isolation-plan|show-interface-map> <manifest-path> [--format <tree|class>] [--output <path>] [--isolation <auto|tempdir|none|bwrap|landlock>] [--isolation-runtime <path>] [--isolation-read-path <path>] [--isolation-write-path <path>] [--isolation-ignore-missing-paths] [--coverage-report <path>] [--coverage-html <directory>] [--disable-fingerprints|--update-fingerprints] [--no-nested-contracts]".into()).into());
     }
     let manifest = PathBuf::from(args.next().ok_or((2, "missing manifest path".into()))?);
     if !has_open_contract_filename(&manifest) {
@@ -81,6 +80,7 @@ fn run(mut args: impl Iterator<Item = String>, stdout: &mut String) -> Result<()
     let mut disable_fingerprints = false;
     let mut update_fingerprints = false;
     let mut include_nested_contracts = true;
+    let mut isolation_paths = IsolationPathOptions::default();
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--isolation" => {
@@ -106,6 +106,15 @@ fn run(mut args: impl Iterator<Item = String>, stdout: &mut String) -> Result<()
                         .ok_or((2, "missing isolation runtime path".into()))?,
                 ));
             }
+            "--isolation-read-path" => isolation_paths.read.push(
+                args.next()
+                    .ok_or((2, "missing isolation read path".into()))?,
+            ),
+            "--isolation-write-path" => isolation_paths.write.push(
+                args.next()
+                    .ok_or((2, "missing isolation write path".into()))?,
+            ),
+            "--isolation-ignore-missing-paths" => isolation_paths.ignore_missing = true,
             "--disable-fingerprints" => disable_fingerprints = true,
             "--update-fingerprints" => update_fingerprints = true,
             "--no-nested-contracts" => include_nested_contracts = false,
@@ -174,13 +183,14 @@ fn run(mut args: impl Iterator<Item = String>, stdout: &mut String) -> Result<()
             Ok::<PathBuf, ContractError>(working_directory.join(directory))
         })
         .transpose()?;
-    let report = run_contract_tree_with_fingerprint_mode_and_nested_contracts_and_coverage_html(
+    let report = run_contract_tree_with_options_and_isolation_paths(
         manifest,
         backend,
         isolation_runtime,
         fingerprint_mode,
         include_nested_contracts,
         coverage_html.as_deref(),
+        isolation_paths,
         &ProgressManifestBatchAdapter,
     )
     .map_err(|error| ContractError::from((2, error)).context("contract execution"))?;
@@ -317,7 +327,7 @@ fn collect_interface_contracts(
         contracts.push(plan.clone());
         for nested in &plan.manifest.nested_contracts {
             let path = resolve_nested_manifest_path(&plan.package_root, nested)?; // dataset-coverage-exclude: the root manifest planner already validates every nested path; only a concurrent filesystem change can fail this recheck
-            let child = ManifestPlan::load(path)?;
+            let child = ManifestPlan::load(&path)?;
             let child_index = visit(child, stack, indexes, contracts, edges)?;
             if !edges.contains(&(index, child_index)) {
                 edges.push((index, child_index));
@@ -547,6 +557,7 @@ fn show_plan(mut args: impl Iterator<Item = String>) -> Result<String, ContractE
     let manifest = PathBuf::from(args.next().ok_or((2, "missing manifest path".into()))?);
     let mut backend = None;
     let mut isolation_runtime = None;
+    let mut isolation_paths = IsolationPathOptions::default();
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--isolation" => {
@@ -560,6 +571,15 @@ fn show_plan(mut args: impl Iterator<Item = String>) -> Result<String, ContractE
                         .ok_or((2, "missing isolation runtime path".into()))?,
                 ));
             }
+            "--isolation-read-path" => isolation_paths.read.push(
+                args.next()
+                    .ok_or((2, "missing isolation read path".into()))?,
+            ),
+            "--isolation-write-path" => isolation_paths.write.push(
+                args.next()
+                    .ok_or((2, "missing isolation write path".into()))?,
+            ),
+            "--isolation-ignore-missing-paths" => isolation_paths.ignore_missing = true,
             other => return Err((2, format!("unknown argument: {other}")).into()),
         }
     }
@@ -583,8 +603,13 @@ fn show_plan(mut args: impl Iterator<Item = String>) -> Result<String, ContractE
         )
             .into());
     }
-    let mut output = show_isolation_plan(manifest, backend, isolation_runtime)
-        .map_err(|error| ContractError::from((2, error)).context("isolation plan"))?;
+    let mut output = show_isolation_plan_with_path_options(
+        manifest,
+        backend,
+        isolation_runtime,
+        isolation_paths,
+    )
+    .map_err(|error| ContractError::from((2, error)).context("isolation plan"))?;
     write_auto_selection(&mut output, backend, auto_attempts.as_deref());
     Ok(output)
 }
@@ -682,6 +707,7 @@ pub fn write_adapter_coverage_reports(
                 },
                 "union": union_coverage,
                 "aggregate": aggregate_coverage,
+                "case_fingerprints": case_fingerprint_json(report, &record.contract),
                 "coverage_entities": record.coverage_entities,
                 "supplemental_tests": record.additional_test_coverage,
                 "native_report": record.native_report,
@@ -696,6 +722,71 @@ pub fn write_adapter_coverage_reports(
             2,
             format!("cannot write coverage report {}: {error}", path.display()),
         ))
+    })
+}
+
+fn case_fingerprint_json(report: &BatchReport, contract: &str) -> Vec<Value> {
+    let mut scopes = Vec::new();
+    for result in report
+        .results
+        .iter()
+        .filter(|result| result.contract == contract)
+    {
+        // A sequence has its own aggregate case scope in addition to the
+        // individually fingerprinted steps. Keep both in the report so a
+        // failing step does not erase the coverage gathered for the case.
+        scopes.push(fingerprint_scope_json(
+            &result.case_id,
+            None,
+            result.coverage.as_ref(),
+        ));
+        for step in &result.steps {
+            scopes.push(fingerprint_scope_json(
+                &result.case_id,
+                Some(&step.id),
+                step.coverage.as_ref(),
+            ));
+        }
+    }
+    scopes
+}
+
+fn fingerprint_scope_json(
+    case_id: &str,
+    step_id: Option<&str>,
+    coverage: Option<&runner_batch::CoverageFingerprint>,
+) -> Value {
+    let (expected, observed, baseline_matches, status, files) = match coverage {
+        Some(coverage) => {
+            let observed = (!coverage.files.is_empty()).then_some(coverage.fingerprint.as_str());
+            let status = match coverage.baseline_matches {
+                Some(true) => "matched",
+                Some(false) => "mismatch",
+                None if observed.is_some() => "unbaselined",
+                None => "unavailable",
+            };
+            (
+                coverage.expected_fingerprint.as_deref(),
+                observed,
+                coverage.baseline_matches,
+                status,
+                coverage
+                    .files
+                    .iter()
+                    .map(|file| json!({"path": file.path, "covered_lines": file.lines}))
+                    .collect::<Vec<_>>(),
+            )
+        }
+        None => (None, None, None, "unavailable", Vec::new()),
+    };
+    json!({
+        "case_id": case_id,
+        "step_id": step_id,
+        "expected_fingerprint": expected,
+        "observed_fingerprint": observed,
+        "baseline_matches": baseline_matches,
+        "status": status,
+        "files": files,
     })
 }
 
@@ -1041,8 +1132,49 @@ fn concise_summary(report: &BatchReport) -> String {
             "    actual: {}\n",
             result.output.as_ref().unwrap_or(&Value::Null)
         ));
+        if let Some(coverage) = &result.coverage {
+            append_fingerprint_summary(&mut output, &result.case_id, None, coverage);
+        }
+        for step in &result.steps {
+            if !step.passed {
+                if let Some(coverage) = &step.coverage {
+                    append_fingerprint_summary(
+                        &mut output,
+                        &result.case_id,
+                        Some(&step.id),
+                        coverage,
+                    );
+                }
+            }
+        }
     }
     output
+}
+
+fn append_fingerprint_summary(
+    output: &mut String,
+    case_id: &str,
+    step_id: Option<&str>,
+    coverage: &runner_batch::CoverageFingerprint,
+) {
+    if coverage.baseline_matches != Some(false) {
+        return;
+    }
+    let subject = step_id
+        .map(|step| format!("{case_id}/{step}"))
+        .unwrap_or_else(|| case_id.to_owned());
+    output.push_str(&format!(
+        "    Coverage fingerprint {subject}: expected {}, observed {}\n",
+        coverage
+            .expected_fingerprint
+            .as_deref()
+            .unwrap_or("<missing>"),
+        coverage.fingerprint
+    ));
+    output.push_str(&format!(
+        "      covered: {}\n",
+        format_covered_lines(&coverage.files)
+    ));
 }
 
 fn report_passed(report: &BatchReport) -> usize {

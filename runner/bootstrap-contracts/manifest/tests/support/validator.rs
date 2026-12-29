@@ -2,7 +2,6 @@ use bootstrap_dataset_harness::{run_dataset, DatasetCase};
 use runner_manifest::{is_allowed, validate_package_path, ManifestPlan};
 use runner_verification::match_output;
 use serde_json::{json, Value};
-use std::fs;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
@@ -102,7 +101,7 @@ fn validate_case(package: &PathBuf, case: &DatasetCase) -> Result<(), String> {
             let path = input["path"]
                 .as_str()
                 .ok_or_else(|| "input.path must be a string".to_string())?;
-            ManifestPlan::load(path).is_ok()
+            ManifestPlan::load(std::path::Path::new(path)).is_ok()
         }
         other => return Err(format!("unknown operation {other:?}")),
     };
@@ -471,7 +470,37 @@ fn run_manifest_case(input: &Value, setup_case: Option<&str>) -> Result<bool, St
     }
     std::fs::write(manifest_root.join("contract.yaml"), manifest)
         .map_err(|error| error.to_string())?;
-    let result = ManifestPlan::load(&manifest_root.join("contract.yaml"));
+    let manifest_path = manifest_root.join("contract.yaml");
+    let result = if let Some(replacements) = input["path_replacements"].as_object() {
+        let mut resolver = |raw: &str| {
+            if input["resolver_error_on"].as_str() == Some(raw) {
+                return Err("filesystem path resolver rejected value".to_owned());
+            }
+            let mut resolved = raw.to_owned();
+            for (key, value) in replacements {
+                let value = value
+                    .as_str()
+                    .ok_or_else(|| format!("path replacement {key:?} must be a string"))?;
+                resolved = resolved.replace(&format!("${{{key}}}"), value);
+            }
+            Ok(resolved)
+        };
+        ManifestPlan::load_with_path_resolver(&manifest_path, &mut resolver)
+    } else {
+        ManifestPlan::load(&manifest_path)
+    };
+    if let Some(plan) = result.as_ref().ok() {
+        if input["expected_resolved_read"].is_array() {
+            if json!(plan.manifest.filesystem.read) != input["expected_resolved_read"]
+                || json!(plan.manifest.filesystem.write) != input["expected_resolved_write"]
+            {
+                return Err(format!(
+                    "resolved filesystem paths differ: read={:?}, write={:?}",
+                    plan.manifest.filesystem.read, plan.manifest.filesystem.write
+                ));
+            }
+        }
+    }
     if setup_case == Some("coverage-source-directory-filters-python-bytecode") {
         let plan = result
             .as_ref()

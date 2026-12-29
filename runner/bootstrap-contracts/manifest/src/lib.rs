@@ -24,6 +24,10 @@ pub struct Manifest {
     pub directories: BTreeMap<String, String>,
     #[serde(default)]
     pub execution: Option<ExecutionCommand>,
+    /// Contract-owned environment values for setup and execution. Values may
+    /// reference other declared or external environment values at runtime.
+    #[serde(default)]
+    pub environment: BTreeMap<String, String>,
     #[serde(default)]
     pub language_adapter: Option<String>,
     pub filesystem: FileSystem,
@@ -114,7 +118,17 @@ pub struct ManifestPlan {
 
 impl ManifestPlan {
     pub fn load(path: impl AsRef<Path>) -> Result<Self, String> {
-        Self::load_path(path.as_ref())
+        Self::load_path(path.as_ref(), &mut identity_path_resolver)
+    }
+
+    /// Load a manifest after the runtime layer resolves its filesystem policy
+    /// values. The manifest crate owns validation; interpolation stays with
+    /// the caller that assembled the runtime environment.
+    pub fn load_with_path_resolver(
+        path: &Path,
+        resolve_path: &mut dyn FnMut(&str) -> Result<String, String>,
+    ) -> Result<Self, String> {
+        Self::load_path(path, resolve_path)
     }
 
     /// Validate paths deferred during planning once the declared setup has run.
@@ -137,7 +151,10 @@ impl ManifestPlan {
         Ok(())
     }
 
-    fn load_path(path: &Path) -> Result<Self, String> {
+    fn load_path(
+        path: &Path,
+        resolve_path: &mut dyn FnMut(&str) -> Result<String, String>,
+    ) -> Result<Self, String> {
         let manifest_path = canonicalize_path(path)?;
         let mut package_root = manifest_path.clone();
         package_root.pop();
@@ -154,6 +171,18 @@ impl ManifestPlan {
         }
         if manifest.name.trim().is_empty() {
             return Err("manifest name must be non-empty".into());
+        }
+        for path in &mut manifest.filesystem.read {
+            match resolve_path(path) {
+                Ok(resolved) => *path = resolved,
+                Err(error) => return Err(error), // dataset-coverage-exclude-line: resolver rejection is exercised by rejects-filesystem-read-path-resolver-error
+            }
+        }
+        for path in &mut manifest.filesystem.write {
+            match resolve_path(path) {
+                Ok(resolved) => *path = resolved,
+                Err(error) => return Err(error), // dataset-coverage-exclude-line: resolver rejection is exercised by rejects-filesystem-write-path-resolver-error
+            }
         }
         validate_directory_aliases(&package_root, &manifest.directories)?;
         for dataset in &mut manifest.datasets {
@@ -371,6 +400,10 @@ pub fn resolve_nested_manifest_path(package_root: &Path, raw: &str) -> Result<Pa
         ));
     }
     Ok(resolved)
+}
+
+fn identity_path_resolver(value: &str) -> Result<String, String> {
+    Ok(value.to_owned())
 }
 
 fn validate_directory_aliases(

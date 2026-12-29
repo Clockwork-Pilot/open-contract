@@ -50,7 +50,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "0c376edeee09b4d49d7c375d850d01e1"
+      "coverage_fingerprint": "442c789de5b532e5cd4a744d87beaaff"
     },
     {
       "id": "manifest-adapter-missing-execution",
@@ -73,7 +73,7 @@
         }
       },
       "expected": {},
-      "coverage_fingerprint": "32db2f377ff8de9ec37928753a740a4a",
+      "coverage_fingerprint": "292e65bf80cc51b92b087a49dd9d4969",
       "predicate": "contains(.error, 'missing execution.command')"
     },
     {
@@ -101,7 +101,7 @@
         ]
       },
       "expected": {},
-      "coverage_fingerprint": "2caa13514d97d07c9c17cdc82124f29f",
+      "coverage_fingerprint": "d0d851fad1558359c96188fc0a626fb4",
       "predicate": "contains(.error, 'execution.command failed')"
     },
     {
@@ -129,7 +129,7 @@
         ]
       },
       "expected": {},
-      "coverage_fingerprint": "489fb70bf3d0a7d0777ff78bdad0e9de",
+      "coverage_fingerprint": "57ccb3564a2c7c6847d463071ce3c3dc",
       "predicate": "contains(.error, 'invalid batch JSON')"
     },
     {
@@ -157,7 +157,7 @@
         ]
       },
       "expected": {},
-      "coverage_fingerprint": "a4f3c0682c28aa5140b38908ac8cc3bb",
+      "coverage_fingerprint": "09e20ab78051e917dff76f229092e94f",
       "predicate": "contains(.error, 'stdout diagnostic')"
     },
     {
@@ -185,7 +185,7 @@
         ]
       },
       "expected": {},
-      "coverage_fingerprint": "24507f26ca8ea7862c902a1f97363123",
+      "coverage_fingerprint": "3e5a47a8c05f8c09ac980a905d74a0c4",
       "predicate": "contains(.error, 'stderr diagnostic')"
     },
     {
@@ -214,7 +214,7 @@
       },
       "expected": {},
       "predicate": "contains(.error, 'invalid batch data')",
-      "coverage_fingerprint": "00fac08d2cc8a980b9fb64fd1ec4372a"
+      "coverage_fingerprint": "b60c8ff1717349c258738b45b3033b70"
     },
     {
       "id": "manifest-adapter-returns-invalid-coverage-data",
@@ -242,7 +242,7 @@
       },
       "expected": {},
       "predicate": "contains(.error, 'every covered line must be executable')",
-      "coverage_fingerprint": "4ac3f3cf6eb8b2b754f1543d95325311"
+      "coverage_fingerprint": "b2b0f42235cc5af8c19d5c3ba3ed4b3e"
     },
     {
       "id": "manifest-adapter-returns-no-results",
@@ -269,7 +269,7 @@
         ]
       },
       "expected": {},
-      "coverage_fingerprint": "dd7573395b9b252c47e99414f61bb412",
+      "coverage_fingerprint": "39dac0623b5a4182e436df9965c193c3",
       "predicate": "contains(.error, 'returned no batch results')"
     },
     {
@@ -296,7 +296,7 @@
         }
       },
       "expected": {},
-      "coverage_fingerprint": "1ee144e650e0f521c0d5bdd2f433bba2",
+      "coverage_fingerprint": "06044766f4f461b97d47c9c328c962e6",
       "predicate": "contains(.error, 'No such file or directory')"
     }
   ]

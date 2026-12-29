@@ -1,5 +1,6 @@
-use runner_isolation::{Backend, StagedTree};
+use runner_isolation::{resolve_setup_command, Backend, StagedTree};
 use runner_manifest::ManifestPlan;
+use std::collections::BTreeMap;
 use std::path::Path;
 
 fn package(temp: &Path, name: &str, filesystem: &str, files: &str) -> ManifestPlan {
@@ -13,7 +14,7 @@ fn package(temp: &Path, name: &str, filesystem: &str, files: &str) -> ManifestPl
             temp.join("contract.yaml"),
             format!("version: '1'\nname: {name}\ndatasets: [dataset.json]\ncoverage_sources: [validator.py]\n{files}filesystem: {filesystem}\n"),
         ).unwrap();
-    ManifestPlan::load(temp.join("contract.yaml")).unwrap()
+    ManifestPlan::load(&temp.join("contract.yaml")).unwrap()
 }
 
 #[test]
@@ -32,7 +33,7 @@ fn isolation_contract_dataset_is_staged_under_a_fresh_root() {
             "version: '1'\nname: isolation-fixture\ndatasets: [dataset.json]\ncoverage_sources: [validator.py]\nfilesystem: {read: [dataset.json, validator.py], write: [reports]}\n",
         )
         .unwrap();
-    let plan = ManifestPlan::load(temp.path().join("contract.yaml")).unwrap();
+    let plan = ManifestPlan::load(&temp.path().join("contract.yaml")).unwrap();
     let first = StagedTree::create(&plan).unwrap();
     let second = StagedTree::create(&plan).unwrap();
     assert_ne!(first.root, second.root);
@@ -70,7 +71,7 @@ fn manifest_selected_language_adapter_runtime_is_available_without_filesystem_mo
         "version: '1'\nname: adapter-runtime-fixture\ndatasets: [dataset.json]\ncoverage_sources: [validator.py]\nlanguage_adapter: adapter/runtime.yaml\nexecution: {command: [python3, -c, 'import os,pathlib; print(pathlib.Path(os.environ[\"ADAPTER_RUNTIME_ROOT\"], \"adapter.py\").read_text())']}\nfilesystem: {read: [dataset.json, validator.py], write: []}\n",
     )
     .unwrap();
-    let manifest = ManifestPlan::load(temp.path().join("contract.yaml")).unwrap();
+    let manifest = ManifestPlan::load(&temp.path().join("contract.yaml")).unwrap();
     let tree = StagedTree::create(&manifest).unwrap();
     let output = tree
         .run_command_at(
@@ -90,6 +91,69 @@ fn manifest_selected_language_adapter_runtime_is_available_without_filesystem_mo
         "adapter-runtime-ok"
     );
     assert!(!tree.read.iter().any(|path| path.contains("adapter/src")));
+}
+
+#[test]
+fn runtime_environment_layers_resolve_manifest_adapter_and_external_values() {
+    let temp = tempfile::tempdir().unwrap();
+    let runtime = temp.path().join("isolation.yaml");
+    std::fs::write(
+        &runtime,
+        "version: 1\nread_only: []\nenvironment: {ISOLATION_VALUE: isolated}\n",
+    )
+    .unwrap();
+    let adapter = temp.path().join("adapter");
+    std::fs::create_dir_all(&adapter).unwrap();
+    std::fs::write(adapter.join("entry.py"), "pass\n").unwrap();
+    let adapter_manifest = adapter.join("runtime.yaml");
+    std::fs::write(
+        &adapter_manifest,
+        "version: 1\nentrypoint: entry.py\nfiles: [entry.py]\nenvironment: {ADAPTER_VALUE: '${ISOLATION_VALUE}-adapter'}\n",
+    )
+    .unwrap();
+    let prior = std::env::var_os("OPEN_CONTRACT_TEST_EXTERNAL_LAYER");
+    std::env::set_var("OPEN_CONTRACT_TEST_EXTERNAL_LAYER", "external");
+    let contract = BTreeMap::from([
+        (
+            "CONTRACT_VALUE".into(),
+            "${ADAPTER_VALUE}-${OPEN_CONTRACT_TEST_EXTERNAL_LAYER}".into(),
+        ),
+        ("SECOND_VALUE".into(), "${CONTRACT_VALUE}/tail".into()),
+    ]);
+    let (command, environment) = resolve_setup_command(
+        Backend::Landlock,
+        &["/bin/echo".into(), "${SECOND_VALUE}".into()],
+        Some(&runtime),
+        Some(&adapter_manifest),
+        &contract,
+    )
+    .unwrap();
+    match prior {
+        Some(value) => std::env::set_var("OPEN_CONTRACT_TEST_EXTERNAL_LAYER", value),
+        None => std::env::remove_var("OPEN_CONTRACT_TEST_EXTERNAL_LAYER"),
+    }
+    assert_eq!(command, ["/bin/echo", "isolated-adapter-external/tail"]);
+    assert_eq!(environment["CONTRACT_VALUE"], "isolated-adapter-external");
+    assert_eq!(
+        environment["SECOND_VALUE"],
+        "isolated-adapter-external/tail"
+    );
+}
+
+#[test]
+fn runtime_environment_rejects_cycles_and_unset_references() {
+    let cycle = BTreeMap::from([
+        ("FIRST".into(), "${SECOND}".into()),
+        ("SECOND".into(), "${FIRST}".into()),
+    ]);
+    let cycle_error =
+        resolve_setup_command(Backend::None, &["true".into()], None, None, &cycle).unwrap_err();
+    assert!(cycle_error.contains("environment variable reference cycle"));
+
+    let unset = BTreeMap::from([("VALUE".into(), "${OPEN_CONTRACT_TEST_UNSET_LAYER}".into())]);
+    let unset_error =
+        resolve_setup_command(Backend::None, &["true".into()], None, None, &unset).unwrap_err();
+    assert!(unset_error.contains("references unset environment variable"));
 }
 
 #[test]
@@ -156,7 +220,7 @@ fn isolation_rejects_nested_cycles_and_package_escape_symlinks() {
                 temp.path().join("contract.yaml"),
                 "version: '1'\nname: symlink-escape\ndatasets: [dataset.json]\ncoverage_sources: [validator.py]\nfilesystem: {read: [dataset.json, validator.py, escape], write: []}\n",
             ).unwrap();
-        let plan = ManifestPlan::load(temp.path().join("contract.yaml")).unwrap();
+        let plan = ManifestPlan::load(&temp.path().join("contract.yaml")).unwrap();
         std::fs::remove_dir_all(temp.path().join("escape")).unwrap();
         std::os::unix::fs::symlink(outside.path(), temp.path().join("escape")).unwrap();
         assert!(StagedTree::create(&plan).err().unwrap().contains("symlink"));

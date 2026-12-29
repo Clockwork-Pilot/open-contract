@@ -82,7 +82,7 @@ cases:
       report
 
       '
-  coverage_fingerprint: f9069c7c53e2bbd847887d80c61c6ee5
+  coverage_fingerprint: 174a78b04a515232f18836ce2773d73a
 - id: reports-coverage-write-failure
   setup: reports-coverage-write-failure
   input:
@@ -142,7 +142,7 @@ cases:
       (os error 21)
 
       '
-  coverage_fingerprint: a6d04b7bd56a0dbdf8a93d182b422446
+  coverage_fingerprint: 9cc09b552c0a683ddca05a308cdbb11b
 - id: reports-contract-execution-failure
   setup: reports-contract-execution-failure
   input:
@@ -201,7 +201,7 @@ cases:
       cli-command-that-does-not-exist: No such file or directory (os error 2)
 
       '
-  coverage_fingerprint: 6931544f2a64749e226a6b0f7ac03327
+  coverage_fingerprint: 98716828a431999163a90e43345fc3cc
 - id: reports-dataset-case-failure
   setup: reports-dataset-case-failure
   input:
@@ -283,7 +283,7 @@ cases:
     stderr: 'contract-runner: 2/3 dataset cases passed across 1 contract(s)
 
       '
-  coverage_fingerprint: 525bfbebefd01d23a103eb1c5338482a
+  coverage_fingerprint: 5e88b90f5b21aec0f93e5ccce5b37bf4
 - id: reports-supplemental-test-failure
   setup: reports-supplemental-test-failure
   input:
@@ -342,7 +342,7 @@ cases:
       report
 
       '
-  coverage_fingerprint: f64b3e4f2f797671485b2cfe80ce0abb
+  coverage_fingerprint: fa5e68a00132c6f50679aa7764deb5c2
 - id: reports-coverage-directory-creation-failure
   setup: reports-coverage-directory-creation-failure
   input:
@@ -402,7 +402,7 @@ cases:
       exists (os error 17)
 
       '
-  coverage_fingerprint: 274e9de7b0aff03acacad28245a3ee05
+  coverage_fingerprint: cbb388c51285feb225dfa833ab64556e
 - id: reports-validator-error-without-actual-output
   setup: reports-validator-error-without-actual-output
   input:
@@ -443,7 +443,7 @@ cases:
     stderr: 'contract-runner: 0/1 dataset cases passed across 1 contract(s)
 
       '
-  coverage_fingerprint: 525bfbebefd01d23a103eb1c5338482a
+  coverage_fingerprint: c88280f0dfc59c7a0abc1b55f57b9edc
 - id: reports-result-fingerprint-mismatch
   setup: reports-result-fingerprint-mismatch
   input:
@@ -482,15 +482,14 @@ cases:
       src/validator.py: "def validate(value):\n    return value\n"
   expected:
     exit_code: 1
-    stdout: "Isolation mode: none\nContracts executed:\n  cli-smoke-fixture: 0/1 cases\
-      \ passed\nDataset cases: 0/1 passed across 1 contract(s)\n  FAIL cli-smoke-fixture/echo:\
-      \ cli-smoke-fixture/echo: coverage fingerprint mismatch: expected 11111111111111111111111111111111,\
-      \ observed 404b1e07654ffe922eefb87f98c5a8a9\n    actual: {\"value\":7}\nCoverage\
-      \ report: coverage.json\n"
+    stdout_contains_all:
+    - 'Coverage fingerprint echo: expected 11111111111111111111111111111111, observed
+      404b1e07654ffe922eefb87f98c5a8a9'
+    - 'covered: src/validator.py:1'
     stderr: 'contract-runner: 0/1 dataset cases passed across 1 contract(s)
 
       '
-  coverage_fingerprint: 525bfbebefd01d23a103eb1c5338482a
+  coverage_fingerprint: 1446ce4aa61f1710fa74010197ce098c
 - id: reports-step-fingerprint-mismatch
   setup: reports-step-fingerprint-mismatch
   input:
@@ -531,15 +530,14 @@ cases:
       src/validator.py: "def validate(value):\n    return value\n"
   expected:
     exit_code: 1
-    stdout: "Isolation mode: none\nContracts executed:\n  cli-smoke-fixture: 0/1 cases\
-      \ passed\nDataset cases: 0/1 passed across 1 contract(s)\n  FAIL cli-smoke-fixture/sequence:\
-      \ cli-smoke-fixture/sequence step one: coverage fingerprint mismatch: expected\
-      \ 11111111111111111111111111111111, observed 404b1e07654ffe922eefb87f98c5a8a9\n\
-      \    actual: null\nCoverage report: coverage.json\n"
+    stdout_contains_all:
+    - 'Coverage fingerprint sequence/one: expected 11111111111111111111111111111111,
+      observed 404b1e07654ffe922eefb87f98c5a8a9'
+    - 'covered: src/validator.py:1'
     stderr: 'contract-runner: 0/1 dataset cases passed across 1 contract(s)
 
       '
-  coverage_fingerprint: 525bfbebefd01d23a103eb1c5338482a
+  coverage_fingerprint: 9ccd5710ee391ad2fe4a96cc5dc21eb9
 - id: reports-missing-coverage-scope
   setup: reports-missing-coverage-scope
   input:
@@ -603,7 +601,7 @@ cases:
     stderr: 'contract-runner: 0/3 dataset cases passed across 1 contract(s)
 
       '
-  coverage_fingerprint: 525bfbebefd01d23a103eb1c5338482a
+  coverage_fingerprint: 5f35b70459c23f25232d847a4996225c
 - id: reports-below-target-coverage-threshold
   setup: reports-below-target-coverage-threshold
   input:
@@ -696,7 +694,7 @@ cases:
       report
 
       '
-  coverage_fingerprint: 403458466d73a5aa3ceaf56fa0e6fdfa
+  coverage_fingerprint: 17cea851e1fcb950cc63b308438b842a
 - id: resolves-relative-coverage-scope-path
   setup: resolves-relative-coverage-scope-path
   input:
@@ -749,7 +747,7 @@ cases:
       \ unavailable\nDataset cases: 3/3 passed across 1 contract(s)\nCoverage report:\
       \ coverage.json\n"
     stderr: ''
-  coverage_fingerprint: c3aa19228fdb71255c90c746f623e462
+  coverage_fingerprint: c00ae087d614e127c57da2b24c03b78f
 - id: reports-invalid-coverage-schema-json
   input:
     invalid_coverage_schema: '{'
@@ -821,7 +819,7 @@ cases:
           percent: 0.0
           threshold_met: false
   predicate: contains(.stderr, 'coverage requirements not met')
-  coverage_fingerprint: 5d157f1f50a1b8bffe28ba61811ebf5e
+  coverage_fingerprint: aa4e9a3335593a3517621166f0fcae5c
 - id: reports-coverage-html-directory-creation-failure
   setup: reports-coverage-html-directory-creation-failure
   input:
@@ -885,4 +883,47 @@ cases:
   expected:
     exit_code: 2
   predicate: contains(.stderr, 'cannot create coverage HTML directory')
-  coverage_fingerprint: 9c4040a2a95455d91961a58b2e7a1ae5
+  coverage_fingerprint: b68f695102926d478f6a2c30b851de6a
+- id: failed-sequence-with-fingerprints-disabled
+  setup: failed-sequence-with-fingerprints-disabled
+  input:
+    args:
+    - run-manifest
+    - open-contract.yaml
+    - --isolation
+    - none
+    - --disable-fingerprints
+    files:
+      open-contract.yaml: 'version: ''1''
+
+        name: disabled-fingerprint-sequence
+
+        minimum_coverage_percent: 0
+
+        datasets: [dataset.json]
+
+        filesystem: {read: [dataset.json, adapter.py, src, public-interface.json],
+        write: []}
+
+        execution: {command: [python3, adapter.py]}
+
+        implementation: {sources: [src], interface: [public-interface.json]}
+
+        '
+      dataset.json: '{"version":1,"cases":[{"id":"call-fail","input":{"value":0},"expected":{"value":99},"interface_id":"validate"},{"id":"sequence","steps":[{"id":"pass","input":{"value":1},"expected":{"value":1},"interface_id":"validate"},{"id":"fail","input":{"value":2},"expected":{"value":99},"interface_id":"validate"}]}]}'
+      adapter.py: 'import json, sys
+
+        request=json.load(sys.stdin)
+
+        print(json.dumps({''results'':[{''key'':item[''key''],''output'':item[''input'']}
+        for item in request[''requests'']]}))
+
+        '
+      public-interface.json: '{"interface":{"functions":{"validate":{"parameters":{"value":"any"},"returns":"any"}}}}'
+      src/validator.py: 'def validate(value): return value'
+  expected:
+    exit_code: 1
+    stdout_contains_all:
+    - FAIL disabled-fingerprint-sequence/sequence
+    - step fail
+  coverage_fingerprint: 4b363c7e5055a8b282749f81e97b39a0

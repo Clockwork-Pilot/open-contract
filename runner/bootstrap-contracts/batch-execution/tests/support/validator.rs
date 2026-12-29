@@ -1,9 +1,10 @@
 use bootstrap_dataset_harness::{run_dataset, DatasetCase};
 use runner_batch::{
     load_dataset_with_schema, run_contract_tree, run_contract_tree_with_fingerprint_mode,
-    run_contract_tree_with_options, show_isolation_plan, AdapterBatch, AdapterResult, BatchAdapter,
-    ContractBatch, CoverageFile, CoverageScope, ExecutionKey, FingerprintMode,
-    ManifestBatchAdapter,
+    run_contract_tree_with_options, run_contract_tree_with_options_and_isolation_paths,
+    show_isolation_plan, show_isolation_plan_with_path_options, AdapterBatch, AdapterResult,
+    BatchAdapter, ContractBatch, CoverageFile, CoverageScope, ExecutionKey, FingerprintMode,
+    IsolationPathOptions, ManifestBatchAdapter,
 };
 use runner_isolation::{Backend, StagedTree};
 use runner_manifest::{DatasetDeclaration, FileSystem, Manifest, ManifestPlan};
@@ -185,10 +186,155 @@ fn validate_setup_before_dataset_validation(entry: &DatasetCase) -> Result<(), S
             .as_deref()
             == Some("x");
 
+    let setup_environment = package.join("setup-environment");
+    let environment_manifest = write_setup_order_manifest(
+        &setup_environment,
+        "setup-environment",
+        &[
+            "/bin/sh",
+            "-c",
+            "printf '%s' \"$BOOTSTRAP_VALUE\" > setup-value.txt",
+        ],
+        &[(
+            "dataset.json",
+            r#"{"version":1,"cases":[{"id":"environment","interface_id":"echo","input":{"value":1},"expected":{"value":1}}]}"#,
+        )],
+    )?;
+    let mut manifest: Value = serde_yaml::from_slice(
+        &fs::read(&environment_manifest).map_err(|error| error.to_string())?,
+    )
+    .map_err(|error| error.to_string())?;
+    manifest["environment"] = json!({
+        "BOOTSTRAP_VALUE": "manifest-${OPEN_CONTRACT_BOOTSTRAP_SETUP_EXTERNAL}"
+    });
+    manifest["execution"]["command"] = json!([
+        "/bin/sh",
+        "-c",
+        "printf '%s' \"${BOOTSTRAP_VALUE}\" > command-value.txt"
+    ]);
+    manifest["filesystem"]["write"] = json!([
+        "setup.marker",
+        "setup.count",
+        "setup-value.txt",
+        "command-value.txt"
+    ]);
+    fs::write(
+        &environment_manifest,
+        serde_json::to_vec_pretty(&manifest).map_err(|error| error.to_string())?,
+    )
+    .map_err(|error| error.to_string())?;
+    let prior = std::env::var_os("OPEN_CONTRACT_BOOTSTRAP_SETUP_EXTERNAL");
+    std::env::set_var("OPEN_CONTRACT_BOOTSTRAP_SETUP_EXTERNAL", "external");
+    let setup_environment_result = runner_batch::run_contract_tree_with_fingerprint_mode(
+        &environment_manifest,
+        Backend::None,
+        None,
+        FingerprintMode::Disabled,
+        &EnvironmentDatasetAdapter,
+    );
+    match prior {
+        Some(value) => std::env::set_var("OPEN_CONTRACT_BOOTSTRAP_SETUP_EXTERNAL", value),
+        None => std::env::remove_var("OPEN_CONTRACT_BOOTSTRAP_SETUP_EXTERNAL"),
+    }
+    let setup_received_manifest_environment = setup_environment_result.is_ok()
+        && fs::read_to_string(setup_environment.join("setup-value.txt"))
+            .ok()
+            .as_deref()
+            == Some("manifest-external");
+    let command_received_manifest_environment =
+        fs::read_to_string(setup_environment.join("command-value.txt"))
+            .ok()
+            .as_deref()
+            == Some("manifest-external");
+
+    let setup_missing_program = package.join("setup-missing-program");
+    let setup_missing_program_manifest = write_setup_order_manifest(
+        &setup_missing_program,
+        "setup-missing-program",
+        &["open-contract-missing-setup-command"],
+        &[("dataset.json", malformed)],
+    )?;
+    let setup_launch_failure_reported = run_contract_tree(
+        &setup_missing_program_manifest,
+        Backend::None,
+        &IdentityDatasetAdapter,
+    )
+    .err()
+    .is_some_and(|error| error.contains("execution.setup could not start"));
+
+    let setup_no_output = package.join("setup-no-output");
+    let setup_no_output_manifest = write_setup_order_manifest(
+        &setup_no_output,
+        "setup-no-output",
+        &["/bin/false"],
+        &[("dataset.json", malformed)],
+    )?;
+    let setup_empty_failure_reported = run_contract_tree(
+        &setup_no_output_manifest,
+        Backend::None,
+        &IdentityDatasetAdapter,
+    )
+    .err()
+    .is_some_and(|error| error.contains("command produced no stdout or stderr"));
+
+    let setup_stdout_failure = package.join("setup-stdout-failure");
+    let setup_stdout_failure_manifest = write_setup_order_manifest(
+        &setup_stdout_failure,
+        "setup-stdout-failure",
+        &["/bin/sh", "-c", "printf setup-output; exit 1"],
+        &[("dataset.json", malformed)],
+    )?;
+    let setup_stdout_failure_reported = run_contract_tree(
+        &setup_stdout_failure_manifest,
+        Backend::None,
+        &IdentityDatasetAdapter,
+    )
+    .err()
+    .is_some_and(|error| error.contains("setup-output"));
+
+    let setup_unset_environment = package.join("setup-unset-environment");
+    let setup_unset_manifest = write_setup_order_manifest(
+        &setup_unset_environment,
+        "setup-unset-environment",
+        &["/bin/true"],
+        &[("dataset.json", malformed)],
+    )?;
+    let mut unset_manifest: Value = serde_yaml::from_slice(
+        &fs::read(&setup_unset_manifest).map_err(|error| error.to_string())?,
+    )
+    .map_err(|error| error.to_string())?;
+    unset_manifest["environment"] = json!({
+        "BOOTSTRAP_VALUE": "${OPEN_CONTRACT_BOOTSTRAP_SETUP_UNSET}"
+    });
+    fs::write(
+        &setup_unset_manifest,
+        serde_json::to_vec_pretty(&unset_manifest).map_err(|error| error.to_string())?,
+    )
+    .map_err(|error| error.to_string())?;
+    let unset_prior = std::env::var_os("OPEN_CONTRACT_BOOTSTRAP_SETUP_UNSET");
+    std::env::remove_var("OPEN_CONTRACT_BOOTSTRAP_SETUP_UNSET");
+    let setup_unset_error_reported = run_contract_tree(
+        &setup_unset_manifest,
+        Backend::None,
+        &IdentityDatasetAdapter,
+    )
+    .err()
+    .is_some_and(|error| error.contains("references unset environment variable"));
+    match unset_prior {
+        Some(value) => std::env::set_var("OPEN_CONTRACT_BOOTSTRAP_SETUP_UNSET", value),
+        None => std::env::remove_var("OPEN_CONTRACT_BOOTSTRAP_SETUP_UNSET"),
+    }
+
     let actual = json!({
         "setup_ran_before_invalid_dataset": setup_ran_before_invalid_dataset,
         "setup_failure_preempted_dataset_validation": setup_failure_preempted_dataset_validation,
         "setup_invoked_once_for_multiple_datasets": setup_invoked_once_for_multiple_datasets,
+        "setup_received_manifest_environment": setup_received_manifest_environment,
+        "command_received_manifest_environment": command_received_manifest_environment,
+        "setup_launch_failure_reported": setup_launch_failure_reported,
+        "setup_empty_failure_reported": setup_empty_failure_reported,
+        "setup_stdout_failure_reported": setup_stdout_failure_reported,
+        "setup_unset_error_reported": setup_unset_error_reported,
     });
     check_public_output(
         &actual,
@@ -588,6 +734,9 @@ fn validate_dataset_entry_with_adapter(
         }
     }
     let manifest_path = package.join("contract.yaml");
+    if let Some(adapter_runtime) = input["adapter_runtime_yaml"].as_str() {
+        write(package.join("adapter-runtime.yaml"), adapter_runtime)?;
+    }
     let manifest_source = input["manifest_yaml"].as_str().map_or_else(
         || serde_yaml::to_string(&manifest).map_err(|error| error.to_string()),
         |source| Ok(source.to_owned()),
@@ -599,7 +748,9 @@ fn validate_dataset_entry_with_adapter(
         fs::create_dir_all(package.join("support"))
             .map_err(|error| format!("create support directory fixture: {error}"))?;
     }
-    write(manifest_path.clone(), &manifest_source)?;
+    if input["manifest_missing"] != true {
+        write(manifest_path.clone(), &manifest_source)?;
+    }
 
     if input["operation"].as_str() == Some("coverage-html-report") {
         let html_root = package.join("coverage-html");
@@ -661,6 +812,80 @@ fn validate_dataset_entry_with_adapter(
         return check_public_output(&actual, expected, entry.predicate.as_deref());
     }
 
+    if input["operation"].as_str() == Some("run-contract-tree")
+        && input.get("isolation_path_options").is_some()
+    {
+        let backend = match input["backend"].as_str().unwrap_or("none") {
+            "tempdir" => Backend::TempDir,
+            "none" => Backend::None,
+            "bubblewrap" => Backend::Bubblewrap,
+            "landlock" => Backend::Landlock,
+            _ => return Err("run-contract-tree requires a supported backend".into()),
+        };
+        let options = &input["isolation_path_options"];
+        let read = options["read"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|path| {
+                path.as_str()
+                    .ok_or("read path must be a string")
+                    .map(str::to_owned)
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        let write_paths = options["write"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|path| {
+                path.as_str()
+                    .ok_or("write path must be a string")
+                    .map(str::to_owned)
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        let skip_create = options["do_not_create"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .collect::<std::collections::HashSet<_>>();
+        for path in read.iter().chain(write_paths.iter()) {
+            if skip_create.contains(path.as_str()) {
+                continue;
+            }
+            let path = package.join(path);
+            if path.extension().is_some() {
+                if let Some(parent) = path.parent() {
+                    fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+                }
+                if !path.exists() {
+                    write(path, "grant fixture")?;
+                }
+            } else {
+                fs::create_dir_all(path).map_err(|error| error.to_string())?;
+            }
+        }
+        let result = run_contract_tree_with_options_and_isolation_paths(
+            &manifest_path,
+            backend,
+            None,
+            FingerprintMode::Disabled,
+            false,
+            None,
+            IsolationPathOptions {
+                read,
+                write: write_paths,
+                ignore_missing: options["ignore_missing"] == true,
+            },
+            adapter,
+        );
+        let actual = match result {
+            Ok(_) => json!({"executed": true}),
+            Err(error) => json!({"executed": false, "error": error}),
+        };
+        return check_public_output(&actual, expected, entry.predicate.as_deref());
+    }
+
     if input["operation"].as_str() == Some("show-isolation-plan") {
         let backend = match input["backend"].as_str() {
             Some("tempdir") => Backend::TempDir,
@@ -670,9 +895,67 @@ fn validate_dataset_entry_with_adapter(
             _ => return Err("show-isolation-plan requires a supported backend".into()),
         };
         let isolation_runtime = input["isolation_runtime"].as_str().map(PathBuf::from);
-        let actual = match show_isolation_plan(&manifest_path, backend, isolation_runtime) {
-            Ok(output) => json!({"plan": output}),
-            Err(error) => json!({"error": error}),
+        let actual = if let Some(path_options) = input.get("isolation_path_options") {
+            let read = path_options["read"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|path| {
+                    path.as_str()
+                        .ok_or("read path must be a string")
+                        .map(str::to_owned)
+                })
+                .collect::<Result<Vec<_>, _>>()?;
+            let write_paths = path_options["write"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|path| {
+                    path.as_str()
+                        .ok_or("write path must be a string")
+                        .map(str::to_owned)
+                })
+                .collect::<Result<Vec<_>, _>>()?;
+            let skip_create = path_options["do_not_create"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                .collect::<std::collections::HashSet<_>>();
+            for path in read.iter().chain(write_paths.iter()) {
+                if skip_create.contains(path.as_str()) {
+                    continue;
+                }
+                let path = package.join(path);
+                if path.extension().is_some() {
+                    if let Some(parent) = path.parent() {
+                        fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+                    }
+                    if !path.exists() {
+                        write(path, "grant fixture")?;
+                    }
+                } else {
+                    fs::create_dir_all(path).map_err(|error| error.to_string())?;
+                }
+            }
+            match show_isolation_plan_with_path_options(
+                &manifest_path,
+                backend,
+                isolation_runtime,
+                IsolationPathOptions {
+                    read,
+                    write: write_paths,
+                    ignore_missing: path_options["ignore_missing"] == true,
+                },
+            ) {
+                Ok(output) => json!({"plan": output}),
+                Err(error) => json!({"error": error}),
+            }
+        } else {
+            match show_isolation_plan(&manifest_path, backend, isolation_runtime) {
+                Ok(output) => json!({"plan": output}),
+                Err(error) => json!({"error": error}),
+            }
         };
         return check_public_output(&actual, expected, entry.predicate.as_deref());
     }
@@ -767,6 +1050,7 @@ fn validate_nested_manifest_filename_fixture(
             directories: Default::default(),
             minimum_coverage_percent: 100.0,
             execution: None,
+            environment: Default::default(),
             language_adapter: None,
             filesystem: FileSystem {
                 read: Vec::new(),
@@ -1571,6 +1855,40 @@ impl BatchAdapter for IdentityDatasetAdapter {
                 ..AdapterBatch::default()
             })
             .collect())
+    }
+}
+
+struct EnvironmentDatasetAdapter;
+
+impl BatchAdapter for EnvironmentDatasetAdapter {
+    fn execute_tree(
+        &self,
+        tree: &StagedTree,
+        backend: Backend,
+        batches: &[ContractBatch],
+    ) -> Result<Vec<AdapterBatch>, String> {
+        for batch in batches {
+            let execution = batch
+                .manifest
+                .manifest
+                .execution
+                .as_ref()
+                .ok_or_else(|| "environment fixture has no execution command".to_string())?;
+            let prefix = tree
+                .manifests
+                .first()
+                .map(|(_, prefix)| prefix)
+                .ok_or_else(|| "environment fixture did not stage its manifest".to_string())?;
+            let package = tree.root.join(prefix);
+            let output = tree.run_command_at(backend, &package, &execution.command, b"")?;
+            if !output.status.success() {
+                return Err(format!(
+                    "environment fixture command failed: {}",
+                    String::from_utf8_lossy(&output.stderr)
+                ));
+            }
+        }
+        IdentityDatasetAdapter.execute_tree(tree, backend, batches)
     }
 }
 

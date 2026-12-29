@@ -248,7 +248,7 @@ filesystem: {read: [dataset.json, validator.py], write: [reports]}
 "#,
     )
     .unwrap();
-    let plan = ManifestPlan::load(package.path().join("contract.yaml")).unwrap();
+    let plan = ManifestPlan::load(&package.path().join("contract.yaml")).unwrap();
     let first = StagedTree::create(&plan).unwrap();
     let second = StagedTree::create(&plan).unwrap();
     assert_ne!(first.root, second.root);
@@ -281,7 +281,7 @@ filesystem: {read: [dataset.json, validator.py], write: [reports]}
 "#,
     )
     .unwrap();
-    let plan = ManifestPlan::load(package.path().join("contract.yaml")).unwrap();
+    let plan = ManifestPlan::load(&package.path().join("contract.yaml")).unwrap();
     let tree = StagedTree::create(&plan).unwrap();
     let output = tree.run_command(
         Backend::Landlock,

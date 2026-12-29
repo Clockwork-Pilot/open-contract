@@ -401,11 +401,22 @@ impl StagedTree {
                     == Some(working_directory.host.as_path())
             })
             .and_then(|(manifest, _)| manifest.language_adapter.as_deref());
+        let contract_environment = self
+            .manifests
+            .iter()
+            .find(|(_, prefix)| {
+                self.root.join(prefix).canonicalize().ok().as_deref()
+                    == Some(working_directory.host.as_path())
+            })
+            .map(|(manifest, _)| &manifest.manifest.environment)
+            .cloned()
+            .unwrap_or_default();
         let plan = backend::plan_command_with_adapter(
             backend,
             command,
             self.isolation_runtime.as_deref(),
             language_adapter,
+            &contract_environment,
         )?;
         Ok(StagedCommandPlan {
             command: plan.command.clone(),
@@ -415,6 +426,55 @@ impl StagedTree {
             runtime_plan: plan,
         })
     }
+}
+
+/// Resolve an execution setup command with the same isolation, adapter, and
+/// contract environment configuration used by the isolated contract command.
+/// Setup runs before optional adapter files may have been installed, so a
+/// missing adapter manifest is omitted until the regular contract invocation.
+pub fn resolve_setup_command(
+    backend: Backend,
+    command: &[String],
+    isolation_runtime: Option<&Path>,
+    language_adapter: Option<&Path>,
+    contract_environment: &std::collections::BTreeMap<String, String>,
+) -> Result<(Vec<String>, std::collections::BTreeMap<String, String>), String> {
+    let adapter = language_adapter.filter(|path| path.is_file());
+    backend::setup_command(
+        backend,
+        command,
+        isolation_runtime,
+        adapter,
+        contract_environment,
+    )
+}
+
+/// Resolve the same layered environment used by contract execution without
+/// preparing or launching a command. Batch planning uses this to expand
+/// environment references in manifest path declarations before validation.
+pub fn resolve_manifest_environment(
+    backend: Backend,
+    isolation_runtime: Option<&Path>,
+    language_adapter: Option<&Path>,
+    contract_environment: &std::collections::BTreeMap<String, String>,
+) -> Result<std::collections::BTreeMap<String, String>, String> {
+    let adapter = language_adapter.filter(|path| path.is_file());
+    backend::resolve_runtime_environment(
+        backend,
+        isolation_runtime,
+        adapter,
+        contract_environment,
+    )
+}
+
+/// Expand a single manifest value against an already-resolved runtime
+/// environment, including external process variables not explicitly mapped.
+pub fn expand_manifest_value(
+    value: &str,
+    environment: &std::collections::BTreeMap<String, String>,
+    context: &str,
+) -> Result<String, String> {
+    backend::expand_text(value, environment, context)
 }
 
 fn collect_contract_plans(
@@ -438,7 +498,7 @@ fn collect_contract_plans(
     if include_nested_contracts {
         for child_name in &plan.manifest.nested_contracts {
             let child_path = resolve_nested_manifest_path(&plan.package_root, child_name)?;
-            let child = ManifestPlan::load(child_path)?;
+            let child = ManifestPlan::load(&child_path)?;
             collect_contract_plans(&child, include_nested_contracts, stack, visited, plans)?;
         }
     }

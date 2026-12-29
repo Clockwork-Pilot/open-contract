@@ -1,10 +1,11 @@
 use bootstrap_dataset_harness::{run_dataset as run_cases, DatasetCase};
-use runner_isolation::{Backend, StagedTree};
+use runner_isolation::{resolve_setup_command, Backend, StagedTree};
 use runner_manifest::ManifestPlan;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 
-const PUBLIC_INTERFACE: &str = r#"{"interface":{"functions":{"validate":{"parameters":{"value":"any"},"returns":"any"}}}}"#;
+const PUBLIC_INTERFACE: &str =
+    r#"{"interface":{"functions":{"validate":{"parameters":{"value":"any"},"returns":"any"}}}}"#;
 
 macro_rules! ensure {
     ($condition:expr, $($message:tt)*) => {
@@ -107,7 +108,7 @@ fn execute_selected_dataset(source: PathBuf) -> Result<usize, String> {
         }
         std::fs::write(target, "").map_err(|error| error.to_string())?;
     }
-    let plan = ManifestPlan::load(package.join("isolation-package.fixture.yaml"))
+    let plan = ManifestPlan::load(&package.join("isolation-package.fixture.yaml"))
         .map_err(|error| format!("cannot load isolation manifest: {error}"))?;
     let mut previous_root = None;
     #[cfg(coverage)]
@@ -240,7 +241,10 @@ fn check_root_only_staging(expected: &Value) -> Result<(), String> {
         package.path().join("src/validator.py"),
         "def validate(value): return value\n",
     )?;
-    write(package.path().join("public-interface.json"), PUBLIC_INTERFACE)?;
+    write(
+        package.path().join("public-interface.json"),
+        PUBLIC_INTERFACE,
+    )?;
     std::fs::create_dir_all(package.path().join("child")).map_err(|error| error.to_string())?;
     write(package.path().join("child/dataset.json"), "{}")?;
     std::fs::create_dir_all(package.path().join("child/src")).map_err(|error| error.to_string())?;
@@ -248,7 +252,10 @@ fn check_root_only_staging(expected: &Value) -> Result<(), String> {
         package.path().join("child/src/validator.py"),
         "def validate(value): return value\n",
     )?;
-    write(package.path().join("child/public-interface.json"), PUBLIC_INTERFACE)?;
+    write(
+        package.path().join("child/public-interface.json"),
+        PUBLIC_INTERFACE,
+    )?;
     write(
         package.path().join("child/contract.yaml"),
         "version: '1'\nname: child\ndatasets: [dataset.json]\nimplementation: {sources: [src], interface: [public-interface.json]}\nfilesystem: {read: [dataset.json, public-interface.json, src], write: []}\n",
@@ -257,15 +264,11 @@ fn check_root_only_staging(expected: &Value) -> Result<(), String> {
         package.path().join("contract.yaml"),
         "version: '1'\nname: root\ndatasets: [dataset.json]\nimplementation: {sources: [src], interface: [public-interface.json]}\nnested_contracts: [child/contract.yaml]\nfilesystem: {read: [dataset.json, public-interface.json, src, child/contract.yaml], write: []}\n",
     )?;
-    let plan = ManifestPlan::load(package.path().join("contract.yaml"))
+    let plan = ManifestPlan::load(&package.path().join("contract.yaml"))
         .map_err(|error| format!("root-only fixture {}: {error}", package.path().display()))?;
-    let tree = StagedTree::create_for_backend_with_nested_contracts(
-        &plan,
-        Backend::TempDir,
-        None,
-        false,
-    )
-    .map_err(|error| format!("root-only fixture staging: {error}"))?;
+    let tree =
+        StagedTree::create_for_backend_with_nested_contracts(&plan, Backend::TempDir, None, false)
+            .map_err(|error| format!("root-only fixture staging: {error}"))?;
     let names = tree
         .manifests
         .iter()
@@ -319,7 +322,7 @@ fn check_root_only_staging(expected: &Value) -> Result<(), String> {
         graph.path().join("contract.yaml"),
         "version: '1'\nname: graph-root\ndatasets: [dataset.json]\nimplementation: {sources: [src], interface: [public-interface.json]}\nnested_contracts: [left/contract.yaml, right/contract.yaml]\nfilesystem: {read: [dataset.json, public-interface.json, src, left/contract.yaml, right/contract.yaml], write: []}\n",
     )?;
-    let graph_plan = ManifestPlan::load(graph.path().join("contract.yaml"))?;
+    let graph_plan = ManifestPlan::load(&graph.path().join("contract.yaml"))?;
     let graph_tree = StagedTree::create_for_backend_with_nested_contracts(
         &graph_plan,
         Backend::TempDir,
@@ -359,6 +362,7 @@ fn validate_case_with_tree(
         "missing-bubblewrap" => check_missing_bubblewrap(&tree, expected)?,
         "isolation-runtime-manifest" => check_isolation_runtime_manifest(&tree, expected)?,
         "command-runtime-resolution" => check_command_runtime_resolution(&tree, input, expected)?,
+        "runtime-environment-resolution" => check_runtime_environment_resolution(input, expected)?,
         "bubblewrap-invalid-root" => check_bubblewrap_invalid_root(tree, expected)?,
         "additional-write-path" => check_additional_write_path(&tree, expected)?,
         "deny-private-read" => check_private_read(&tree, package, expected)?,
@@ -485,7 +489,10 @@ fn exercise_language_adapter_runtime_manifest(expected: &Value) -> Result<(), St
     std::fs::create_dir_all(package.path().join("src")).map_err(|error| error.to_string())?;
     write(package.path().join("dataset.yaml"), "cases: []\n")?;
     write(package.path().join("src/api.rs"), "pub fn api() {}\n")?;
-    write(package.path().join("public-interface.json"), PUBLIC_INTERFACE)?;
+    write(
+        package.path().join("public-interface.json"),
+        PUBLIC_INTERFACE,
+    )?;
     write(adapter.join("helper.py"), "# adapter fixture\n")?;
     write(adapter.join("other.py"), "# undeclared adapter fixture\n")?;
     let manifest = package.path().join("contract.yaml");
@@ -652,6 +659,155 @@ fn check_command_runtime_resolution(
     Ok(())
 }
 
+fn check_runtime_environment_resolution(input: &Value, expected: &Value) -> Result<(), String> {
+    let runtime = tempfile::NamedTempFile::new().map_err(|error| error.to_string())?;
+    let runtime_yaml = input["runtime_yaml"]
+        .as_str()
+        .ok_or("input.runtime_yaml must be a string")?;
+    std::fs::write(runtime.path(), runtime_yaml).map_err(|error| error.to_string())?;
+    let adapter_directory = tempfile::tempdir().map_err(|error| error.to_string())?;
+    let adapter_entrypoint = adapter_directory.path().join("entry.py");
+    std::fs::write(&adapter_entrypoint, "pass\n").map_err(|error| error.to_string())?;
+    std::fs::create_dir_all(adapter_directory.path().join("subdir"))
+        .map_err(|error| error.to_string())?;
+    std::fs::write(
+        adapter_directory.path().join("subdir/entry.py"),
+        "# environment path fixture\n",
+    )
+    .map_err(|error| error.to_string())?;
+    let adapter_manifest = adapter_directory.path().join("runtime.yaml");
+    let adapter_yaml = input["adapter_yaml"]
+        .as_str()
+        .ok_or("input.adapter_yaml must be a string")?;
+    std::fs::write(&adapter_manifest, adapter_yaml).map_err(|error| error.to_string())?;
+    let external_name = input["external_name"]
+        .as_str()
+        .ok_or("input.external_name must be a string")?;
+    let prior = std::env::var_os(external_name);
+    if input["external_non_utf8"] == true {
+        #[cfg(unix)]
+        {
+            use std::os::unix::ffi::OsStringExt;
+            std::env::set_var(external_name, std::ffi::OsString::from_vec(vec![0xff]));
+        }
+        #[cfg(not(unix))]
+        return Err("non-UTF-8 environment test requires a Unix host".into());
+    } else if let Some(value) = input["external_value"].as_str() {
+        std::env::set_var(external_name, value);
+    } else {
+        std::env::remove_var(external_name);
+    }
+    let environment: std::collections::BTreeMap<String, String> =
+        serde_json::from_value(input["environment"].clone())
+            .map_err(|error| format!("invalid input.environment: {error}"))?;
+    let command = input["command"]
+        .as_array()
+        .ok_or("input.command must be an array")?
+        .iter()
+        .map(|value| {
+            value
+                .as_str()
+                .map(str::to_owned)
+                .ok_or("command values must be strings")
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    let result = resolve_setup_command(
+        Backend::Landlock,
+        &command,
+        Some(runtime.path()),
+        Some(&adapter_manifest),
+        &environment,
+    );
+    let manifest_path = runner_isolation::resolve_manifest_environment(
+        Backend::Landlock,
+        Some(runtime.path()),
+        Some(&adapter_manifest),
+        &environment,
+    )
+    .and_then(|environment| {
+        runner_isolation::expand_manifest_value(
+            "${ADAPTER_ENTRY}",
+            &environment,
+            "fixture manifest path",
+        )
+    });
+    let overridden_environment_path = expected["overridden_environment_path"].as_str().map(|name| {
+        let mut overridden = environment.clone();
+        overridden.insert(name.to_owned(), "contract-path-override".to_owned());
+        runner_isolation::resolve_manifest_environment(
+            Backend::Landlock,
+            Some(runtime.path()),
+            Some(&adapter_manifest),
+            &overridden,
+        )
+    });
+    match prior {
+        Some(value) => std::env::set_var(external_name, value),
+        None => std::env::remove_var(external_name),
+    }
+    if let Some(needle) = expected["error_contains"].as_str() {
+        let error = result
+            .err()
+            .ok_or_else(|| "expected runtime environment resolution to fail".to_string())?;
+        ensure!(
+            error.contains(needle),
+            "unexpected runtime environment error: {error}"
+        );
+        return Ok(());
+    }
+    let (command, resolved) = result?;
+    if let Some(value) = expected["expanded_argument"].as_str() {
+        ensure!(
+            command.get(1).is_some_and(|argument| argument == value),
+            "command environment reference was not expanded"
+        );
+    }
+    for (name, value) in expected["resolved_environment"]
+        .as_object()
+        .into_iter()
+        .flatten()
+    {
+        ensure!(
+            resolved.get(name).map(String::as_str) == value.as_str(),
+            "resolved environment value for {name} did not match"
+        );
+    }
+    for name in expected["resolved_environment_paths"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+    {
+        let value = resolved
+            .get(name)
+            .ok_or_else(|| format!("resolved environment path {name} is missing"))?;
+        ensure!(
+            Path::new(value).is_absolute() && Path::new(value).is_file(),
+            "resolved environment path {name} is not an existing absolute file"
+        );
+    }
+    if let Some(suffix) = expected["manifest_path_suffix"].as_str() {
+        let value = manifest_path?;
+        ensure!(
+            Path::new(&value).is_absolute()
+                && Path::new(&value).is_file()
+                && value.ends_with(suffix),
+            "manifest path expansion did not preserve the adapter path"
+        );
+    }
+    if let Some(name) = expected["overridden_environment_path"].as_str() {
+        let resolved = overridden_environment_path
+            .ok_or("overridden environment path was not resolved")??;
+        ensure!(
+            resolved
+                .get(name)
+                .is_some_and(|value| value == "contract-path-override"),
+            "contract environment did not override the adapter environment path"
+        );
+    }
+    Ok(())
+}
+
 fn check_cycle_and_escape(expected: &Value) -> Result<(), String> {
     let cycle_root = tempfile::tempdir().map_err(|error| error.to_string())?;
     write(cycle_root.path().join("dataset.json"), "{}")?;
@@ -660,12 +816,15 @@ fn check_cycle_and_escape(expected: &Value) -> Result<(), String> {
         cycle_root.path().join("src/validator.py"),
         "def validate(x): return x\n",
     )?;
-    write(cycle_root.path().join("public-interface.json"), PUBLIC_INTERFACE)?;
+    write(
+        cycle_root.path().join("public-interface.json"),
+        PUBLIC_INTERFACE,
+    )?;
     write(
         cycle_root.path().join("contract.yaml"),
         "version: '1'\nname: cycle\ndatasets: [dataset.json]\nimplementation: {sources: [src], interface: [public-interface.json]}\nnested_contracts: [contract.yaml]\nfilesystem: {read: [dataset.json, public-interface.json, src, contract.yaml], write: []}\n",
     )?;
-    let cycle = ManifestPlan::load(cycle_root.path().join("contract.yaml"))
+    let cycle = ManifestPlan::load(&cycle_root.path().join("contract.yaml"))
         .map_err(|error| format!("cycle fixture manifest: {error}"))?;
     let cycle_error = StagedTree::create(&cycle)
         .err()
@@ -685,7 +844,10 @@ fn check_cycle_and_escape(expected: &Value) -> Result<(), String> {
             package.path().join("src/validator.py"),
             "def validate(x): return x\n",
         )?;
-        write(package.path().join("public-interface.json"), PUBLIC_INTERFACE)?;
+        write(
+            package.path().join("public-interface.json"),
+            PUBLIC_INTERFACE,
+        )?;
         std::fs::create_dir(package.path().join("escape")).map_err(|error| error.to_string())?;
         write(package.path().join("escape/child"), "inside")?;
         write(outside.path().join("secret"), "secret")?;
@@ -693,7 +855,7 @@ fn check_cycle_and_escape(expected: &Value) -> Result<(), String> {
             package.path().join("contract.yaml"),
             "version: '1'\nname: symlink-escape\ndatasets: [dataset.json]\nimplementation: {sources: [src], interface: [public-interface.json]}\nfilesystem: {read: [dataset.json, public-interface.json, src, escape], write: []}\n",
         )?;
-        let plan = ManifestPlan::load(package.path().join("contract.yaml"))
+        let plan = ManifestPlan::load(&package.path().join("contract.yaml"))
             .map_err(|error| format!("symlink fixture manifest: {error}"))?;
         std::fs::remove_dir_all(package.path().join("escape"))
             .map_err(|error| error.to_string())?;
@@ -1122,7 +1284,10 @@ fn check_additional_write_path(tree: &StagedTree, expected: &Value) -> Result<()
         String::from_utf8_lossy(&output.stdout).contains(&external.path().display().to_string()),
         "external writable directory was not bound into Bubblewrap"
     );
-    ensure!(expected["all_path_kinds_checked"] == true, "invalid expectation");
+    ensure!(
+        expected["all_path_kinds_checked"] == true,
+        "invalid expectation"
+    );
     Ok(())
 }
 

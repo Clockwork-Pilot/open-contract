@@ -26,6 +26,7 @@ fn empty_manifest(name: &str) -> Manifest {
         nested_contracts: Vec::new(),
         directories: Default::default(),
         execution: None,
+        environment: Default::default(),
         language_adapter: None,
         filesystem: runner_manifest::FileSystem {
             read: Vec::new(),
@@ -47,7 +48,7 @@ fn setup_command_failures_are_reported_by_the_runner() {
         manifest,
         temp.path().join("open-contract.yaml"),
     );
-    assert!(run_contract_setup(&plan)
+    assert!(run_contract_setup(&plan, Backend::None, None)
         .unwrap_err()
         .contains("execution.setup could not start"));
 
@@ -65,7 +66,7 @@ fn setup_command_failures_are_reported_by_the_runner() {
         manifest,
         temp.path().join("open-contract.yaml"),
     );
-    let error = run_contract_setup(&plan).unwrap_err();
+    let error = run_contract_setup(&plan, Backend::None, None).unwrap_err();
     assert!(error.contains("execution.setup failed"));
     assert!(error.contains("setup-failed"));
 }
@@ -107,7 +108,12 @@ fn manifest_tree_walk_retains_the_root_plan() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path().join("open-contract.yaml");
     let plan = unit_manifest_plan(temp.path().to_path_buf(), empty_manifest("root"), root);
-    assert_eq!(collect_contract_manifest_plans(&plan).unwrap().len(), 1);
+    assert_eq!(
+        collect_contract_manifest_plans(&plan, Backend::None, None)
+            .unwrap()
+            .len(),
+        1
+    );
 }
 
 #[test]
@@ -128,6 +134,7 @@ fn declared_plan_paths_deduplicates_repeated_filesystem_entries() {
             nested_contracts: Vec::new(),
             directories: std::collections::BTreeMap::new(),
             execution: None,
+            environment: Default::default(),
             language_adapter: None,
             filesystem: runner_manifest::FileSystem {
                 read: vec!["validator.py".into(), "validator.py".into()],
@@ -144,6 +151,86 @@ fn declared_plan_paths_deduplicates_repeated_filesystem_entries() {
         declared_plan_paths(&[(plan, PathBuf::new())]),
         (vec!["validator.py".to_owned()], Vec::new())
     );
+}
+
+#[test]
+fn cli_isolation_paths_append_to_root_policy_and_skip_only_missing_paths_when_requested() {
+    let temp = tempfile::tempdir().unwrap();
+    let package = temp.path().join("package");
+    std::fs::create_dir_all(package.join("src")).unwrap();
+    std::fs::write(package.join("dataset.json"), "{}").unwrap();
+    std::fs::write(package.join("src/impl.rs"), "pub fn value() {}\n").unwrap();
+    std::fs::write(
+        package.join("public-interface.json"),
+        r#"{"interface":{"functions":{"value":{"parameters":{},"returns":"any"}}}}"#,
+    )
+    .unwrap();
+    std::fs::create_dir_all(package.join("extra")).unwrap();
+    std::fs::write(package.join("extra/input.txt"), "input").unwrap();
+    std::fs::create_dir_all(package.join("extra-output")).unwrap();
+    let manifest = package.join("open-contract.yaml");
+    std::fs::write(
+        &manifest,
+        "version: '1'\nname: path-options\ndatasets: [dataset.json]\nimplementation: {sources: [src], interface: [public-interface.json]}\nfilesystem: {read: [dataset.json, src, public-interface.json], write: []}\n",
+    )
+    .unwrap();
+    let mut plan = ManifestPlan::load(&manifest).unwrap();
+    let additions = apply_isolation_path_options(
+        &mut plan,
+        &IsolationPathOptions {
+            read: vec!["extra/input.txt".into(), "extra/input.txt".into()],
+            write: vec!["extra-output".into()],
+            ignore_missing: false,
+        },
+    )
+    .unwrap();
+    assert_eq!(additions.len(), 2);
+    assert_eq!(
+        plan.manifest
+            .filesystem
+            .read
+            .iter()
+            .filter(|path| path.ends_with("extra/input.txt"))
+            .count(),
+        1
+    );
+    assert!(plan
+        .manifest
+        .filesystem
+        .write
+        .iter()
+        .any(|path| path.ends_with("extra-output")));
+
+    let mut missing_plan = ManifestPlan::load(&manifest).unwrap();
+    let error = apply_isolation_path_options(
+        &mut missing_plan,
+        &IsolationPathOptions {
+            read: vec!["absent.txt".into()],
+            ..IsolationPathOptions::default()
+        },
+    )
+    .unwrap_err();
+    assert!(error.contains("does not exist"));
+    let skipped = apply_isolation_path_options(
+        &mut missing_plan,
+        &IsolationPathOptions {
+            read: vec!["absent.txt".into()],
+            ignore_missing: true,
+            ..IsolationPathOptions::default()
+        },
+    )
+    .unwrap();
+    assert!(skipped.is_empty());
+
+    let dataset_error = apply_isolation_path_options(
+        &mut missing_plan,
+        &IsolationPathOptions {
+            read: vec!["dataset.json".into()],
+            ..IsolationPathOptions::default()
+        },
+    )
+    .unwrap_err();
+    assert!(dataset_error.contains("exposes a declared dataset"));
 }
 
 #[test]
@@ -434,7 +521,13 @@ fn coverage_scope_validation_rejects_missing_and_invalid_fingerprints() {
     let empty = std::collections::HashMap::new();
     let (coverage, error) =
         coverage_for_key(&empty, &key, Some("0123456789abcdef0123456789abcdef"), true);
-    assert!(coverage.is_none());
+    assert_eq!(
+        coverage
+            .as_ref()
+            .and_then(|coverage| coverage.expected_fingerprint.as_deref()),
+        Some("0123456789abcdef0123456789abcdef")
+    );
+    assert!(coverage.unwrap().files.is_empty());
     assert!(error.unwrap().contains("coverage fingerprint unavailable"));
 
     let files = vec![CoverageFile {

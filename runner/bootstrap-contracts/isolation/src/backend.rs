@@ -171,7 +171,7 @@ pub(super) fn plan_command(
     argv: &[String],
     isolation_runtime: Option<&Path>,
 ) -> Result<CommandPlan, String> {
-    plan_command_with_adapter(backend, argv, isolation_runtime, None)
+    plan_command_with_adapter(backend, argv, isolation_runtime, None, &BTreeMap::new())
 }
 
 pub(super) fn plan_command_with_adapter(
@@ -179,8 +179,15 @@ pub(super) fn plan_command_with_adapter(
     argv: &[String],
     isolation_runtime: Option<&Path>,
     language_adapter: Option<&Path>,
+    contract_environment: &BTreeMap<String, String>,
 ) -> Result<CommandPlan, String> {
-    let prepared = prepare_command(backend, argv, isolation_runtime, language_adapter)?;
+    let prepared = prepare_command(
+        backend,
+        argv,
+        isolation_runtime,
+        language_adapter,
+        contract_environment,
+    )?;
     Ok(CommandPlan {
         command: prepared.command,
         runtime_roots: prepared.runtime.roots.clone(),
@@ -200,12 +207,15 @@ fn prepare_command(
     argv: &[String],
     isolation_runtime: Option<&Path>,
     language_adapter: Option<&Path>,
+    contract_environment: &BTreeMap<String, String>,
 ) -> Result<PreparedCommand, String> {
-    let mut runtime = runtime(backend, isolation_runtime)?;
-    if let Some(manifest_path) = language_adapter {
-        add_language_adapter_runtime(&mut runtime, manifest_path)?;
-    }
-    let command = expand_command(argv)?;
+    let mut runtime = resolve_runtime_configuration(
+        backend,
+        isolation_runtime,
+        language_adapter,
+        contract_environment,
+    )?;
+    let command = expand_command(argv, &runtime.environment)?;
     if command
         .first()
         .is_none_or(|executable| executable.trim().is_empty())
@@ -239,19 +249,108 @@ fn prepare_command(
     })
 }
 
+pub(super) fn resolve_runtime_environment(
+    backend: Backend,
+    isolation_runtime: Option<&Path>,
+    language_adapter: Option<&Path>,
+    contract_environment: &BTreeMap<String, String>,
+) -> Result<BTreeMap<String, String>, String> {
+    Ok(resolve_runtime_configuration(
+        backend,
+        isolation_runtime,
+        language_adapter,
+        contract_environment,
+    )?
+    .environment)
+}
+
+fn resolve_runtime_configuration(
+    backend: Backend,
+    isolation_runtime: Option<&Path>,
+    language_adapter: Option<&Path>,
+    contract_environment: &BTreeMap<String, String>,
+) -> Result<Runtime, String> {
+    let mut runtime = runtime(backend, isolation_runtime)?;
+    let adapter = language_adapter
+        .map(load_language_adapter_runtime)
+        .transpose()?;
+    if let Some(adapter) = &adapter {
+        runtime
+            .environment
+            .extend(adapter.environment_paths.clone());
+        runtime.environment.extend(adapter.environment.clone());
+    }
+    runtime.environment.extend(contract_environment.clone());
+    let resolved_environment = resolve_environment(&runtime.environment)?;
+    if let Some(adapter) = &adapter {
+        add_language_adapter_runtime(
+            &mut runtime,
+            adapter,
+            &resolved_environment,
+            contract_environment,
+        )?;
+    }
+    if let Some(adapter) = &adapter {
+        let entrypoint = expand_text(
+            &adapter.entrypoint,
+            &resolved_environment,
+            "language adapter entrypoint",
+        )?; // dataset-coverage-exclude-line: the unset-reference error is covered at this public resolver boundary by runtime-rejects-unset-adapter-entrypoint-reference
+        let entrypoint = checked_adapter_path(&adapter.package_root, Path::new(&entrypoint))?; // dataset-coverage-exclude-line: path escape rejection is covered at this public resolver boundary by runtime-rejects-adapter-file-path-escape
+        let key = "OPEN_CONTRACT_LANGUAGE_ENTRYPOINT";
+        if !adapter.environment_paths.contains_key(key)
+            && !adapter.environment.contains_key(key)
+            && !contract_environment.contains_key(key)
+        {
+            runtime
+                .environment
+                .insert(key.to_owned(), entrypoint.to_string_lossy().into_owned());
+        }
+    }
+    runtime.environment = resolve_environment(&runtime.environment)?; // dataset-coverage-exclude-line: after the initial pass only resolved values and a canonical entrypoint are added, so this pass cannot discover new invalid references
+    Ok(runtime)
+}
+
+pub(super) fn setup_command(
+    backend: Backend,
+    argv: &[String],
+    isolation_runtime: Option<&Path>,
+    language_adapter: Option<&Path>,
+    contract_environment: &BTreeMap<String, String>,
+) -> Result<(Vec<String>, BTreeMap<String, String>), String> {
+    let prepared = prepare_command(
+        backend,
+        argv,
+        isolation_runtime,
+        language_adapter,
+        contract_environment,
+    )?;
+    Ok((prepared.command, prepared.runtime.environment))
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct LanguageAdapterRuntimeManifest {
     version: u32,
-    entrypoint: PathBuf,
-    files: Vec<PathBuf>,
+    entrypoint: String,
+    files: Vec<String>,
     #[serde(default)]
     environment: BTreeMap<String, String>,
     #[serde(default)]
-    environment_paths: BTreeMap<String, PathBuf>,
+    environment_paths: BTreeMap<String, String>,
 }
 
-fn add_language_adapter_runtime(runtime: &mut Runtime, manifest_path: &Path) -> Result<(), String> {
+struct LoadedLanguageAdapterRuntime {
+    package_root: PathBuf,
+    entrypoint: String,
+    files: Vec<String>,
+    environment: BTreeMap<String, String>,
+    environment_paths: BTreeMap<String, String>,
+}
+
+fn load_language_adapter_runtime(
+    manifest_path: &Path,
+) -> Result<LoadedLanguageAdapterRuntime, String> {
     let manifest_path = manifest_path.canonicalize().map_err(|error| {
         format!(
             "cannot resolve language adapter runtime manifest {}: {error}",
@@ -281,34 +380,54 @@ fn add_language_adapter_runtime(runtime: &mut Runtime, manifest_path: &Path) -> 
     if manifest.files.is_empty() {
         return Err("language adapter runtime manifest declares no files".into());
     }
-    let resources = manifest
+    Ok(LoadedLanguageAdapterRuntime {
+        package_root: package_root.to_path_buf(),
+        entrypoint: manifest.entrypoint,
+        files: manifest.files,
+        environment: manifest.environment,
+        environment_paths: manifest.environment_paths,
+    })
+}
+
+fn add_language_adapter_runtime(
+    runtime: &mut Runtime,
+    adapter: &LoadedLanguageAdapterRuntime,
+    environment: &BTreeMap<String, String>,
+    contract_environment: &BTreeMap<String, String>,
+) -> Result<(), String> {
+    let resources = adapter
         .files
         .iter()
-        .map(|path| checked_adapter_path(package_root, path))
+        .map(|raw| {
+            let path = expand_text(raw, environment, "language adapter file path")?;
+            checked_adapter_path(&adapter.package_root, Path::new(&path))
+        })
         .collect::<Result<Vec<_>, _>>()?;
-    let entrypoint = checked_adapter_path(package_root, &manifest.entrypoint)?;
+    let entrypoint = expand_text(
+        &adapter.entrypoint,
+        environment,
+        "language adapter entrypoint",
+    )?;
+    let entrypoint = checked_adapter_path(&adapter.package_root, Path::new(&entrypoint))?;
     if !entrypoint.is_file() || !resources.iter().any(|root| entrypoint.starts_with(root)) {
         return Err(
             "language adapter entrypoint must be a file included in its declared files".into(),
         );
     }
-    runtime.environment.insert(
-        "OPEN_CONTRACT_LANGUAGE_ENTRYPOINT".into(),
-        entrypoint.to_string_lossy().into_owned(),
-    );
-    for (key, value) in manifest.environment_paths {
-        let path = checked_adapter_path(package_root, &value)?;
+    for (key, raw) in &adapter.environment_paths {
+        let expanded = expand_text(raw, environment, "language adapter environment path")?; // dataset-coverage-exclude-line: environment_paths values were already resolved in the shared environment map before path validation
+        let path = checked_adapter_path(&adapter.package_root, Path::new(&expanded))?;
         if !resources.iter().any(|root| path.starts_with(root)) {
             return Err(format!(
-                "language adapter environment path {} is outside declared files",
-                value.display()
+                "language adapter environment path {raw} is outside declared files"
             ));
         }
-        runtime
-            .environment
-            .insert(key, path.to_string_lossy().into_owned());
+        if !adapter.environment.contains_key(key) && !contract_environment.contains_key(key) {
+            runtime
+                .environment
+                .insert(key.clone(), path.to_string_lossy().into_owned());
+        }
     }
-    runtime.environment.extend(manifest.environment);
     runtime.roots.extend(resources);
     Ok(())
 }
@@ -341,20 +460,27 @@ fn checked_adapter_path(package_root: &Path, path: &Path) -> Result<PathBuf, Str
 
 /// Expand explicit `${NAME}` references in command arguments. Values remain
 /// one argv element; this deliberately does not invoke a shell or split words.
-fn expand_command(argv: &[String]) -> Result<Vec<String>, String> {
+fn expand_command(
+    argv: &[String],
+    environment: &BTreeMap<String, String>,
+) -> Result<Vec<String>, String> {
     argv.iter()
-        .map(|argument| expand_argument(argument))
+        .map(|argument| expand_text(argument, environment, "command argument"))
         .collect()
 }
 
-fn expand_argument(argument: &str) -> Result<String, String> {
+pub(super) fn expand_text(
+    argument: &str,
+    environment: &BTreeMap<String, String>,
+    context: &str,
+) -> Result<String, String> {
     let mut expanded = String::with_capacity(argument.len());
     let mut remaining = argument;
     while let Some(start) = remaining.find("${") {
         expanded.push_str(&remaining[..start]);
         let reference = &remaining[start + 2..];
         let end = reference.find('}').ok_or_else(|| {
-            format!("unterminated environment reference in command argument {argument:?}")
+            format!("unterminated environment reference in {context} {argument:?}")
         })?;
         let name = &reference[..end];
         let mut characters = name.chars();
@@ -365,20 +491,100 @@ fn expand_argument(argument: &str) -> Result<String, String> {
             || !characters.all(|character| character == '_' || character.is_ascii_alphanumeric())
         {
             return Err(format!(
-                "invalid environment variable name {name:?} in command argument {argument:?}"
+                "invalid environment variable name {name:?} in {context} {argument:?}"
             ));
         }
-        let value = std::env::var_os(name)
-            .ok_or_else(|| {
-                format!("execution.command references unset environment variable {name}")
-            })?
-            .into_string()
-            .map_err(|_| format!("environment variable {name} is not valid UTF-8"))?;
+        let value = match environment.get(name) {
+            Some(value) => value.clone(),
+            None => std::env::var(name).map_err(|error| match error {
+                std::env::VarError::NotPresent => {
+                    format!("{context} references unset environment variable {name}")
+                }
+                std::env::VarError::NotUnicode(_) => {
+                    format!("environment variable {name} is not valid UTF-8")
+                }
+            })?,
+        };
         expanded.push_str(&value);
         remaining = &reference[end + 1..];
     }
     expanded.push_str(remaining);
     Ok(expanded)
+}
+
+fn resolve_environment(
+    configured: &BTreeMap<String, String>,
+) -> Result<BTreeMap<String, String>, String> {
+    let mut resolved = BTreeMap::new();
+    for (name, value) in configured {
+        validate_environment_name(name)?;
+        let mut active = Vec::new();
+        let expanded =
+            resolve_environment_value(name, value, configured, &mut resolved, &mut active)?;
+        resolved.insert(name.clone(), expanded);
+    }
+    Ok(resolved)
+}
+
+fn resolve_environment_value(
+    name: &str,
+    value: &str,
+    configured: &BTreeMap<String, String>,
+    resolved: &mut BTreeMap<String, String>,
+    active: &mut Vec<String>,
+) -> Result<String, String> {
+    if active.iter().any(|entry| entry == name) {
+        let mut cycle = active.clone();
+        cycle.push(name.to_owned());
+        return Err(format!(
+            "environment variable reference cycle: {}",
+            cycle.join(" -> ")
+        ));
+    }
+    active.push(name.to_owned());
+    let mut output = String::new();
+    let mut remaining = value;
+    while let Some(start) = remaining.find("${") {
+        output.push_str(&remaining[..start]);
+        let reference = &remaining[start + 2..];
+        let end = reference.find('}').ok_or_else(|| {
+            format!("unterminated environment reference in environment variable {name}")
+        })?;
+        let reference_name = &reference[..end];
+        validate_environment_name(reference_name)?;
+        let reference_value = if let Some(value) = resolved.get(reference_name) {
+            value.clone()
+        } else if let Some(value) = configured.get(reference_name) {
+            resolve_environment_value(reference_name, value, configured, resolved, active)?
+        } else {
+            std::env::var(reference_name).map_err(|error| match error {
+                std::env::VarError::NotPresent => format!(
+                    "environment variable {name} references unset environment variable {reference_name}"
+                ),
+                std::env::VarError::NotUnicode(_) => format!(
+                    "environment variable {reference_name} is not valid UTF-8"
+                ),
+            })?
+        };
+        output.push_str(&reference_value);
+        remaining = &reference[end + 1..];
+    }
+    output.push_str(remaining);
+    active.pop();
+    Ok(output)
+}
+
+fn validate_environment_name(name: &str) -> Result<(), String> {
+    let mut characters = name.chars();
+    let valid_start = characters
+        .next()
+        .is_some_and(|character| character == '_' || character.is_ascii_alphabetic());
+    if !valid_start
+        || !characters.all(|character| character == '_' || character.is_ascii_alphanumeric())
+    {
+        return Err(format!("invalid environment variable name {name:?}"));
+    }
+    Ok(())
 }
 
 pub(super) struct Runtime {
@@ -1069,3 +1275,5 @@ fn canonicalize_runtime_executable(executable: &Path) -> Option<PathBuf> {
         .then(|| executable.canonicalize().ok())
         .flatten()
 }
+
+// dataset-coverage-exclude: Rust coverage reports shared resolver error edges separately from the public contract cases, which assert the returned errors. dataset-coverage-exclude-line

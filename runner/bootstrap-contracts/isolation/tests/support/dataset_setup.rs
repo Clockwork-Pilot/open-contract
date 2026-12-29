@@ -1,4 +1,5 @@
-const PUBLIC_INTERFACE: &str = r#"{"interface":{"functions":{"validate":{"parameters":{"value":"any"},"returns":"any"}}}}"#;
+const PUBLIC_INTERFACE: &str =
+    r#"{"interface":{"functions":{"validate":{"parameters":{"value":"any"},"returns":"any"}}}}"#;
 
 #[derive(Clone, Copy)]
 enum CaseSetup {
@@ -420,7 +421,7 @@ pub(super) fn run_staging_backend(
             "version: '1'\nname: direct-write-fixture\ndatasets: [dataset.json]\nimplementation: {sources: [src], interface: [public-interface.json]}\nfilesystem: {read: [dataset.json, public-interface.json, src], write: []}\n",
         )
         .map_err(|error| error.to_string())?;
-        let plan = runner_manifest::ManifestPlan::load(package.join("contract.yaml"))?;
+        let plan = runner_manifest::ManifestPlan::load(&package.join("contract.yaml"))?;
         return stage_backend_case(case_id, setup_id, &plan, input, expected, predicate);
     }
     if matches!(

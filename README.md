@@ -364,6 +364,30 @@ declarations. Keep intentional overrides in maintained YAML files. Do not
 generate permission manifests or add hidden access grants in example scripts
 or Make recipes.
 
+Manifests may declare a top-level `environment` map for setup and execution:
+
+```yaml
+environment:
+  API_ROOT: "${SERVICE_ROOT}/v1"
+  API_TOKEN: "${SERVICE_TOKEN}"
+```
+
+`${NAME}` references resolve at runtime across the selected isolation runtime,
+the language adapter runtime, the contract environment, and the invoking
+process environment. Contract values override same-named runtime defaults.
+Unset or invalid references and reference cycles fail before the command starts.
+Values remain one environment value or argv element; the runner does not invoke
+a shell or split interpolated values. `execution.setup` receives the same
+resolved contract and external environment values as `execution.command`.
+
+For `run-manifest` and `show-isolation-plan`, repeat
+`--isolation-read-path <path>` or `--isolation-write-path <path>` to append
+host path grants to the root contract's filesystem policy. Relative paths are
+resolved from the root contract package. Paths must exist unless
+`--isolation-ignore-missing-paths` is supplied; that option skips absent paths
+and does not suppress other path errors. CLI grants cannot expose declared
+dataset files. These options do not alter nested contracts' own policies.
+
 Language adapters own dependency installation. For example,
 `make -C contract-languages/rust install-dependencies` installs the active Rust
 toolchain's LLVM coverage tools and libraries into its ignored `.deps/` directory.

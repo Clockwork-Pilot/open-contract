@@ -1,7 +1,7 @@
 version: 1
 cases:
 - id: invalid-line-coverage-threshold
-  coverage_fingerprint: dee9b233e9a58fdd3beda78442351a94
+  coverage_fingerprint: 3c6a8cda842c7fde594185b5ab301ca0
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nminimum_coverage_percent: 101\nfilesystem:\n\
@@ -11,7 +11,7 @@ cases:
   expected:
     valid: false
 - id: accepts-contract-with-explicit-public-source
-  coverage_fingerprint: b64a847e14a8ed23f2b0329ca557a95d
+  coverage_fingerprint: 0ddce58a9dbf84651f13a0a0c425c7d9
   input:
     operation: manifest
     yaml: "version: '1'\nname: sample\nexecution:\n  command:\n  - python3\n  - contract_entry.py\n\
@@ -21,7 +21,7 @@ cases:
   expected:
     valid: true
 - id: language-adapter-runtime-path-is-accepted
-  coverage_fingerprint: 6035edaec2fc09ea19f96226d1f12d67
+  coverage_fingerprint: ad333ec5348bb4c2177047b12e84956b
   input:
     operation: manifest
     yaml: "version: '1'\nname: adapter\ndatasets:\n- dataset.json\nlanguage_adapter:\
@@ -31,7 +31,7 @@ cases:
   expected:
     valid: true
 - id: language-adapter-directory-is-rejected
-  coverage_fingerprint: 547297b0b07e54b9485be8e43b6ca014
+  coverage_fingerprint: e8f96efa682fc093d735f9ae93b2afa7
   input:
     operation: manifest
     yaml: "version: '1'\nname: adapter\ndatasets:\n- dataset.json\nlanguage_adapter:\
@@ -40,7 +40,7 @@ cases:
   expected:
     valid: false
 - id: language-adapter-missing-runtime-is-rejected
-  coverage_fingerprint: ed9a6debd39e036997af3130c9c19875
+  coverage_fingerprint: fc3654ad7269e2204ec52eba94482d0f
   input:
     operation: manifest
     yaml: "version: '1'\nname: adapter\ndatasets:\n- dataset.json\nlanguage_adapter:\
@@ -57,7 +57,7 @@ cases:
       \  write: []\nimplementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
   expected:
     valid: true
-  coverage_fingerprint: f304f467615349480956d9308834a63b
+  coverage_fingerprint: 29770f3d56340b97632dd3e16fc656d9
 - id: coverage-minimum-over-100
   input:
     operation: manifest
@@ -66,7 +66,7 @@ cases:
       \  write: []\nimplementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
-  coverage_fingerprint: dee9b233e9a58fdd3beda78442351a94
+  coverage_fingerprint: 3c6a8cda842c7fde594185b5ab301ca0
 - id: coverage-minimum-below-0
   input:
     operation: manifest
@@ -75,7 +75,7 @@ cases:
       \  write: []\nimplementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
-  coverage_fingerprint: dee9b233e9a58fdd3beda78442351a94
+  coverage_fingerprint: 3c6a8cda842c7fde594185b5ab301ca0
 - id: coverage-minimum-not-finite
   input:
     operation: manifest
@@ -84,4 +84,4 @@ cases:
       \  write: []\nimplementation:\n  sources:\n  - src\n  interface:\n  - public-interface.json\n"
   expected:
     valid: false
-  coverage_fingerprint: c9d114e1976076bace4e1087ccd5d50d
+  coverage_fingerprint: 903088350703ced8e634f79d9825162d

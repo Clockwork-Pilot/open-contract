@@ -1,7 +1,7 @@
 version: 1
 cases:
 - id: nested-contract-sibling-manifest
-  coverage_fingerprint: 2cae5e5130aa1bb619aa6388daa4ea0f
+  coverage_fingerprint: 8affe16f708953098f469660a7606717
   setup: nested-contract-sibling-manifest
   input:
     operation: manifest
@@ -12,7 +12,7 @@ cases:
   expected:
     valid: true
 - id: nested-contract-multiple-parent-traversals
-  coverage_fingerprint: 78a6b77315509b35828128855dc0981d
+  coverage_fingerprint: 0443c625e79bdb9e8bddc31aad21b58b
   setup: nested-contract-multiple-parent-traversals
   input:
     operation: manifest
@@ -23,7 +23,7 @@ cases:
   expected:
     valid: false
 - id: nested-contract-absolute-path-rejected
-  coverage_fingerprint: 71e27b647fecfe5261871bbfb17397c6
+  coverage_fingerprint: 05b408c7c44765585e316398135ccde4
   setup: nested-contract-absolute-path-rejected
   input:
     operation: manifest
@@ -34,7 +34,7 @@ cases:
   expected:
     valid: false
 - id: nested-contract-missing-manifest-rejected
-  coverage_fingerprint: ae195fe9198f8c7e74adf38841ac0512
+  coverage_fingerprint: b5bc682f5ac2e4a5e2c01dacc4a95a00
   setup: nested-contract-missing-manifest-rejected
   input:
     operation: manifest
@@ -45,7 +45,7 @@ cases:
   expected:
     valid: false
 - id: nested-contract-manifest-is-not-parent-input
-  coverage_fingerprint: 2cae5e5130aa1bb619aa6388daa4ea0f
+  coverage_fingerprint: 8affe16f708953098f469660a7606717
   setup: nested-contract-manifest-is-not-parent-input
   input:
     operation: manifest
@@ -56,7 +56,7 @@ cases:
   expected:
     valid: true
 - id: nested-contract-symlink-rejected
-  coverage_fingerprint: 41cafb17ebef12e286a1e7771aca351c
+  coverage_fingerprint: 857d287ff8982cf3ba98f424cf15e1ba
   setup: nested-contract-symlink-rejected
   input:
     operation: manifest
@@ -67,7 +67,7 @@ cases:
   expected:
     valid: false
 - id: nested-contract-empty-component-rejected
-  coverage_fingerprint: 4363d985c66db49e34d9239ac5cf1c59
+  coverage_fingerprint: 535d1dbfa198ae88e61c9f3e102ee442
   setup: nested-contract-empty-component-rejected
   input:
     operation: manifest
@@ -78,7 +78,7 @@ cases:
   expected:
     valid: false
 - id: nested-contract-directory-rejected
-  coverage_fingerprint: 616d75562885000b11e27490adfee7b4
+  coverage_fingerprint: 312779a729975a1a2f31b3759f167fd0
   setup: nested-contract-directory-rejected
   input:
     operation: manifest
@@ -89,7 +89,7 @@ cases:
   expected:
     valid: false
 - id: nested-contract-file-parent-rejected
-  coverage_fingerprint: a9189eccc64b016b25e232d078b54df8
+  coverage_fingerprint: 8fb7800c06445e2e68ea72e12530559a
   setup: nested-contract-file-parent-rejected
   input:
     operation: manifest
@@ -100,7 +100,7 @@ cases:
   expected:
     valid: false
 - id: nested-contract-current-directory-component
-  coverage_fingerprint: 40d3b2c38db27c7bbf0b8ace10fd7b15
+  coverage_fingerprint: dc322d744b4de1774a57d96a4a2b8b6f
   setup: nested-contract-current-directory-component
   input:
     operation: manifest
@@ -111,7 +111,7 @@ cases:
   expected:
     valid: true
 - id: nested-contract-empty-reference-rejected
-  coverage_fingerprint: a96d8133df4e3608d5fd4a7fee3d56cb
+  coverage_fingerprint: ae76a2c07b0ef818e423bc30126dcc73
   input:
     operation: manifest
     yaml: "version: '1'\nname: parent\ndatasets:\n- dataset.json\nnested_contracts:\n\
@@ -120,7 +120,7 @@ cases:
   expected:
     valid: false
 - id: nested-contract-backslash-rejected
-  coverage_fingerprint: 44571899088c2c5c87c910bcf66e0448
+  coverage_fingerprint: ba3bf9747d9ba2c1fbe819d6dc13b058
   input:
     operation: manifest
     yaml: "version: '1'\nname: parent\ndatasets:\n- dataset.json\nnested_contracts:\n\
@@ -130,7 +130,7 @@ cases:
   expected:
     valid: false
 - id: nested-contract-drive-prefix-rejected
-  coverage_fingerprint: 510c4b15b76028af9a8f8a910b3f0df4
+  coverage_fingerprint: efe93ede9fbd1832187145c01ad4a208
   input:
     operation: manifest
     yaml: "version: '1'\nname: parent\ndatasets:\n- dataset.json\nnested_contracts:\n\
@@ -139,7 +139,7 @@ cases:
   expected:
     valid: false
 - id: nested-contract-alias-must-exist
-  coverage_fingerprint: df66e937a519c9b0b9498d6999d0fa1d
+  coverage_fingerprint: 0f1165c6f6d5bc85ae9f4c7c3d092e95
   input:
     operation: manifest
     yaml: "version: '1'\nname: alias\ndatasets:\n- dataset.json\nnested_contracts:\n\

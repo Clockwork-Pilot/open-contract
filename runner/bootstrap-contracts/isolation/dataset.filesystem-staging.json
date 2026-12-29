@@ -169,7 +169,7 @@
         "success": true
       },
       "predicate": "contains(.stdout, 'runner/bootstrap-contracts/isolation')",
-      "coverage_fingerprint": "d63f04e503bf94f7ba789301876263bf"
+      "coverage_fingerprint": "d73ccc6a1659ce41ba5866bf12b4e4ab"
     },
     {
       "id": "stage-backend-bwrap-reports-missing-root",
@@ -190,7 +190,7 @@
       },
       "expected": {},
       "predicate": "exists(.error)",
-      "coverage_fingerprint": "15d65069fd2382217a4bf7030a71c496"
+      "coverage_fingerprint": "809b59d34b290245568f04e6e92bbeef"
     },
     {
       "id": "stage-backend-rejects-malformed-runtime",
@@ -209,7 +209,7 @@
       },
       "expected": {},
       "predicate": "exists(.error)",
-      "coverage_fingerprint": "ae01f4f191d6f92c2019e1b904bc3d43"
+      "coverage_fingerprint": "b12abda96fab5c771585dcd0c95eb56b"
     },
     {
       "id": "stage-backend-bwrap-uses-embedded-runtime",
@@ -393,7 +393,7 @@
         "stdout": "def identity(value):\n    return value\n",
         "success": true
       },
-      "coverage_fingerprint": "d7341155bbc4e95b2774f574a26c27cb"
+      "coverage_fingerprint": "14582db1c6ee56870d017665f9ba1ee7"
     },
     {
       "id": "staging-copy-error-paths",
@@ -408,7 +408,7 @@
       "expected": {
         "success": true
       },
-      "coverage_fingerprint": "6a05312d196324f7b5b0f90afbd0ba1a"
+      "coverage_fingerprint": "568529f07b8aaf393b89403dc543b1ca"
     }
   ]
 }

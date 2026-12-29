@@ -80,7 +80,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "3c90a2a77a073320387e7829b6f3882f"
+      "coverage_fingerprint": "22c304859d51fd10fdce2a7e84654bb1"
     },
     {
       "id": "dataset-adapter-accepts-yml-nested-manifest",
@@ -99,7 +99,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "a420631bfb2f95ae640c1727b65b469f"
+      "coverage_fingerprint": "c20ef74363b2bf92f454a98009c1ffba"
     },
     {
       "id": "dataset-adapter-rejects-unmarked-nested-manifest",
@@ -110,7 +110,7 @@
       },
       "expected": {},
       "predicate": "contains(.error, 'nested manifest filename must contain a dot-delimited open-contract segment before .yaml or .yml')",
-      "coverage_fingerprint": "079185f948ace9949784a6de02ac2767"
+      "coverage_fingerprint": "3b35dbbeee9ffb79df73146005e0b90e"
     },
     {
       "id": "dataset-adapter-shared-nested-contract-runs-once",
@@ -167,7 +167,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "b01c9b7d85935feb398f42f35eebd196"
+      "coverage_fingerprint": "e70edcb531c422e39caa130390be842e"
     },
     {
       "id": "dataset-adapter-duplicate-nested-name",
@@ -207,7 +207,7 @@
         }
       },
       "expected": {},
-      "coverage_fingerprint": "aaa6ddc55c03a8e4d9fdb74833e341b1",
+      "coverage_fingerprint": "0f1ea0accd3b17bf178c35e540e934b5",
       "predicate": "contains(.error, 'duplicate contract name')"
     },
     {
@@ -231,7 +231,7 @@
         }
       },
       "expected": {},
-      "coverage_fingerprint": "1ac4fa3c64800f54c0dfcd59cd4bf489",
+      "coverage_fingerprint": "bb99d10b39840557803141d40a442c04",
       "predicate": "contains(.error, 'invalid manifest')"
     },
     {
@@ -255,7 +255,7 @@
         }
       },
       "expected": {},
-      "coverage_fingerprint": "1ac4fa3c64800f54c0dfcd59cd4bf489",
+      "coverage_fingerprint": "3796d7c1f0af2a334191c06582795af2",
       "predicate": "contains(.error, 'absent.py') AND contains(.error, 'No such file')"
     },
     {
@@ -305,7 +305,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "cd157defed052fcc41c1b8c9464c3ada"
+      "coverage_fingerprint": "b41bae1f00abab4752b49e0f0b021fb3"
     },
     {
       "id": "run-contract-tree-staging-rejects-symlink-escape",
@@ -329,7 +329,7 @@
         }
       },
       "expected": {},
-      "coverage_fingerprint": "c944b73f85934aef9d8092aa37db977a",
+      "coverage_fingerprint": "a4f762cc86ab62a82d2d74127c82854e",
       "predicate": "contains(.error, 'staging source escapes package')"
     },
     {
@@ -362,7 +362,7 @@
           "child"
         ]
       },
-      "coverage_fingerprint": "c4194ccdd3482ef17aea661e6804ba1c"
+      "coverage_fingerprint": "7798b0d104de93a88e78bb779d22acc6"
     }
   ]
 }

@@ -25,7 +25,7 @@
         "stdout": "contract data",
         "success": true
       },
-      "coverage_fingerprint": "23c924a39d71c1b3c0a6a2e6069e862c"
+      "coverage_fingerprint": "18f8bb0cb006a134356b343403aea6cd"
     },
     {
       "id": "command-reports-temporary-directory-failure",
@@ -40,7 +40,7 @@
       "expected": {
         "error_contains": "cannot create contract command temporary directory"
       },
-      "coverage_fingerprint": "30fd949bc368852d033acbf119b2f969"
+      "coverage_fingerprint": "d360bd979144a1b263fb01353ba202fe"
     },
     {
       "id": "python-runtime-command",
@@ -56,7 +56,7 @@
         "stdout": "python runtime",
         "success": true
       },
-      "coverage_fingerprint": "23c924a39d71c1b3c0a6a2e6069e862c"
+      "coverage_fingerprint": "18f8bb0cb006a134356b343403aea6cd"
     },
     {
       "id": "javascript-runtime-command",
@@ -72,7 +72,7 @@
         "stdout": "javascript runtime",
         "success": true
       },
-      "coverage_fingerprint": "23c924a39d71c1b3c0a6a2e6069e862c"
+      "coverage_fingerprint": "18f8bb0cb006a134356b343403aea6cd"
     },
     {
       "id": "empty-command-is-rejected",
@@ -84,7 +84,7 @@
         "rejected": true,
         "package_command_rejected": true
       },
-      "coverage_fingerprint": "0ee30cf7cd91c1b3a0fde7c5d096c401"
+      "coverage_fingerprint": "ab45b806172bad7bc545780c40086f67"
     },
     {
       "id": "command-expands-environment-reference",
@@ -101,7 +101,7 @@
         "stdout": "contract supplied value\n",
         "success": true
       },
-      "coverage_fingerprint": "df8161fd2616a9e6c4d3ca8fba1509b0"
+      "coverage_fingerprint": "2fcb5d6bd68b02435a0245f8c171d78b"
     },
     {
       "id": "command-rejects-unterminated-environment-reference",
@@ -116,7 +116,7 @@
       "expected": {
         "error_contains": "unterminated environment reference"
       },
-      "coverage_fingerprint": "ae42f5a87edd9ea1e1877db07a275db8"
+      "coverage_fingerprint": "e9d56ec27998afef3679cedbb2a49e23"
     },
     {
       "id": "command-rejects-invalid-environment-name",
@@ -131,7 +131,7 @@
       "expected": {
         "error_contains": "invalid environment variable name"
       },
-      "coverage_fingerprint": "52365c15dab3b1e68ea10bb1f8962d5a"
+      "coverage_fingerprint": "8e356952b3256b0e3b2e6b0a787f2a12"
     },
     {
       "id": "command-rejects-unset-environment-reference",
@@ -147,7 +147,7 @@
       "expected": {
         "error_contains": "references unset environment variable"
       },
-      "coverage_fingerprint": "a98801bdf85ab50cc2e9a16ab0b1619e"
+      "coverage_fingerprint": "0216cdf3b7b9e4b5105dcc3f2ba71182"
     },
     {
       "id": "runtime-manifest-validation",
@@ -160,7 +160,7 @@
         "language_adapter_runtime_applied": true,
         "invalid_language_adapter_manifests_rejected": true
       },
-      "coverage_fingerprint": "bfb9d604b9d074b10c689446a450b0bd"
+      "coverage_fingerprint": "dbf977c9350a75cc40e3d0d515b0567e"
     },
     {
       "id": "command-runtime-rejects-unresolved-executable",
@@ -174,7 +174,7 @@
       "expected": {
         "error_contains": "it cannot be resolved: open-contract-command-does-not-exist"
       },
-      "coverage_fingerprint": "9d35378ff32f1f3ffae39fe4d50e0a7b"
+      "coverage_fingerprint": "c6415b4ebd8b5dc706845dcdb56a086e"
     },
     {
       "id": "reject-invalid-staged-paths",
@@ -184,7 +184,7 @@
       "expected": {
         "relative_parent_rejected": true
       },
-      "coverage_fingerprint": "62415da7ae952de8714d5fc2b31ff8d0"
+      "coverage_fingerprint": "c40f4e6dc6a12451ea1c00a9c8c84698"
     },
     {
       "id": "command-from-contract-subdirectory",
@@ -196,7 +196,7 @@
         "working_directory": "nested",
         "outside_rejected": true
       },
-      "coverage_fingerprint": "9e66f1c0c74d9f1f78752105f99f8acb"
+      "coverage_fingerprint": "10832baee54277e61400d122b7408eec"
     },
     {
       "id": "command-executes-relative-path-from-contract-directory",
@@ -212,7 +212,7 @@
       "expected": {
         "success": true
       },
-      "coverage_fingerprint": "3dd3f1bde2e0f21438aba2086897fc26"
+      "coverage_fingerprint": "fcf8115a07eeeaba684291c6443efbd6"
     },
     {
       "id": "unresolvable-command-is-rejected",
@@ -222,7 +222,7 @@
       "expected": {
         "rejected": true
       },
-      "coverage_fingerprint": "29b985e049cdf734d916900bf201123e"
+      "coverage_fingerprint": "42178fa80bf29cdbfbb064ea814945e5"
     },
     {
       "id": "closed-stdin-pipe-is-reported",
@@ -232,7 +232,7 @@
       "expected": {
         "rejected": true
       },
-      "coverage_fingerprint": "d9ac0c1f3f81a749978950ada7707661"
+      "coverage_fingerprint": "3af8781d0007767911b6bdf8861da4ce"
     },
     {
       "id": "command-rejects-empty-argv",
@@ -244,7 +244,7 @@
       "expected": {
         "error_contains": "executable cannot be empty"
       },
-      "coverage_fingerprint": "cb6a4c05b8af021a203f71c474bea43b"
+      "coverage_fingerprint": "cf1c8f01c30f08a4ae505cb0099b56ac"
     },
     {
       "id": "command-rejects-empty-expanded-executable",
@@ -259,7 +259,7 @@
       "expected": {
         "error_contains": "executable cannot be empty after environment expansion"
       },
-      "coverage_fingerprint": "24c24fd0e6194189df4299cd8ecdb24e"
+      "coverage_fingerprint": "03ca2f92ca58d1cbf219462c4cfb9941"
     },
     {
       "id": "command-reports-spawn-failure",
@@ -273,7 +273,7 @@
       "expected": {
         "error_contains": "No such file"
       },
-      "coverage_fingerprint": "582088524f21646aef8e37233aff09ae"
+      "coverage_fingerprint": "3a087a7ef084ec03ee9521b5aaf4faea"
     },
     {
       "id": "command-at-rejects-unavailable-working-directory",
@@ -311,7 +311,7 @@
       "expected": {
         "error_contains": "is not valid UTF-8"
       },
-      "coverage_fingerprint": "7d5f95992c2adde94be8548ecbf9a741"
+      "coverage_fingerprint": "0e3153badc5d28cda18c6a1a95920d77"
     },
     {
       "id": "command-backend-error-paths",
@@ -326,7 +326,7 @@
       "expected": {
         "success": true
       },
-      "coverage_fingerprint": "cbde34ef431cb4a8f997a0efbb320d28"
+      "coverage_fingerprint": "70d034aea8ed51b702ed9d303fa20b89"
     },
     {
       "id": "command-none-reports-missing-root",
@@ -341,7 +341,7 @@
       "expected": {
         "error_contains": "No such file"
       },
-      "coverage_fingerprint": "ba79e689cb390f98ffdb6bb8cf451ec6"
+      "coverage_fingerprint": "dd49d87b40b5b9b3fcc6c451823759ba"
     },
     {
       "id": "command-at-reports-missing-root",
@@ -354,6 +354,196 @@
         "error_contains": "No such file"
       },
       "coverage_fingerprint": "4d2feadcbb03138eaa7e664c0e3bc6e0"
+    },
+    {
+      "id": "runtime-layers-expand-contract-adapter-and-external-values",
+      "input": {
+        "operation": "runtime-environment-resolution",
+        "runtime_yaml": "version: 1\nread_only: []\nenvironment: {ISOLATION_VALUE: isolation}\n",
+        "adapter_yaml": "version: 1\nentrypoint: entry.py\nfiles: [.]\nenvironment_paths: {ADAPTER_ENTRY: '${OPEN_CONTRACT_BOOTSTRAP_ENV}/entry.py'}\nenvironment: {ADAPTER_VALUE: '${ISOLATION_VALUE}-adapter'}\n",
+        "external_name": "OPEN_CONTRACT_BOOTSTRAP_ENV",
+        "external_value": "subdir",
+        "environment": {
+          "FINAL_VALUE": "${ADAPTER_VALUE}-${OPEN_CONTRACT_BOOTSTRAP_ENV}",
+          "OPEN_CONTRACT_LANGUAGE_ENTRYPOINT": "contract-entrypoint"
+        },
+        "command": [
+          "/bin/echo",
+          "${FINAL_VALUE}"
+        ]
+      },
+      "expected": {
+        "expanded_argument": "isolation-adapter-subdir",
+        "resolved_environment": {
+          "ISOLATION_VALUE": "isolation",
+          "ADAPTER_VALUE": "isolation-adapter",
+          "FINAL_VALUE": "isolation-adapter-subdir",
+          "OPEN_CONTRACT_LANGUAGE_ENTRYPOINT": "contract-entrypoint"
+        },
+        "resolved_environment_paths": ["ADAPTER_ENTRY"],
+        "overridden_environment_path": "ADAPTER_ENTRY",
+        "manifest_path_suffix": "subdir/entry.py"
+      },
+      "coverage_fingerprint": "bdb30a93c029ecb0d3237d76575b9f3f"
+    },
+    {
+      "id": "runtime-rejects-unset-adapter-entrypoint-reference",
+      "input": {
+        "operation": "runtime-environment-resolution",
+        "runtime_yaml": "version: 1\nread_only: []\n",
+        "adapter_yaml": "version: 1\nentrypoint: ${OPEN_CONTRACT_BOOTSTRAP_MISSING}/entry.py\nfiles: [.]\n",
+        "external_name": "OPEN_CONTRACT_BOOTSTRAP_MISSING",
+        "environment": {},
+        "command": ["/bin/true"]
+      },
+      "expected": {
+        "error_contains": "language adapter entrypoint references unset environment variable OPEN_CONTRACT_BOOTSTRAP_MISSING"
+      }
+    },
+    {
+      "id": "runtime-rejects-unset-adapter-file-reference",
+      "input": {
+        "operation": "runtime-environment-resolution",
+        "runtime_yaml": "version: 1\nread_only: []\n",
+        "adapter_yaml": "version: 1\nentrypoint: entry.py\nfiles: ['${OPEN_CONTRACT_BOOTSTRAP_MISSING}/entry.py']\n",
+        "external_name": "OPEN_CONTRACT_BOOTSTRAP_MISSING",
+        "environment": {},
+        "command": ["/bin/true"]
+      },
+      "expected": {
+        "error_contains": "language adapter file path references unset environment variable OPEN_CONTRACT_BOOTSTRAP_MISSING"
+      }
+    },
+    {
+      "id": "runtime-rejects-adapter-file-path-escape",
+      "input": {
+        "operation": "runtime-environment-resolution",
+        "runtime_yaml": "version: 1\nread_only: []\n",
+        "adapter_yaml": "version: 1\nentrypoint: entry.py\nfiles: [../escape.py]\n",
+        "external_name": "OPEN_CONTRACT_BOOTSTRAP_MISSING",
+        "external_value": "unused",
+        "environment": {},
+        "command": ["/bin/true"]
+      },
+      "expected": {
+        "error_contains": "language adapter runtime paths must stay inside the runtime manifest directory"
+      }
+    },
+    {
+      "id": "runtime-layers-reject-unset-external-value",
+      "input": {
+        "operation": "runtime-environment-resolution",
+        "runtime_yaml": "version: 1\nread_only: []\n",
+        "adapter_yaml": "version: 1\nentrypoint: entry.py\nfiles: [entry.py]\n",
+        "external_name": "OPEN_CONTRACT_BOOTSTRAP_UNSET",
+        "environment": {
+          "FINAL_VALUE": "${OPEN_CONTRACT_BOOTSTRAP_UNSET}"
+        },
+        "command": [
+          "/bin/true"
+        ]
+      },
+      "expected": {
+        "error_contains": "references unset environment variable"
+      },
+      "coverage_fingerprint": "c876f2c63cb702352c497b99cb2a9418"
+    },
+    {
+      "id": "runtime-layers-reject-reference-cycle",
+      "input": {
+        "operation": "runtime-environment-resolution",
+        "runtime_yaml": "version: 1\nread_only: []\n",
+        "adapter_yaml": "version: 1\nentrypoint: entry.py\nfiles: [entry.py]\n",
+        "external_name": "OPEN_CONTRACT_BOOTSTRAP_UNUSED",
+        "environment": {
+          "FIRST": "${SECOND}",
+          "SECOND": "${FIRST}"
+        },
+        "command": [
+          "/bin/true"
+        ]
+      },
+      "expected": {
+        "error_contains": "environment variable reference cycle"
+      },
+      "coverage_fingerprint": "f1d079e769732360b5c21a3b054932d9"
+    },
+    {
+      "id": "runtime-layers-reject-invalid-configured-name",
+      "input": {
+        "operation": "runtime-environment-resolution",
+        "runtime_yaml": "version: 1\nread_only: []\n",
+        "adapter_yaml": "version: 1\nentrypoint: entry.py\nfiles: [entry.py]\n",
+        "external_name": "OPEN_CONTRACT_BOOTSTRAP_UNUSED",
+        "environment": {
+          "1INVALID": "value"
+        },
+        "command": [
+          "/bin/true"
+        ]
+      },
+      "expected": {
+        "error_contains": "invalid environment variable name"
+      },
+      "coverage_fingerprint": "ece8eb17695368c3f025fcfaeb775c05"
+    },
+    {
+      "id": "runtime-layers-reject-unterminated-reference",
+      "input": {
+        "operation": "runtime-environment-resolution",
+        "runtime_yaml": "version: 1\nread_only: []\n",
+        "adapter_yaml": "version: 1\nentrypoint: entry.py\nfiles: [entry.py]\n",
+        "external_name": "OPEN_CONTRACT_BOOTSTRAP_UNUSED",
+        "environment": {
+          "FINAL_VALUE": "${UNCLOSED"
+        },
+        "command": [
+          "/bin/true"
+        ]
+      },
+      "expected": {
+        "error_contains": "unterminated environment reference"
+      },
+      "coverage_fingerprint": "9a7a5083c09ce1d4c06e23e0d519ea6c"
+    },
+    {
+      "id": "runtime-layers-reject-invalid-reference-name",
+      "input": {
+        "operation": "runtime-environment-resolution",
+        "runtime_yaml": "version: 1\nread_only: []\n",
+        "adapter_yaml": "version: 1\nentrypoint: entry.py\nfiles: [entry.py]\n",
+        "external_name": "OPEN_CONTRACT_BOOTSTRAP_UNUSED",
+        "environment": {
+          "FINAL_VALUE": "${1INVALID}"
+        },
+        "command": [
+          "/bin/true"
+        ]
+      },
+      "expected": {
+        "error_contains": "invalid environment variable name"
+      },
+      "coverage_fingerprint": "165a23bcdef62710e62f999bf4022d44"
+    },
+    {
+      "id": "runtime-layers-reject-non-utf8-external-value",
+      "input": {
+        "operation": "runtime-environment-resolution",
+        "runtime_yaml": "version: 1\nread_only: []\n",
+        "adapter_yaml": "version: 1\nentrypoint: entry.py\nfiles: [entry.py]\n",
+        "external_name": "OPEN_CONTRACT_BOOTSTRAP_NON_UTF8",
+        "external_non_utf8": true,
+        "environment": {
+          "FINAL_VALUE": "${OPEN_CONTRACT_BOOTSTRAP_NON_UTF8}"
+        },
+        "command": [
+          "/bin/true"
+        ]
+      },
+      "expected": {
+        "error_contains": "is not valid UTF-8"
+      },
+      "coverage_fingerprint": "34a1c935cd063131166e79f313848bde"
     }
   ]
 }
