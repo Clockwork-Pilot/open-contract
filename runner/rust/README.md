@@ -82,10 +82,12 @@ The runner reads these environment variables from its own process:
 Each contract may name its adapter with a scalar `language_adapter` path to
 one `runtime.yaml`. The runner loads only that explicit path; it does not infer
 an adapter from a language name or search a built-in catalog. The shared
-`SandboxPolicy` declares the adapter entrypoint, package files, and environment
-assignments needed by `execution.command`. Those resources do not need to be repeated in the
-contract's `filesystem.read`, which remains responsible for contract-owned
-inputs. Runtime paths are relative to the directory containing `runtime.yaml`.
+`SandboxPolicy` declares adapter package files and environment assignments
+needed by `execution.command`; `OPEN_CONTRACT_LANGUAGE_ENTRYPOINT`, when used,
+is a `package_path` environment assignment. Those resources do not need to be
+repeated in the contract's `filesystem.read`, which remains responsible for
+contract-owned inputs. Runtime paths are relative to the directory containing
+`runtime.yaml`.
 
 Each manifest `datasets` entry may be a legacy path string or a mapping with a
 `path` and optional `schema` reference. The runner reads the YAML schema file
@@ -114,23 +116,25 @@ files:
 
 ```yaml
 version: 1
-entrypoint: src/open_contract_language/batch_adapter.py
 filesystem:
-  package_read_only: [src, .deps]
+  read: [src]
 environment:
   assignments:
-    - name: PYTHONPATH
-      package_path: .deps
+    - name: OPEN_CONTRACT_LANGUAGE_ENTRYPOINT
+      package_path: src/open_contract_language/batch_adapter.py
 ```
 
-The runner sets `OPEN_CONTRACT_LANGUAGE_ENTRYPOINT` to the absolute staged path
-of the runtime manifest's `entrypoint`. The wrapper imports that file directly.
+The runner resolves the `package_path` assignment to an absolute path. The
+wrapper imports that file directly.
+The adapter policy does not select a Python dependency directory or modify
+`PYTHONPATH`; the command's selected Python environment resolves its own
+dependencies.
 
 Run the Rust executor with runtime-selected isolation:
 
 ```sh
 cargo run --manifest-path runner/rust/Cargo.toml -- run-manifest open-contract.yaml \
-  --isolation landlock \
+  --isolation auto \
   --coverage-report /tmp/contract-coverage.json
 ```
 
@@ -139,7 +143,7 @@ omitted. An explicit command-line value takes precedence. This also applies to
 `show-isolation-plan`:
 
 ```sh
-OPEN_CONTRACT_ISOLATION=landlock cargo run --manifest-path runner/rust/Cargo.toml -- \
+OPEN_CONTRACT_ISOLATION=auto cargo run --manifest-path runner/rust/Cargo.toml -- \
   run-manifest open-contract.yaml
 ```
 
@@ -166,17 +170,21 @@ invokes each contract's declared command once for its full batch. The runner
 uses only the runtime manifest named by `language_adapter`; it does not infer
 adapter dependencies from a language name.
 
-For `bwrap` and `landlock`, the runner selects the corresponding bundled
-`SandboxPolicy` YAML from `runner/isolation-runtime/<backend>.yaml`. Adapter
-`runtime.yaml` files use the same schema. The backend policy lists absolute
-host paths in `filesystem.host_read_only`; adapter policies list package paths
-in `filesystem.package_read_only` and may declare an `entrypoint`. Package
-paths are relative to the policy file. Host paths must exist. For example:
+For `bwrap` and `landlock`, the runner loads the same bundled
+`SandboxPolicy` from `runner/isolation-runtime.yaml`. Adapter
+`runtime.yaml` files use the same `SandboxPolicy` schema. The shared runtime and adapter
+policies use `filesystem.read` and `filesystem.write`, matching contract
+manifests. Absolute paths resolve from the host; relative paths resolve from
+the policy file. Adapter policies set `OPEN_CONTRACT_LANGUAGE_ENTRYPOINT` with
+an environment assignment using `package_path`. Each policy has a `strict` boolean
+that defaults to `true`. A non-strict policy skips only its own unavailable
+paths; present paths keep their declared access, and another layer's strictness
+is unaffected. For example:
 
 ```sh
 cargo run --manifest-path runner/rust/Cargo.toml -- run-manifest open-contract.yaml \
   --isolation bwrap \
-  --isolation-runtime ./runtime/bwrap.yaml
+  --isolation-runtime ./runtime/custom.yaml
 ```
 
 Bubblewrap mounts listed host paths read-only. Landlock grants read and execute
@@ -188,14 +196,15 @@ accepted with `none` or `tempdir`. Runtime YAML describes host runtime
 dependencies such as system libraries and executables. Contract-owned or
 shared contract files belong in `filesystem.read`/`filesystem.write`.
 
-A policy explicitly allowlists host variables available to substitutions and
-then assigns child variables in order. Only assigned values are passed to the
-child. For example:
+A policy explicitly allowlists host variables. Present inherited values pass
+unchanged to the child and can also be used in ordered assignments. Missing
+allowlisted values stay absent; ambient variables not listed are cleared. For
+example:
 
 ```yaml
 version: 1
 environment:
-  host_inputs: [PATH, LANG]
+  inherit: [PATH, LANG]
   assignments:
     - name: PATH
       value: "${PATH:-/usr/local/bin:/usr/bin:/bin}"
@@ -208,15 +217,14 @@ environment:
 ```
 
 An adapter environment assignment can set a variable to a path inside its
-declared package files with `package_path`. For example, an assignment with
-`name: PYTHONPATH` and `package_path: .deps` resolves `.deps` relative to the
-adapter policy file. The path must resolve under
-`filesystem.package_read_only`.
+declared package files with `package_path`. This resolves the selected path
+relative to the adapter policy file and must stay under
+`filesystem.read`; it does not prescribe a dependency directory.
 
-Host variables used by contract environment substitutions must appear in
-`environment.host_inputs` on the selected backend or adapter policy. A custom
-backend policy can provide extra inputs with `--isolation-runtime`; adapter
-policies can declare them directly.
+Host variables used by contract environment substitutions or passed directly
+to contract commands must appear in `environment.inherit` on the selected
+backend or adapter policy. A custom backend policy can provide extra inherited
+names with `--isolation-runtime`; adapter policies can declare them directly.
 
 `--coverage-report <path>` writes a version 1 JSON artifact. Each contract entry
 includes its coverage status, declared/covered/missing sources, dataset and

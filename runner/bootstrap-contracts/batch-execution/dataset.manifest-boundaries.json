@@ -56,7 +56,7 @@
       "expected": {
         "valid": true
       },
-      "coverage_fingerprint": "c36c949b0499c9aff52e392a9e40baf5"
+      "coverage_fingerprint": "215d5c95e4c193f8e4cfe4a33780eaea"
     },
     {
       "id": "nested-manifest-filename-rejects-unmarked-child",
@@ -93,7 +93,7 @@
       },
       "expected": {},
       "predicate": ".valid == false AND contains(.error, 'invalid manifest')",
-      "coverage_fingerprint": "c377c5ea713d6c7a797caefb44ddd48d"
+      "coverage_fingerprint": "a1dc409ca58ac1b229cc97b33fd1250b"
     },
     {
       "id": "nested-manifest-filename-detects-cycle",
@@ -106,7 +106,7 @@
       },
       "expected": {},
       "predicate": ".valid == false AND contains(.error, 'nested contract cycle detected')",
-      "coverage_fingerprint": "1934a3ebde65a4f1d3e0cbe273571b10"
+      "coverage_fingerprint": "f62cf31935454a5d85024c4d57eb41b9"
     }
   ]
 }

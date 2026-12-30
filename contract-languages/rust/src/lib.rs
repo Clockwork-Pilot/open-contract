@@ -6,9 +6,49 @@
 
 use serde_json::{json, Value};
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex};
 #[cfg(coverage)]
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+
+#[cfg(any(coverage, test))]
+fn resolve_tool_path(
+    configured: Option<&std::ffi::OsStr>,
+    fallback: &str,
+    package_root: &std::path::Path,
+    search_path: Option<&std::ffi::OsStr>,
+) -> std::path::PathBuf {
+    let configured_path = configured.map(std::path::Path::new);
+    if let Some(path) = configured_path {
+        if path.is_absolute() || path.components().count() > 1 {
+            return if path.is_absolute() {
+                path.to_path_buf()
+            } else {
+                package_root.join(path)
+            };
+        }
+        if let Some(found) = find_tool_on_path(path, search_path) {
+            return found;
+        }
+        return package_root.join(path);
+    }
+
+    let fallback_path = std::path::Path::new(fallback);
+    find_tool_on_path(fallback_path, search_path)
+        .unwrap_or_else(|| package_root.join(fallback_path))
+}
+
+#[cfg(any(coverage, test))]
+fn find_tool_on_path(
+    executable: &std::path::Path,
+    search_path: Option<&std::ffi::OsStr>,
+) -> Option<std::path::PathBuf> {
+    if executable.is_absolute() || executable.components().count() > 1 {
+        return executable.is_file().then(|| executable.to_path_buf());
+    }
+    std::env::split_paths(search_path?)
+        .map(|directory| directory.join(executable))
+        .find(|candidate| candidate.is_file())
+}
 
 /// LLVM profile snapshots shared with Rust bootstrap dataset coverage.
 #[cfg(coverage)]
@@ -29,7 +69,8 @@ pub struct CallContext {
 }
 
 pub type Transform = dyn Fn(Value) -> Result<Value, String> + Sync;
-pub type FunctionWrapper = dyn Fn(&str, &Value, &Transform, &CallContext) -> Result<Value, String> + Sync;
+pub type FunctionWrapper =
+    dyn Fn(&str, &Value, &Transform, &CallContext) -> Result<Value, String> + Sync;
 pub type FixtureRunner = dyn Fn(&str, &CallContext) -> Result<(), String> + Sync;
 
 /// Invoke a Rust validator for each flattened request and return the adapter
@@ -41,13 +82,16 @@ pub fn run_dataset(
     validate: impl Fn(&Value, &Value) -> Result<Value, String> + Sync,
 ) -> Result<Value, String> {
     run_interface_dataset(request, |_, input, _, context| {
-        validate(input, &json!({
-            "dataset_id": context.dataset_id,
-            "case_id": context.case_id,
-            "step_id": context.step_id,
-            "setup": context.fixture,
-            "parallel": context.parallel,
-        }))
+        validate(
+            input,
+            &json!({
+                "dataset_id": context.dataset_id,
+                "case_id": context.case_id,
+                "step_id": context.step_id,
+                "setup": context.fixture,
+                "parallel": context.parallel,
+            }),
+        )
     })
 }
 
@@ -128,7 +172,13 @@ pub fn run_dataset_with_fixtures(
     let mut initialized = std::collections::HashSet::new();
     let mut remaining = HashMap::new();
     for item in requests {
-        let identity = (item["key"]["dataset_id"].as_str().map(str::to_owned), item["key"]["case_id"].as_str().unwrap_or_default().to_owned());
+        let identity = (
+            item["key"]["dataset_id"].as_str().map(str::to_owned),
+            item["key"]["case_id"]
+                .as_str()
+                .unwrap_or_default()
+                .to_owned(),
+        );
         *remaining.entry(identity).or_insert(0usize) += 1;
     }
     while index < requests.len() {
@@ -146,8 +196,14 @@ pub fn run_dataset_with_fixtures(
                 end += 1;
             }
         }
-        let identity = (first["key"]["dataset_id"].as_str().map(str::to_owned), case_id.to_owned());
-        let shared_state = states.entry(identity.clone()).or_insert_with(|| Arc::new(Mutex::new(json!({})))).clone();
+        let identity = (
+            first["key"]["dataset_id"].as_str().map(str::to_owned),
+            case_id.to_owned(),
+        );
+        let shared_state = states
+            .entry(identity.clone())
+            .or_insert_with(|| Arc::new(Mutex::new(json!({}))))
+            .clone();
         let initialize_case = initialized.insert(identity.clone());
         #[cfg(coverage)]
         let group_results = if collect_fingerprints {
@@ -155,7 +211,9 @@ pub fn run_dataset_with_fixtures(
             for (offset, item) in requests[index..end].iter().enumerate() {
                 unsafe { coverage_snapshot::reset_counters() };
                 if offset == 0 && initialize_case {
-                    if let (Some(name), Some(runner)) = (first["case_fixture"].as_str(), fixture_runner) {
+                    if let (Some(name), Some(runner)) =
+                        (first["case_fixture"].as_str(), fixture_runner)
+                    {
                         runner(name, &context_for(first, shared_state.clone()))?;
                     }
                 }
@@ -175,7 +233,8 @@ pub fn run_dataset_with_fixtures(
             group_results
         } else {
             if initialize_case {
-                if let (Some(name), Some(runner)) = (first["case_fixture"].as_str(), fixture_runner) {
+                if let (Some(name), Some(runner)) = (first["case_fixture"].as_str(), fixture_runner)
+                {
                     runner(name, &context_for(first, shared_state.clone()))?;
                 }
             }
@@ -183,21 +242,42 @@ pub fn run_dataset_with_fixtures(
                 std::thread::scope(|scope| {
                     let handles = requests[index..end]
                         .iter()
-                        .map(|item| scope.spawn(|| invoke_wrapper(&function_wrapper, transform, fixture_runner, item, shared_state.clone())))
+                        .map(|item| {
+                            scope.spawn(|| {
+                                invoke_wrapper(
+                                    &function_wrapper,
+                                    transform,
+                                    fixture_runner,
+                                    item,
+                                    shared_state.clone(),
+                                )
+                            })
+                        })
                         .collect::<Vec<_>>();
                     handles
                         .into_iter()
-                        .map(|handle| handle.join().map_err(|_| "parallel validator call panicked".to_string()))
+                        .map(|handle| {
+                            handle
+                                .join()
+                                .map_err(|_| "parallel validator call panicked".to_string())
+                        })
                         .collect::<Result<Vec<_>, _>>()
                 })?
             } else {
-                vec![invoke_wrapper(&function_wrapper, transform, fixture_runner, first, shared_state.clone())]
+                vec![invoke_wrapper(
+                    &function_wrapper,
+                    transform,
+                    fixture_runner,
+                    first,
+                    shared_state.clone(),
+                )]
             }
         };
         #[cfg(not(coverage))]
         let group_results = {
             if initialize_case {
-                if let (Some(name), Some(runner)) = (first["case_fixture"].as_str(), fixture_runner) {
+                if let (Some(name), Some(runner)) = (first["case_fixture"].as_str(), fixture_runner)
+                {
                     runner(name, &context_for(first, shared_state.clone()))?;
                 }
             }
@@ -205,15 +285,35 @@ pub fn run_dataset_with_fixtures(
                 std::thread::scope(|scope| {
                     let handles = requests[index..end]
                         .iter()
-                        .map(|item| scope.spawn(|| invoke_wrapper(&function_wrapper, transform, fixture_runner, item, shared_state.clone())))
+                        .map(|item| {
+                            scope.spawn(|| {
+                                invoke_wrapper(
+                                    &function_wrapper,
+                                    transform,
+                                    fixture_runner,
+                                    item,
+                                    shared_state.clone(),
+                                )
+                            })
+                        })
                         .collect::<Vec<_>>();
                     handles
                         .into_iter()
-                        .map(|handle| handle.join().map_err(|_| "parallel validator call panicked".to_string()))
+                        .map(|handle| {
+                            handle
+                                .join()
+                                .map_err(|_| "parallel validator call panicked".to_string())
+                        })
                         .collect::<Result<Vec<_>, _>>()
                 })?
             } else {
-                vec![invoke_wrapper(&function_wrapper, transform, fixture_runner, first, shared_state.clone())]
+                vec![invoke_wrapper(
+                    &function_wrapper,
+                    transform,
+                    fixture_runner,
+                    first,
+                    shared_state.clone(),
+                )]
             }
         };
         results.extend(group_results);
@@ -262,9 +362,15 @@ pub fn run_dataset_with_fixtures(
 fn context_for(item: &Value, state: Arc<Mutex<Value>>) -> CallContext {
     CallContext {
         dataset_id: item["key"]["dataset_id"].as_str().map(str::to_owned),
-        case_id: item["key"]["case_id"].as_str().unwrap_or_default().to_owned(),
+        case_id: item["key"]["case_id"]
+            .as_str()
+            .unwrap_or_default()
+            .to_owned(),
         step_id: item["key"]["step_id"].as_str().map(str::to_owned),
-        fixture: item["fixture"].as_str().or_else(|| item["setup"].as_str()).map(str::to_owned),
+        fixture: item["fixture"]
+            .as_str()
+            .or_else(|| item["setup"].as_str())
+            .map(str::to_owned),
         case_fixture: item["case_fixture"].as_str().map(str::to_owned),
         parallel: item["parallel"].as_bool().unwrap_or(false),
         input: item["input"].clone(),
@@ -478,9 +584,7 @@ mod llvm_coverage {
                     .join(format!("profile-{}.profdata", snapshots.len())),
                 &binary,
                 &source_paths,
-                &aggregate_report,
                 package_root,
-                declared_sources,
                 directory,
             )?;
             Some(started.elapsed().as_secs_f64())
@@ -799,14 +903,12 @@ mod llvm_coverage {
     }
 
     fn tool(variable: &str, fallback: &str, package_root: &Path) -> PathBuf {
-        let path = std::env::var_os(variable)
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from(fallback));
-        if path.is_absolute() {
-            path
-        } else {
-            package_root.join(path)
-        }
+        super::resolve_tool_path(
+            std::env::var_os(variable).as_deref(),
+            fallback,
+            package_root,
+            std::env::var_os("PATH").as_deref(),
+        )
     }
 
     fn render_html(
@@ -814,9 +916,7 @@ mod llvm_coverage {
         profile: &Path,
         binary: &Path,
         sources: &[PathBuf],
-        coverage_report: &Value,
         package_root: &Path,
-        declared_sources: &[String],
         directory: &Path,
     ) -> Result<(), String> {
         if !directory.is_absolute() || !directory.is_dir() {
@@ -843,105 +943,7 @@ mod llvm_coverage {
         if !directory.join("index.html").is_file() {
             return Err("llvm-cov HTML report did not create index.html".into());
         }
-        normalize_html_paths(directory, coverage_report, package_root, declared_sources)
-    }
-
-    fn normalize_html_paths(
-        directory: &Path,
-        report: &Value,
-        package_root: &Path,
-        declared_sources: &[String],
-    ) -> Result<(), String> {
-        let mut paths = Vec::new();
-        for file in files(report) {
-            let Some(filename) = file.get("filename").and_then(Value::as_str) else {
-                continue;
-            };
-            let Some(relative) = package_relative(filename, package_root, declared_sources) else {
-                continue;
-            };
-            let llvm_path = Path::new(filename)
-                .strip_prefix(Path::new("/"))
-                .unwrap_or_else(|_| Path::new(filename))
-                .to_string_lossy()
-                .replace('\\', "/");
-            paths.push((llvm_path, relative));
-        }
-        if paths.is_empty() {
-            return Err("LLVM coverage HTML contains no declared Rust source paths".into());
-        }
-
-        let index_path = directory.join("index.html");
-        let mut index = fs::read_to_string(&index_path)
-            .map_err(|error| format!("cannot read llvm-cov HTML index: {error}"))?;
-        for (llvm_path, relative) in paths {
-            let old_page = format!("coverage/{llvm_path}.html");
-            let new_page = format!("coverage/{relative}.html");
-            let old_file = directory.join(&old_page);
-            let new_file = directory.join(&new_page);
-            if let Some(parent) = new_file.parent() {
-                fs::create_dir_all(parent).map_err(|error| {
-                    format!("cannot create relative coverage source directory: {error}")
-                })?;
-            }
-            let mut source = fs::read_to_string(&old_file).map_err(|error| {
-                format!(
-                    "cannot read llvm-cov source page {}: {error}",
-                    old_file.display()
-                )
-            })?;
-            let depth = Path::new(&relative).components().count();
-            let asset_prefix = "../".repeat(depth);
-            source = rewrite_html_asset(&source, "href", "style.css", &asset_prefix);
-            source = rewrite_html_asset(&source, "src", "control.js", &asset_prefix);
-            source = source.replace(
-                &format!("<pre>/{llvm_path}</pre>"),
-                &format!("<pre>{relative}</pre>"),
-            );
-            fs::write(&new_file, source).map_err(|error| {
-                format!(
-                    "cannot write relative coverage source page {}: {error}",
-                    new_file.display()
-                )
-            })?;
-            if old_file != new_file {
-                fs::remove_file(&old_file).map_err(|error| {
-                    format!(
-                        "cannot remove old llvm-cov source page {}: {error}",
-                        old_file.display()
-                    )
-                })?;
-            }
-            index = index.replace(&format!("href='{old_page}'"), &format!("href='{new_page}'"));
-            index = index.replace(&llvm_path, &relative);
-        }
-        fs::write(index_path, index)
-            .map_err(|error| format!("cannot write normalized llvm-cov HTML index: {error}"))
-    }
-
-    fn rewrite_html_asset(html: &str, attribute: &str, filename: &str, prefix: &str) -> String {
-        let marker = format!("{attribute}='");
-        let mut result = html.to_owned();
-        let mut search_from = 0;
-        while let Some(start) = result[search_from..]
-            .find(&marker)
-            .map(|offset| search_from + offset)
-        {
-            let value_start = start + marker.len();
-            let Some(value_end) = result[value_start..]
-                .find('\'')
-                .map(|offset| value_start + offset)
-            else {
-                break;
-            };
-            if result[value_start..value_end].ends_with(filename) {
-                result.replace_range(value_start..value_end, &format!("{prefix}{filename}"));
-                search_from = value_start + prefix.len() + filename.len();
-            } else {
-                search_from = value_end + 1;
-            }
-        }
-        result
+        Ok(())
     }
 
     fn export(
@@ -1339,8 +1341,46 @@ mod llvm_coverage {
 
 #[cfg(test)]
 mod tests {
-    use super::{run_dataset, run_dataset_with_fixtures, CallContext, FixtureRunner, Transform};
+    use super::{
+        resolve_tool_path, run_dataset, run_dataset_with_fixtures, CallContext, FixtureRunner,
+        Transform,
+    };
     use serde_json::{json, Value};
+
+    #[test]
+    fn coverage_tools_resolve_from_path_without_adapter_dependency_paths() {
+        let root = std::env::temp_dir().join(format!(
+            "open-contract-tool-path-test-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        let profdata = root.join("llvm-profdata");
+        let configured_cov = root.join("custom-llvm-cov");
+        std::fs::write(&profdata, "tool").unwrap();
+        std::fs::write(&configured_cov, "tool").unwrap();
+        let search_path = root.to_string_lossy().into_owned();
+
+        assert_eq!(
+            resolve_tool_path(
+                None,
+                "llvm-profdata",
+                &root.join("contract"),
+                Some(std::ffi::OsStr::new(&search_path)),
+            ),
+            profdata
+        );
+        assert_eq!(
+            resolve_tool_path(
+                Some(configured_cov.as_os_str()),
+                "llvm-cov",
+                &root.join("contract"),
+                Some(std::ffi::OsStr::new(&search_path)),
+            ),
+            configured_cov
+        );
+        std::fs::remove_dir_all(root).unwrap();
+    }
 
     #[test]
     fn returns_normalized_coverage_line_records() {
@@ -1469,10 +1509,15 @@ mod tests {
             assert_eq!(scopes.len(), 2, "fingerprints are collected for every call");
             assert_eq!(scopes[0]["key"]["step_id"], "left");
             assert_eq!(scopes[1]["key"]["step_id"], "right");
-            assert_eq!(max_active.load(std::sync::atomic::Ordering::SeqCst), 1,
-                "fingerprint-enabled groups run sequentially so each call gets its own counters");
-            assert_ne!(scopes[0]["files"], scopes[1]["files"],
-                "different call paths should produce distinct per-call coverage scopes");
+            assert_eq!(
+                max_active.load(std::sync::atomic::Ordering::SeqCst),
+                1,
+                "fingerprint-enabled groups run sequentially so each call gets its own counters"
+            );
+            assert_ne!(
+                scopes[0]["files"], scopes[1]["files"],
+                "different call paths should produce distinct per-call coverage scopes"
+            );
         }
     }
 
@@ -1504,7 +1549,8 @@ mod tests {
             assert_eq!(context["parallel"], true);
             barrier.wait();
             Ok(input.clone())
-        }).unwrap();
+        })
+        .unwrap();
 
         assert_eq!(report["results"].as_array().unwrap().len(), 2);
         assert!(report["coverage_scopes"].as_array().unwrap().is_empty());
@@ -1523,15 +1569,26 @@ mod tests {
         let fixture_hook = move |name: &str, context: &CallContext| {
             fixture_calls_for_hook.lock().unwrap().push(name.to_owned());
             let mut state = context.state.lock().map_err(|error| error.to_string())?;
-            let delta = if name == "seed" { context.input["initialValue"].as_i64().unwrap_or(0) } else { 1 };
+            let delta = if name == "seed" {
+                context.input["initialValue"].as_i64().unwrap_or(0)
+            } else {
+                1
+            };
             state["value"] = json!(state["value"].as_i64().unwrap_or(0) + delta);
             Ok(())
         };
         let fixture: &FixtureRunner = &fixture_hook;
         let transform: &Transform = &|value| Ok(json!({"transformed": value}));
         let dispose = move |context: &CallContext| {
-            context.state.lock().map_err(|error| error.to_string())?.as_object_mut().map(|state| state.clear());
-            *disposed_for_hook.lock().map_err(|error| error.to_string())? = true;
+            context
+                .state
+                .lock()
+                .map_err(|error| error.to_string())?
+                .as_object_mut()
+                .map(|state| state.clear());
+            *disposed_for_hook
+                .lock()
+                .map_err(|error| error.to_string())? = true;
             Ok(())
         };
         let report = run_dataset_with_fixtures(
@@ -1545,12 +1602,16 @@ mod tests {
                     assert_eq!(interface_id, "Calculator.add");
                     assert_eq!(state["value"], 3);
                 }
-                transform(json!(state["value"].as_i64().unwrap_or(0) + input.get("amount").and_then(Value::as_i64).unwrap_or(0)))
+                transform(json!(
+                    state["value"].as_i64().unwrap_or(0)
+                        + input.get("amount").and_then(Value::as_i64).unwrap_or(0)
+                ))
             },
             Some(fixture),
             transform,
             Some(&dispose),
-        ).unwrap();
+        )
+        .unwrap();
         assert_eq!(*fixture_calls.lock().unwrap(), ["seed", "increment"]);
         assert_eq!(report["results"][0]["output"], json!({"transformed": 2}));
         assert_eq!(report["results"][1]["output"], json!({"transformed": 6}));

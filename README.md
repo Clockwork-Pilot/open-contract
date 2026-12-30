@@ -74,7 +74,7 @@ Select the isolation backend when invoking the Rust runner:
 ```sh
 cargo run --manifest-path runner/rust/Cargo.toml -- \
   run-manifest examples/javascript/open-contract.yaml \
-  --isolation landlock
+  --isolation auto
 ```
 
 The manifest declares datasets and an `implementation` object. Its `sources`
@@ -157,13 +157,16 @@ missing or invalid.
 ### Contract commands and language adapters
 
 The contract owns the command that receives the batch. When a manifest declares
-`language_adapter`, its SandboxPolicy selects an adapter entrypoint and the
-files needed to run it. The runner exposes that entrypoint to the command as
-`OPEN_CONTRACT_LANGUAGE_ENTRYPOINT`; the contract's command wrapper loads the
-adapter and calls it. The runner does not launch the adapter as a second
-command. When `execution.setup` is declared, it runs before dataset loading,
-then the runner stages the contract tree and creates isolation, allowing setup
-artifacts to be staged under the contract's filesystem policy.
+`language_adapter`, the runner loads that adapter's SandboxPolicy and combines
+its filesystem and environment grants with the backend policy. The adapter
+policy sets `OPEN_CONTRACT_LANGUAGE_ENTRYPOINT` through an
+`environment.assignments` entry with `package_path`; the adapter file must also
+be covered by `filesystem.read`. The contract's command wrapper reads that
+variable, loads the adapter, and calls it. The runner does not launch the
+adapter as a second command. When `execution.setup` is declared, it runs before
+dataset loading, then the runner stages the contract tree and creates
+isolation, allowing setup artifacts to be staged under the contract's
+filesystem policy.
 
 ```mermaid
 flowchart TD
@@ -247,17 +250,20 @@ Bootstrap Rust packages run their dataset executable with
 from this requirement; use unit tests for implementation details the public
 dataset interface cannot exercise.
 
-After running the contract checks, generate HTML reports for all bootstrap
-contracts with:
+Generate adapter-native HTML coverage with one goal per language:
 
 ```sh
-make bootstrap-contract-coverage-html
+make coverage-python-html
+make coverage-javascript-html
+make coverage-rust-html
 ```
 
-Reports are written to `.coverage/bootstrap-contracts/<contract-name>/html/` at
-the Open Contract repository root. The directory is ignored by Git. Each report
-excludes sibling bootstrap crates used as dependencies; the shared
-`dataset-harness` crate has no separate report.
+Each goal invokes the Open Contract runner with `--coverage-html` for that
+language's contract manifests. `make coverage-html` depends on all three goals.
+Reports are written under `.coverage/html/`, one directory per contract,
+including nested Rust contracts. The runner uses coverage collected during each
+invocation; there is no profile merge or HTML postprocessing step. Bootstrap
+contract checks report their dataset coverage directly in the check output.
 
 Every Open Contract dataset case and step must declare a matching,
 nonzero `coverage_fingerprint`. It hashes each covered package-relative source
@@ -303,11 +309,14 @@ nested `coverage` configuration is rejected; manifests must use the top-level
 key.
 
 Run the runner, bootstrap-contract coverage checks, and language support checks
-with:
+with the conventional `all` goal:
 
 ```sh
-make check-contracts
+make all
 ```
+
+`make all`, the default `make` goal, and `make check-contracts` run the same
+complete check suite.
 
 Choose the isolation mode for every Open Contract example run by this goal with
 `OPEN_CONTRACT_ISOLATION`. `auto` tries Bubblewrap, then Landlock, then a
@@ -318,7 +327,7 @@ not trigger a weaker retry. Explicit values `tempdir`, `none`, `landlock`, and
 `bwrap` continue to select one mode without fallback:
 
 ```sh
-OPEN_CONTRACT_ISOLATION=landlock make check-contracts
+OPEN_CONTRACT_ISOLATION=auto make check-contracts
 ```
 
 This setting applies to the Python, JavaScript, and nested Rust examples that
@@ -351,19 +360,27 @@ Access requirements belong in versioned YAML at the layer that owns them:
 
 | Resource | Declaration |
 | --- | --- |
-| Shared OS resources, such as Landlock access to `/dev/null` | `runner/isolation-runtime/<backend>.yaml` |
+| Shared OS resources, such as access to `/dev/null` | `runner/isolation-runtime.yaml` |
 | Language adapter tools, libraries, and installed dependencies | The language adapter's `runtime.yaml`, selected by the contract manifest |
 | Contract inputs, implementation, executable, and writable outputs | The contract manifest's top-level path fields and filesystem declarations |
 
-The runner combines the selected backend policy, each contract's filesystem
+The runner combines the shared isolation runtime policy, each contract's filesystem
 policy, and the adapter policy explicitly named by `language_adapter`.
 `language_adapter` still points directly to one `runtime.yaml`; the runner does
-not infer a language or search for packages. Backend policies and adapter
-policies use the same `SandboxPolicy` schema and resolver. `--isolation-runtime
+not infer a language or search for packages. Runtime and adapter
+policies use the same `SandboxPolicy` schema and resolver. Their `filesystem`
+objects use the contract manifest's `read` and `write` keys. Relative paths
+resolve from the policy file, absolute paths from the host. `--isolation-runtime
 <file>` replaces the OS-backend default; it does not replace adapter policy
 data. Keep intentional overrides in maintained YAML files. Do not generate
 permission manifests or add hidden access grants in example scripts or Make
 recipes.
+
+Each SandboxPolicy layer defaults to `strict: true`, so every path it declares
+must exist. Set `strict: false` when a generic runtime lists paths that may be
+absent on some hosts; missing paths from that layer are skipped, while present
+paths retain their declared access. This setting does not weaken another
+policy layer.
 
 Manifests may declare a top-level `environment` map for setup and execution:
 
@@ -373,12 +390,14 @@ environment:
   API_TOKEN: "${SERVICE_TOKEN}"
 ```
 
-`${NAME}` references resolve at runtime across policy assignments and the
-contract environment. A policy's `environment.host_inputs` explicitly
-allowlists host variables available to substitutions; other host variables are
-unavailable. For example, a contract using `SERVICE_ROOT` and `SERVICE_TOKEN`
-must run with a backend or adapter policy that lists both names in
-`host_inputs`. Contract values override same-named policy assignments. Unset
+`${NAME}` references resolve at runtime across inherited values, policy
+assignments, and the contract environment. A policy's `environment.inherit`
+explicitly allowlists host variables: each present value is passed unchanged
+to the isolated command and is available to substitutions; missing values stay
+absent and other host variables are cleared. For example, a contract using
+`SERVICE_ROOT` and `SERVICE_TOKEN` must run with a backend or adapter policy
+that lists both names in `inherit`. Contract values override same-named policy
+assignments. Unset
 or invalid references and reference cycles fail before the command starts.
 Values remain one environment value or argv element; the runner does not invoke
 a shell or split interpolated values. `execution.setup` receives the same
@@ -392,25 +411,24 @@ resolved from the root contract package. Paths must exist unless
 and does not suppress other path errors. CLI grants cannot expose declared
 dataset files. These options do not alter nested contracts' own policies.
 
-Language adapters own dependency installation. For example,
-`make -C contract-languages/rust install-dependencies` installs the active Rust
-toolchain's LLVM coverage tools and libraries into its ignored `.deps/` directory.
-The Rust adapter's `runtime.yaml` declares those tools. Python similarly
-installs dependencies under its adapter directory and declares them in its
-SandboxPolicy file. A custom adapter can provide its own policy file; the
-runner does not need a language-specific registry.
+Language adapters do not impose a dependency directory or virtualenv layout.
+Python adapter requirements use the selected Python interpreter environment;
+Rust LLVM coverage tools come from the selected compiler toolchain, `PATH`, or
+explicitly inherited tool paths. Adapter policies declare only the adapter
+files and external inputs they need. Contract projects keep control of their
+own dependency installation and import configuration.
 
 ### Permission denied (`EACCES`) under isolation
 
 For a one-time diagnosis on Linux, use `strace` to record filesystem calls and
 child-process startup. Install it with your system package manager if needed.
-Run from the Open Contract root, selecting the backend that failed:
+Run from the Open Contract root with the normal automatic backend selection:
 
 ```sh
 mkdir -p .coverage/debug
 strace -f -yy -s 256 -e trace=%file,%process \
   -o .coverage/debug/rust-nested.strace \
-  make check-rust-nested-contracts OPEN_CONTRACT_ISOLATION=landlock
+  make check-rust-nested-contracts OPEN_CONTRACT_ISOLATION=auto
 grep -n -E 'EACCES|EPERM' .coverage/debug/rust-nested.strace
 ```
 
@@ -421,9 +439,9 @@ open flags, and nearby process calls to identify the required access. See the
 
 For example, the Rust adapter previously failed while starting `llvm-profdata`.
 The trace showed `openat(..., "/dev/null", O_RDONLY...) = -1 EACCES`: opening
-the child's stdin failed before the executable started. Read access to
-`/dev/null` is now declared in `runner/isolation-runtime/landlock.yaml`.
-Bubblewrap supplies its device directory with `--dev /dev`.
+the child's stdin failed before the executable started. The Landlock runtime
+policy declares `/dev/null` in `filesystem.read`. Bubblewrap supplies its
+device directory with `--dev /dev`.
 
 Declare contract-owned data access in the contract manifest and runtime/tool
 access in the appropriate runtime manifest. Check ordinary filesystem permissions

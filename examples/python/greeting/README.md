@@ -14,9 +14,8 @@ Run the contract through the Rust runner:
 cargo run --manifest-path runner/rust/Cargo.toml -- run-manifest examples/python/greeting/open-contract.yaml --isolation auto
 ```
 
-Set `OPEN_CONTRACT_ISOLATION=landlock` or `OPEN_CONTRACT_ISOLATION=bwrap` to
-select an available backend. The same setting is used by `make check-contracts`
-from the repository root.
+The runner defaults to `auto` isolation. The same automatic selection is used
+by `make check-contracts` from the repository root.
 
 The validator and contract command live in `tests/` as test code. The public
 greeting function lives in `src/greeting.py`, the only measured Python

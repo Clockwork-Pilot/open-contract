@@ -11,9 +11,8 @@ Run it from the Open Contract root with:
 make check-javascript-example
 ```
 
-Set `OPEN_CONTRACT_ISOLATION=landlock` (or `bwrap`, `tempdir`, or `none`) to
-select the runner mode. The setting also applies to the other runner-backed
-examples when running `make check-contracts`.
+The runner defaults to `auto` isolation. `make check-contracts` uses the same
+automatic selection for the other runner-backed examples.
 
 The example's `package.json` installs the JavaScript adapter as a local npm
 dependency. Its manifest points `language_adapter` at that installed package;

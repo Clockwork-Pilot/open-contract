@@ -80,7 +80,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "22c304859d51fd10fdce2a7e84654bb1"
+      "coverage_fingerprint": "fd9e6d89cd77e439197a0f26e8a7aca1"
     },
     {
       "id": "dataset-adapter-accepts-yml-nested-manifest",
@@ -99,7 +99,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "c20ef74363b2bf92f454a98009c1ffba"
+      "coverage_fingerprint": "25e956892c80631067be2c38aac791d2"
     },
     {
       "id": "dataset-adapter-rejects-unmarked-nested-manifest",
@@ -110,7 +110,7 @@
       },
       "expected": {},
       "predicate": "contains(.error, 'nested manifest filename must contain a dot-delimited open-contract segment before .yaml or .yml')",
-      "coverage_fingerprint": "3b35dbbeee9ffb79df73146005e0b90e"
+      "coverage_fingerprint": "1957d04971004620cf988a4513363781"
     },
     {
       "id": "dataset-adapter-shared-nested-contract-runs-once",
@@ -167,7 +167,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "e70edcb531c422e39caa130390be842e"
+      "coverage_fingerprint": "c69d018ac4e7995e8b3ac29543d2bcf3"
     },
     {
       "id": "dataset-adapter-duplicate-nested-name",
@@ -207,7 +207,7 @@
         }
       },
       "expected": {},
-      "coverage_fingerprint": "0f1ea0accd3b17bf178c35e540e934b5",
+      "coverage_fingerprint": "de3f96b3e1c0aaad1e4b6d2003356f12",
       "predicate": "contains(.error, 'duplicate contract name')"
     },
     {
@@ -255,7 +255,7 @@
         }
       },
       "expected": {},
-      "coverage_fingerprint": "3796d7c1f0af2a334191c06582795af2",
+      "coverage_fingerprint": "be188eaf4d39c47408ed1e803c7fc0e0",
       "predicate": "contains(.error, 'absent.py') AND contains(.error, 'No such file')"
     },
     {
@@ -305,7 +305,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "b41bae1f00abab4752b49e0f0b021fb3"
+      "coverage_fingerprint": "f96b7f02631b766d3341ec79e0bb05f4"
     },
     {
       "id": "run-contract-tree-staging-rejects-symlink-escape",
@@ -329,7 +329,7 @@
         }
       },
       "expected": {},
-      "coverage_fingerprint": "a4f762cc86ab62a82d2d74127c82854e",
+      "coverage_fingerprint": "0384afb46590ceaccde64675a2953250",
       "predicate": "contains(.error, 'staging source escapes package')"
     },
     {
@@ -362,7 +362,7 @@
           "child"
         ]
       },
-      "coverage_fingerprint": "7798b0d104de93a88e78bb779d22acc6"
+      "coverage_fingerprint": "9fb7e7e79fed0269414369b2a81d8fe9"
     }
   ]
 }

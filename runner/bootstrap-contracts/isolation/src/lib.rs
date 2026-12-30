@@ -26,8 +26,8 @@ impl Backend {
         match self {
             Self::TempDir => None,
             Self::None => None,
-            Self::Bubblewrap => Some("bwrap"),
-            Self::Landlock => Some("landlock"),
+            Self::Bubblewrap => Some("default"),
+            Self::Landlock => Some("default"),
         }
     }
 }
@@ -459,12 +459,7 @@ pub fn resolve_manifest_environment(
     contract_environment: &std::collections::BTreeMap<String, String>,
 ) -> Result<std::collections::BTreeMap<String, String>, String> {
     let adapter = language_adapter.filter(|path| path.is_file());
-    backend::resolve_runtime_environment(
-        backend,
-        isolation_runtime,
-        adapter,
-        contract_environment,
-    )
+    backend::resolve_runtime_environment(backend, isolation_runtime, adapter, contract_environment)
 }
 
 /// Expand a single manifest value against the already-resolved policy and

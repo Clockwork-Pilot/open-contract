@@ -5,44 +5,42 @@ use std::path::Path;
 
 fn package(temp: &Path, name: &str, filesystem: &str, files: &str) -> ManifestPlan {
     std::fs::write(temp.join("dataset.json"), "{\"version\":1,\"cases\":[]}").unwrap();
-    std::fs::write(
-        temp.join("validator.py"),
-        "def validate(value): return value\n",
-    )
-    .unwrap();
+    std::fs::create_dir_all(temp.join("implementation")).unwrap();
+    std::fs::write(temp.join("implementation/source.txt"), "source").unwrap();
     std::fs::write(
             temp.join("contract.yaml"),
-            format!("version: '1'\nname: {name}\ndatasets: [dataset.json]\ncoverage_sources: [validator.py]\n{files}filesystem: {filesystem}\n"),
+            format!("version: '1'\nname: {name}\ndatasets: [dataset.json]\nimplementation: {{sources: [implementation]}}\n{files}filesystem: {filesystem}\n"),
         ).unwrap();
     ManifestPlan::load(&temp.join("contract.yaml")).unwrap()
 }
 
 #[test]
-fn isolation_contract_dataset_is_staged_under_a_fresh_root() {
-    let dataset: serde_json::Value =
-        serde_json::from_str(include_str!("../dataset.filesystem-staging.json")).unwrap();
+fn isolation_contract_files_are_staged_under_fresh_root_but_dataset_is_not() {
     let temp = tempfile::tempdir().unwrap();
-    std::fs::write(temp.path().join("dataset.json"), dataset.to_string()).unwrap();
     std::fs::write(
-        temp.path().join("validator.py"),
-        "def validate(value): return value\n",
+        temp.path().join("dataset.json"),
+        r#"{"version":1,"cases":[{"id":"one","input":{"value":7}}]}"#,
     )
     .unwrap();
+    std::fs::create_dir(temp.path().join("implementation")).unwrap();
+    std::fs::write(temp.path().join("implementation/source.txt"), "source").unwrap();
     std::fs::write(
             temp.path().join("contract.yaml"),
-            "version: '1'\nname: isolation-fixture\ndatasets: [dataset.json]\ncoverage_sources: [validator.py]\nfilesystem: {read: [dataset.json, validator.py], write: [reports]}\n",
+            "version: '1'\nname: isolation-fixture\ndatasets: [dataset.json]\nimplementation: {sources: [implementation]}\nfilesystem: {read: [dataset.json, implementation], write: [reports]}\n",
         )
         .unwrap();
     let plan = ManifestPlan::load(&temp.path().join("contract.yaml")).unwrap();
     let first = StagedTree::create(&plan).unwrap();
     let second = StagedTree::create(&plan).unwrap();
     assert_ne!(first.root, second.root);
-    let staged: serde_json::Value =
-        serde_json::from_slice(&std::fs::read(first.root.join("dataset.json")).unwrap()).unwrap();
-    assert_eq!(staged["cases"][0]["input"], dataset["cases"][0]["input"]);
+    assert!(!first.root.join("dataset.json").exists());
+    assert_eq!(
+        std::fs::read_to_string(first.root.join("implementation/source.txt")).unwrap(),
+        "source"
+    );
     assert_eq!(Backend::None.runtime_manifest_name(), None);
-    assert_eq!(Backend::Bubblewrap.runtime_manifest_name(), Some("bwrap"));
-    assert_eq!(Backend::Landlock.runtime_manifest_name(), Some("landlock"));
+    assert_eq!(Backend::Bubblewrap.runtime_manifest_name(), Some("default"));
+    assert_eq!(Backend::Landlock.runtime_manifest_name(), Some("default"));
 }
 
 #[test]
@@ -53,22 +51,19 @@ fn manifest_selected_language_adapter_runtime_is_available_without_filesystem_mo
     std::fs::write(adapter.join("src/adapter.py"), "adapter-runtime-ok").unwrap();
     std::fs::write(
         adapter.join("runtime.yaml"),
-        "version: 1\nentrypoint: src/adapter.py\nfilesystem: {package_read_only: [src]}\nenvironment: {assignments: [{name: ADAPTER_RUNTIME_ROOT, package_path: src}]}\n",
+        "version: 1\nfilesystem: {read: [src]}\nenvironment: {assignments: [{name: OPEN_CONTRACT_LANGUAGE_ENTRYPOINT, package_path: src/adapter.py}, {name: ADAPTER_RUNTIME_ROOT, package_path: src}]}\n",
     )
     .unwrap();
+    std::fs::create_dir(temp.path().join("implementation")).unwrap();
+    std::fs::write(temp.path().join("implementation/source.txt"), "source").unwrap();
     std::fs::write(
         temp.path().join("dataset.json"),
         "{\"version\":1,\"cases\":[]}",
     )
     .unwrap();
     std::fs::write(
-        temp.path().join("validator.py"),
-        "def validate(value): return value\n",
-    )
-    .unwrap();
-    std::fs::write(
         temp.path().join("contract.yaml"),
-        "version: '1'\nname: adapter-runtime-fixture\ndatasets: [dataset.json]\ncoverage_sources: [validator.py]\nlanguage_adapter: adapter/runtime.yaml\nexecution: {command: [python3, -c, 'import os,pathlib; print(pathlib.Path(os.environ[\"ADAPTER_RUNTIME_ROOT\"], \"adapter.py\").read_text())']}\nfilesystem: {read: [dataset.json, validator.py], write: []}\n",
+        "version: '1'\nname: adapter-runtime-fixture\ndatasets: [dataset.json]\nimplementation: {sources: [implementation]}\nlanguage_adapter: adapter/runtime.yaml\nexecution: {command: [python3, -c, 'import os,pathlib; print(pathlib.Path(os.environ[\"ADAPTER_RUNTIME_ROOT\"], \"adapter.py\").read_text())']}\nfilesystem: {read: [dataset.json, implementation], write: []}\n",
     )
     .unwrap();
     let manifest = ManifestPlan::load(&temp.path().join("contract.yaml")).unwrap();
@@ -95,12 +90,8 @@ fn manifest_selected_language_adapter_runtime_is_available_without_filesystem_mo
     let variable = "OPEN_CONTRACT_TEST_UNLISTED_HOST_VALUE";
     let prior = std::env::var_os(variable);
     std::env::set_var(variable, "must-not-reach-child");
-    let child_environment = tree.run_command_at(
-        Backend::None,
-        &tree.root,
-        &["/usr/bin/env".into()],
-        b"",
-    );
+    let child_environment =
+        tree.run_command_at(Backend::None, &tree.root, &["/usr/bin/env".into()], b"");
     match prior {
         Some(value) => std::env::set_var(variable, value),
         None => std::env::remove_var(variable),
@@ -116,7 +107,7 @@ fn runtime_environment_layers_resolve_manifest_adapter_and_external_values() {
     let runtime = temp.path().join("isolation.yaml");
     std::fs::write(
         &runtime,
-        "version: 1\nfilesystem: {host_read_only: []}\nenvironment: {host_inputs: [OPEN_CONTRACT_TEST_EXTERNAL_LAYER], assignments: [{name: ISOLATION_VALUE, value: isolated}]}\n",
+        "version: 1\nfilesystem: {read: []}\nenvironment: {inherit: [OPEN_CONTRACT_TEST_EXTERNAL_LAYER], assignments: [{name: ISOLATION_VALUE, value: isolated}]}\n",
     )
     .unwrap();
     let adapter = temp.path().join("adapter");
@@ -125,7 +116,7 @@ fn runtime_environment_layers_resolve_manifest_adapter_and_external_values() {
     let adapter_manifest = adapter.join("runtime.yaml");
     std::fs::write(
         &adapter_manifest,
-        "version: 1\nentrypoint: entry.py\nfilesystem: {package_read_only: [entry.py]}\nenvironment: {assignments: [{name: ADAPTER_VALUE, value: '${ISOLATION_VALUE}-adapter'}]}\n",
+        "version: 1\nfilesystem: {read: [entry.py]}\nenvironment: {assignments: [{name: OPEN_CONTRACT_LANGUAGE_ENTRYPOINT, package_path: entry.py}, {name: ADAPTER_VALUE, value: '${ISOLATION_VALUE}-adapter'}]}\n",
     )
     .unwrap();
     let prior = std::env::var_os("OPEN_CONTRACT_TEST_EXTERNAL_LAYER");
@@ -179,7 +170,7 @@ fn isolation_stages_write_files_and_executes_a_command() {
     let plan = package(
         temp.path(),
         "write-fixture",
-        "{read: [dataset.json, validator.py], write: [reports/result.json]}",
+        "{read: [dataset.json, implementation], write: [reports/result.json]}",
         "",
     );
     let tree = StagedTree::create(&plan).unwrap();
@@ -212,7 +203,7 @@ fn isolation_rejects_nested_cycles_and_package_escape_symlinks() {
     let cycle = package(
         temp.path(),
         "cycle",
-        "{read: [dataset.json, validator.py, contract.yaml], write: []}",
+        "{read: [dataset.json, implementation, contract.yaml], write: []}",
         "nested_contracts: [contract.yaml]\n",
     );
     assert!(StagedTree::create(&cycle)
@@ -228,18 +219,73 @@ fn isolation_rejects_nested_cycles_and_package_escape_symlinks() {
         std::fs::create_dir(temp.path().join("escape")).unwrap();
         std::fs::write(temp.path().join("escape/child"), "inside").unwrap();
         std::fs::write(temp.path().join("dataset.json"), "{}").unwrap();
-        std::fs::write(
-            temp.path().join("validator.py"),
-            "def validate(value): return value\n",
-        )
-        .unwrap();
+        std::fs::create_dir(temp.path().join("implementation")).unwrap();
+        std::fs::write(temp.path().join("implementation/source.txt"), "source").unwrap();
         std::fs::write(
                 temp.path().join("contract.yaml"),
-                "version: '1'\nname: symlink-escape\ndatasets: [dataset.json]\ncoverage_sources: [validator.py]\nfilesystem: {read: [dataset.json, validator.py, escape], write: []}\n",
+                "version: '1'\nname: symlink-escape\ndatasets: [dataset.json]\nimplementation: {sources: [implementation]}\nfilesystem: {read: [dataset.json, implementation, escape], write: []}\n",
             ).unwrap();
         let plan = ManifestPlan::load(&temp.path().join("contract.yaml")).unwrap();
         std::fs::remove_dir_all(temp.path().join("escape")).unwrap();
         std::os::unix::fs::symlink(outside.path(), temp.path().join("escape")).unwrap();
         assert!(StagedTree::create(&plan).err().unwrap().contains("symlink"));
     }
+}
+
+#[test]
+#[cfg(target_os = "linux")]
+fn sandbox_symlinks_cannot_read_targets_outside_effective_grants() {
+    let temp = tempfile::tempdir().unwrap();
+    std::fs::write(
+        temp.path().join("dataset.json"),
+        "{\"version\":1,\"cases\":[]}",
+    )
+    .unwrap();
+    std::fs::create_dir(temp.path().join("implementation")).unwrap();
+    std::fs::write(temp.path().join("implementation/source.txt"), "source").unwrap();
+    std::fs::create_dir(temp.path().join("sandbox-data")).unwrap();
+    std::fs::write(temp.path().join("private.txt"), "inside-grant").unwrap();
+    std::os::unix::fs::symlink("../private.txt", temp.path().join("sandbox-data/link.txt"))
+        .unwrap();
+    std::fs::write(
+        temp.path().join("contract.yaml"),
+        "version: '1'\nname: generic-sandbox-symlink\ndatasets: [dataset.json]\nimplementation: {sources: [implementation]}\nfilesystem: {read: [implementation, sandbox-data], write: []}\n",
+    )
+    .unwrap();
+
+    let plan = ManifestPlan::load(&temp.path().join("contract.yaml")).unwrap();
+    let backend = Backend::Landlock;
+
+    let denied_tree = StagedTree::create_for_backend(&plan, backend, None).unwrap();
+    let denied = denied_tree
+        .run_command_at(
+            backend,
+            &denied_tree.root,
+            &["/usr/bin/cat".into(), "sandbox-data/link.txt".into()],
+            b"",
+        )
+        .unwrap();
+    assert!(!denied.status.success());
+
+    let mut granted_plan = plan;
+    granted_plan
+        .manifest
+        .filesystem
+        .read
+        .push("private.txt".into());
+    let granted_tree = StagedTree::create_for_backend(&granted_plan, backend, None).unwrap();
+    let granted = granted_tree
+        .run_command_at(
+            backend,
+            &granted_tree.root,
+            &["/usr/bin/cat".into(), "sandbox-data/link.txt".into()],
+            b"",
+        )
+        .unwrap();
+    assert!(
+        granted.status.success(),
+        "{}",
+        String::from_utf8_lossy(&granted.stderr)
+    );
+    assert_eq!(String::from_utf8_lossy(&granted.stdout), "inside-grant");
 }

@@ -1,15 +1,18 @@
 version: 1
+strict: false
 
 filesystem:
-  host_read_only:
+  read:
     - /usr
     - /lib
     - /lib64
+    - /bin
+    - /sbin
     - /dev/null
     - /etc/ssl/openssl.cnf
 
 environment:
-  host_inputs: [PATH, LANG]
+  inherit: [PATH, LANG]
   assignments:
     - name: PATH
       value: "${PATH:-/usr/local/bin:/usr/bin:/bin}"

@@ -376,9 +376,11 @@ fn validate_case_with_tree(
 fn check_isolation_runtime_manifest(tree: &StagedTree, expected: &Value) -> Result<(), String> {
     let temporary = tempfile::tempdir().map_err(|error| error.to_string())?;
     let runtime_manifest = temporary.path().join("runtime.yaml");
+    std::fs::create_dir(temporary.path().join("runtime-output"))
+        .map_err(|error| error.to_string())?;
     std::fs::write(
         &runtime_manifest,
-        "version: 1\nfilesystem: {host_read_only: []}\nenvironment: {host_inputs: [PATH], assignments: [{name: PATH, value: '${PATH:-/usr/local/bin:/usr/bin:/bin}'}, {name: RUNTIME_MARKER, value: from-runtime-yaml}]}\n",
+        "version: 1\nfilesystem: {read: [/usr], write: [runtime-output]}\nenvironment: {inherit: [PATH], assignments: [{name: PATH, value: '${PATH:-/usr/local/bin:/usr/bin:/bin}'}, {name: RUNTIME_MARKER, value: from-runtime-yaml}]}\n",
     )
     .map_err(|error| error.to_string())?;
 
@@ -416,8 +418,21 @@ fn check_isolation_runtime_manifest(tree: &StagedTree, expected: &Value) -> Resu
     ensure!(
         arguments.contains("RUNTIME_MARKER")
             && arguments.contains("from-runtime-yaml")
-            && arguments.contains("/usr/bin"),
+            && arguments.contains("/usr/bin")
+            && arguments.contains("runtime-output"),
         "explicit isolation runtime was not applied to Bubblewrap"
+    );
+
+    let marker = temporary.path().join("runtime-output").join("landlock-marker");
+    let landlock_output = custom_tree.run_command(
+        Backend::Landlock,
+        &custom_tree.root,
+        &["/usr/bin/touch".into(), marker.to_string_lossy().into_owned()],
+        b"",
+    )?;
+    ensure!(
+        landlock_output.status.success() && marker.is_file(),
+        "explicit runtime filesystem.write was not applied to Landlock"
     );
 
     let invalid_manifests = [
@@ -438,16 +453,16 @@ fn check_isolation_runtime_manifest(tree: &StagedTree, expected: &Value) -> Resu
         ),
         (
             "relative.yaml",
-            "version: 1\nfilesystem: {host_read_only: [relative]}\n".to_string(),
-            "host_read_only paths must be absolute",
+            "version: 1\nfilesystem: {read: [relative]}\n".to_string(),
+            "SandboxPolicy filesystem path",
         ),
         (
             "unavailable.yaml",
             format!(
-                "version: 1\nfilesystem: {{host_read_only: [{}]}}\n",
+                "version: 1\nfilesystem: {{read: [{}]}}\n",
                 temporary.path().join("not-present").display()
             ),
-            "SandboxPolicy host_read_only path",
+            "SandboxPolicy filesystem path",
         ),
     ];
     for (name, contents, message) in invalid_manifests {
@@ -470,6 +485,23 @@ fn check_isolation_runtime_manifest(tree: &StagedTree, expected: &Value) -> Resu
             "unexpected isolation runtime error: {error}"
         );
     }
+    let optional_runtime = temporary.path().join("optional.yaml");
+    std::fs::write(
+        &optional_runtime,
+        format!(
+            "version: 1\nstrict: false\nfilesystem: {{read: [{}]}}\n",
+            temporary.path().join("optional-host-root").display()
+        ),
+    )
+    .map_err(|error| error.to_string())?;
+    let optional_tree = StagedTree::create_with_runtime(&tree.root_plan, Some(optional_runtime))?;
+    optional_tree
+        .plan_command_at(
+            Backend::Landlock,
+            &optional_tree.root,
+            &["/bin/true".into()],
+        )
+        .map_err(|error| format!("non-strict backend policy rejected a missing path: {error}"))?;
     ensure!(
         expected["override_applied"] == true,
         "expected.override_applied is false"
@@ -501,14 +533,19 @@ fn exercise_language_adapter_runtime_manifest(expected: &Value) -> Result<(), St
         "version: '1'\nname: language-adapter-fixture\ndatasets: [dataset.yaml]\nimplementation: {sources: [src], interface: [public-interface.json]}\nlanguage_adapter: adapter/runtime.yaml\nfilesystem: {read: [dataset.yaml, public-interface.json, src, adapter], write: []}\n",
     )?;
     let runtime_manifest = adapter.join("runtime.yaml");
-    let adapter_root = adapter
-        .canonicalize()
-        .map_err(|error| error.to_string())?;
+    let adapter_root = adapter.canonicalize().map_err(|error| error.to_string())?;
     let valid_runtime = format!(
-        "version: 1\nentrypoint: helper.py\nfilesystem: {{host_read_only: [{}], package_read_only: [helper.py]}}\nenvironment: {{assignments: [{{name: OPEN_CONTRACT_LANGUAGE_RUNTIME_MARKER, value: loaded}}, {{name: OPEN_CONTRACT_LANGUAGE_RUNTIME_FILE, package_path: helper.py}}]}}\n",
+        "version: 1\nfilesystem: {{read: [{}, helper.py]}}\nenvironment: {{assignments: [{{name: OPEN_CONTRACT_LANGUAGE_ENTRYPOINT, package_path: helper.py}}, {{name: OPEN_CONTRACT_LANGUAGE_RUNTIME_MARKER, value: loaded}}, {{name: OPEN_CONTRACT_LANGUAGE_RUNTIME_FILE, package_path: helper.py}}]}}\n",
         adapter_root.display()
     );
     write(&runtime_manifest, &valid_runtime)?;
+    crate::backend::resolve_runtime_environment(
+        Backend::None,
+        None,
+        Some(&runtime_manifest),
+        &std::collections::BTreeMap::new(),
+    )
+    .map_err(|error| format!("adapter host path policy did not resolve: {error}"))?;
     let plan = ManifestPlan::load(&manifest)
         .map_err(|error| format!("cannot load language adapter fixture contract: {error}"))?;
     let tree = StagedTree::create_for_backend(&plan, Backend::None, None)?;
@@ -527,6 +564,13 @@ fn exercise_language_adapter_runtime_manifest(expected: &Value) -> Result<(), St
             )),
         "language adapter entrypoint, files, or environment were not applied"
     );
+
+    write(
+        &runtime_manifest,
+        "version: 1\nstrict: false\nfilesystem: {read: [helper.py, optional.py]}\n",
+    )?;
+    tree.plan_command_at(Backend::None, &tree.root, &["true".into()])
+        .map_err(|error| format!("non-strict adapter policy rejected a missing path: {error}"))?;
 
     let expect_error = |contents: &str, needle: &str| -> Result<(), String> {
         write(&runtime_manifest, contents)?;
@@ -569,40 +613,24 @@ fn exercise_language_adapter_runtime_manifest(expected: &Value) -> Result<(), St
 
         expect_error("version: [\n", "invalid SandboxPolicy manifest")?;
         expect_error(
-            "version: 2\nentrypoint: helper.py\nfilesystem: {package_read_only: [helper.py]}\n",
+            "version: 2\nfilesystem: {read: [helper.py]}\n",
             "unsupported SandboxPolicy manifest version",
         )?;
         expect_error(
-            "version: 1\nentrypoint: helper.py\nfilesystem: {package_read_only: []}\n",
-            "declares no package_read_only paths",
+            "version: 1\nfilesystem: {read: []}\n",
+            "declares no filesystem.read paths",
         )?;
         expect_error(
-            "version: 1\nfilesystem: {package_read_only: [helper.py]}\n",
-            "SandboxPolicy adapter has no entrypoint",
+            "version: 1\nfilesystem: {read: [../helper.py]}\n",
+            "relative filesystem paths cannot traverse above their package",
         )?;
         expect_error(
-            "version: 1\nentrypoint: helper.py\nfilesystem: {package_read_only: [../helper.py]}\n",
-            "paths must stay inside",
-        )?;
-        expect_error(
-            "version: 1\nentrypoint: helper.py\nfilesystem: {package_read_only: [/tmp/helper.py]}\n",
-            "paths must stay inside",
-        )?;
-        expect_error(
-            "version: 1\nentrypoint: helper.py\nfilesystem: {package_read_only: [missing.py]}\n",
+            "version: 1\nfilesystem: {read: [missing.py]}\n",
             "is unavailable",
         )?;
-        expect_error(
-            "version: 1\nentrypoint: missing.py\nfilesystem: {package_read_only: [helper.py]}\n",
-            "is unavailable",
-        )?;
-        expect_error(
-            "version: 1\nentrypoint: other.py\nfilesystem: {package_read_only: [helper.py]}\n",
-            "entrypoint must be a file included",
-        )?;
-        expect_error("version: 1\nentrypoint: helper.py\nfilesystem: {package_read_only: [helper.py]}\nenvironment: {assignments: [{name: MISSING, package_path: missing.py}]}\n", "is unavailable")?;
-        expect_error("version: 1\nentrypoint: helper.py\nfilesystem: {package_read_only: [helper.py]}\nenvironment: {assignments: [{name: UNDECLARED, package_path: other.py}]}\n", "outside package_read_only")?;
-        expect_error("version: 1\nentrypoint: helper.py\nfilesystem: {package_read_only: [helper.py]}\nenvironment: {assignments: [{name: INVALID}]}\n", "must define exactly one of value or package_path")?;
+        expect_error("version: 1\nfilesystem: {read: [helper.py]}\nenvironment: {assignments: [{name: OPEN_CONTRACT_LANGUAGE_ENTRYPOINT, package_path: missing.py}]}\n", "is unavailable")?;
+        expect_error("version: 1\nfilesystem: {read: [helper.py]}\nenvironment: {assignments: [{name: OPEN_CONTRACT_LANGUAGE_ENTRYPOINT, package_path: other.py}]}\n", "outside filesystem.read")?;
+        expect_error("version: 1\nfilesystem: {read: [helper.py]}\nenvironment: {assignments: [{name: INVALID}] }\n", "must define exactly one of value or package_path")?;
 
         #[cfg(unix)]
         {
@@ -614,8 +642,12 @@ fn exercise_language_adapter_runtime_manifest(expected: &Value) -> Result<(), St
             )
             .map_err(|error| error.to_string())?;
             expect_error(
-                "version: 1\nentrypoint: escape.py\nfilesystem: {package_read_only: [escape.py]}\n",
+                "version: 1\nfilesystem: {read: [.]}\nenvironment: {assignments: [{name: TOOL, package_path: escape.py}]}\n",
                 "escapes its package",
+            )?;
+            expect_error(
+                "version: 1\nfilesystem: {read: [helper.py, escape.py]}\n",
+                "relative filesystem path escapes its package",
             )?;
         }
         Ok(())
@@ -742,16 +774,19 @@ fn check_runtime_environment_resolution(input: &Value, expected: &Value) -> Resu
             "fixture manifest path",
         )
     });
-    let overridden_environment_path = expected["overridden_environment_path"].as_str().map(|name| {
-        let mut overridden = environment.clone();
-        overridden.insert(name.to_owned(), "contract-path-override".to_owned());
-        runner_isolation::resolve_manifest_environment(
-            Backend::Landlock,
-            Some(runtime.path()),
-            Some(&adapter_manifest),
-            &overridden,
-        )
-    });
+    let overridden_environment_path =
+        expected["overridden_environment_path"]
+            .as_str()
+            .map(|name| {
+                let mut overridden = environment.clone();
+                overridden.insert(name.to_owned(), "contract-path-override".to_owned());
+                runner_isolation::resolve_manifest_environment(
+                    Backend::Landlock,
+                    Some(runtime.path()),
+                    Some(&adapter_manifest),
+                    &overridden,
+                )
+            });
     match prior {
         Some(value) => std::env::set_var(external_name, value),
         None => std::env::remove_var(external_name),
@@ -807,8 +842,8 @@ fn check_runtime_environment_resolution(input: &Value, expected: &Value) -> Resu
         );
     }
     if let Some(name) = expected["overridden_environment_path"].as_str() {
-        let resolved = overridden_environment_path
-            .ok_or("overridden environment path was not resolved")??;
+        let resolved =
+            overridden_environment_path.ok_or("overridden environment path was not resolved")??;
         ensure!(
             resolved
                 .get(name)
@@ -936,8 +971,7 @@ fn check_command(tree: &StagedTree, input: &Value, expected: &Value) -> Result<(
     let mut runtime_root_name = None;
     let result = if let Some(runtime_yaml) = input["runtime_yaml"].as_str() {
         let runtime_manifest = tempfile::NamedTempFile::new().map_err(|error| error.to_string())?;
-        std::fs::write(runtime_manifest.path(), runtime_yaml)
-            .map_err(|error| error.to_string())?;
+        std::fs::write(runtime_manifest.path(), runtime_yaml).map_err(|error| error.to_string())?;
         let custom_tree = StagedTree::create_with_runtime(
             &tree.root_plan,
             Some(runtime_manifest.path().to_path_buf()),
@@ -952,7 +986,8 @@ fn check_command(tree: &StagedTree, input: &Value, expected: &Value) -> Result<(
         if let Some(name) = package_root_input {
             std::env::set_var(name, &custom_tree.root);
         }
-        let result = custom_tree.run_command(backend, &custom_tree.root, &command, stdin.as_bytes());
+        let result =
+            custom_tree.run_command(backend, &custom_tree.root, &command, stdin.as_bytes());
         if let Some(name) = package_root_input {
             match prior_package_root {
                 Some(value) => std::env::set_var(name, value),

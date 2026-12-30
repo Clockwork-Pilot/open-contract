@@ -46,11 +46,11 @@
     "language_adapter": {"$ref": "#/$defs/filesystemPath", "description": "Path to one language adapter runtime.yaml. The runner loads this exact file; its declared runtime resources are added to this contract command."},
     "filesystem": {
       "type": "object",
-      "required": ["read", "write"],
+      "required": ["read"],
       "additionalProperties": false,
       "properties": {
         "read": {"type": "array", "items": {"$ref": "#/$defs/pathReference"}, "uniqueItems": true},
-        "write": {"type": "array", "items": {"$ref": "#/$defs/pathReference"}, "uniqueItems": true}
+        "write": {"type": "array", "default": [], "items": {"$ref": "#/$defs/pathReference"}, "uniqueItems": true}
       }
     }
   },

@@ -1,6 +1,9 @@
 version: 1
-entrypoint: src/batch-adapter.cjs
 filesystem:
-  package_read_only:
+  read:
     - package.json
     - src
+environment:
+  assignments:
+    - name: OPEN_CONTRACT_LANGUAGE_ENTRYPOINT
+      package_path: src/batch-adapter.cjs

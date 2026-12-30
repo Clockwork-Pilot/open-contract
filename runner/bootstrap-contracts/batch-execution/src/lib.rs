@@ -470,9 +470,15 @@ impl BatchAdapter for ManifestBatchAdapter {
                 })?;
                 let package_prefix = tree
                     .manifests
-                    .first()
+                    .iter()
+                    .find(|(plan, _)| plan.manifest_path == batch.manifest.manifest_path)
                     .map(|(_, prefix)| prefix)
-                    .unwrap_or(&batch.package_prefix);
+                    .ok_or_else(|| { // dataset-coverage-exclude-line: execution batches are built from the same parsed manifest plans staged into invocation_tree; missing association is an internal invariant failure
+                        format!( // dataset-coverage-exclude-line
+                            "contract {} is missing from its staged tree", // dataset-coverage-exclude-line
+                            manifest.name // dataset-coverage-exclude-line
+                        ) // dataset-coverage-exclude-line
+                    })?; // dataset-coverage-exclude-line
                 let package_root = tree.root.join(package_prefix);
                 let mut request = if batch.coverage_fingerprints {
                     batch_input(&batch.manifest, &batch.requests)

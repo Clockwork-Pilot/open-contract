@@ -272,20 +272,17 @@ fn resolve_runtime_configuration(
     contract_environment: &BTreeMap<String, String>,
 ) -> Result<Runtime, String> {
     let mut runtime = runtime(backend, isolation_runtime)?;
-    let adapter = language_adapter
-        .map(load_adapter_policy)
-        .transpose()?;
+    let adapter = language_adapter.map(load_adapter_policy).transpose()?;
     if let Some(adapter) = &adapter {
-        add_policy_host_paths(&mut runtime, &adapter.policy, "language adapter SandboxPolicy")?;
         runtime
-            .host_inputs
-            .extend(adapter.policy.environment.host_inputs.clone());
+            .inherit
+            .extend(adapter.policy.environment.inherit.clone());
         runtime
             .assignments
             .extend(adapter.policy.environment.assignments.clone());
     }
     let (resolved_environment, package_paths) = resolve_policy_environment(
-        &runtime.host_inputs,
+        &runtime.inherit,
         &runtime.assignments,
         adapter.as_ref(),
         contract_environment,
@@ -295,21 +292,10 @@ fn resolve_runtime_configuration(
         let environment = runtime.environment.clone();
         add_adapter_policy(&mut runtime, adapter, &environment, &package_paths)?;
     }
-    if let Some(adapter) = &adapter {
-        let resolved_environment = &runtime.environment;
-        let entrypoint = expand_text(
-            adapter.policy.entrypoint.as_deref().unwrap_or_default(),
-            &resolved_environment,
-            "language adapter entrypoint",
-        )?; // dataset-coverage-exclude-line: the unset-reference error is covered at this public resolver boundary by runtime-rejects-unset-adapter-entrypoint-reference
-        let entrypoint = checked_adapter_path(&adapter.package_root, Path::new(&entrypoint))?; // dataset-coverage-exclude-line: path escape rejection is covered at this public resolver boundary by runtime-rejects-adapter-file-path-escape
-        let key = "OPEN_CONTRACT_LANGUAGE_ENTRYPOINT";
-        if !runtime.environment.contains_key(key) {
-            runtime
-                .environment
-                .insert(key.to_owned(), entrypoint.to_string_lossy().into_owned());
-        }
-    }
+    runtime.roots.sort();
+    runtime.roots.dedup();
+    runtime.write_roots.sort();
+    runtime.write_roots.dedup();
     Ok(runtime)
 }
 
@@ -334,10 +320,10 @@ pub(super) fn setup_command(
 #[serde(deny_unknown_fields)]
 struct SandboxPolicy {
     version: u32,
+    #[serde(default = "sandbox_policy_strict_default")]
+    strict: bool,
     #[serde(default)]
     filesystem: SandboxPolicyFilesystem,
-    #[serde(default)]
-    entrypoint: Option<String>,
     #[serde(default)]
     environment: SandboxPolicyEnvironment,
 }
@@ -346,16 +332,20 @@ struct SandboxPolicy {
 #[serde(deny_unknown_fields)]
 struct SandboxPolicyFilesystem {
     #[serde(default)]
-    host_read_only: Vec<PathBuf>,
+    read: Vec<String>,
     #[serde(default)]
-    package_read_only: Vec<String>,
+    write: Vec<String>,
+}
+
+fn sandbox_policy_strict_default() -> bool {
+    true
 }
 
 #[derive(Clone, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct SandboxPolicyEnvironment {
     #[serde(default)]
-    host_inputs: Vec<String>,
+    inherit: Vec<String>,
     #[serde(default)]
     assignments: Vec<EnvironmentAssignment>,
 }
@@ -375,9 +365,7 @@ struct LoadedAdapterPolicy {
     policy: SandboxPolicy,
 }
 
-fn load_adapter_policy(
-    manifest_path: &Path,
-) -> Result<LoadedAdapterPolicy, String> {
+fn load_adapter_policy(manifest_path: &Path) -> Result<LoadedAdapterPolicy, String> {
     let manifest_path = manifest_path.canonicalize().map_err(|error| {
         format!(
             "cannot resolve language adapter runtime manifest {}: {error}",
@@ -392,11 +380,8 @@ fn load_adapter_policy(
         )
     })?;
     let policy = parse_sandbox_policy(&manifest_path.display().to_string(), &bytes)?;
-    if policy.filesystem.package_read_only.is_empty() {
-        return Err("SandboxPolicy adapter declares no package_read_only paths".into());
-    }
-    if policy.entrypoint.is_none() {
-        return Err("SandboxPolicy adapter has no entrypoint".into());
+    if policy.filesystem.read.is_empty() {
+        return Err("SandboxPolicy adapter declares no filesystem.read paths".into());
     }
     Ok(LoadedAdapterPolicy {
         package_root: package_root.to_path_buf(),
@@ -422,58 +407,110 @@ fn add_adapter_policy(
     environment: &BTreeMap<String, String>,
     package_paths: &BTreeMap<String, PathBuf>,
 ) -> Result<(), String> {
-    let resources = adapter
-        .policy
-        .filesystem
-        .package_read_only
-        .iter()
-        .map(|raw| {
-            let path = expand_text(raw, environment, "language adapter file path")?;
-            checked_adapter_path(&adapter.package_root, Path::new(&path))
-        })
-        .collect::<Result<Vec<_>, _>>()?;
-    let entrypoint = expand_text(
-        adapter.policy.entrypoint.as_deref().unwrap_or_default(),
+    let resources = resolve_policy_paths(
+        &adapter.policy.filesystem.read,
+        &adapter.package_root,
+        &adapter.policy,
         environment,
-        "language adapter entrypoint",
+        "language adapter SandboxPolicy filesystem.read",
     )?;
-    let entrypoint = checked_adapter_path(&adapter.package_root, Path::new(&entrypoint))?;
-    if !entrypoint.is_file() || !resources.iter().any(|root| entrypoint.starts_with(root)) {
-        return Err(
-            "language adapter entrypoint must be a file included in its declared files".into(),
-        );
-    }
+    let writable = resolve_policy_paths(
+        &adapter.policy.filesystem.write,
+        &adapter.package_root,
+        &adapter.policy,
+        environment,
+        "language adapter SandboxPolicy filesystem.write",
+    )?; // dataset-coverage-exclude-line: adapter filesystem.write resolution is verified by sandbox_policy_filesystem_write_paths_are_resolved
     for (key, path) in package_paths {
         if !resources.iter().any(|root| path.starts_with(root)) {
             return Err(format!(
-                "SandboxPolicy environment package path for {key} is outside package_read_only"
+                "SandboxPolicy environment package path for {key} is outside filesystem.read"
             ));
         }
     }
     runtime.roots.extend(resources);
+    runtime.write_roots.extend(writable);
     Ok(())
 }
 
-fn add_policy_host_paths(
+fn resolve_policy_paths(
+    paths: &[String],
+    package_root: &Path,
+    policy: &SandboxPolicy,
+    environment: &BTreeMap<String, String>,
+    source: &str,
+) -> Result<Vec<PathBuf>, String> {
+    let canonical_package_root = package_root.canonicalize().map_err(|error| { // dataset-coverage-exclude-line: adapter and runtime package roots come from canonical runtime files; no manifest input can make this directory unavailable
+        format!( // dataset-coverage-exclude-line
+            "cannot resolve SandboxPolicy package root {}: {error}", // dataset-coverage-exclude-line
+            package_root.display() // dataset-coverage-exclude-line
+        ) // dataset-coverage-exclude-line
+    })?; // dataset-coverage-exclude-line
+    paths
+        .iter()
+        .map(|raw| {
+            let expanded = expand_text(raw, environment, "SandboxPolicy filesystem path")?;
+            let path = Path::new(&expanded);
+            let candidate = if path.is_absolute() {
+                path.to_path_buf()
+            } else {
+                if path.components().any(|component| {
+                    matches!(component, std::path::Component::ParentDir)
+                }) {
+                    return Err(format!(
+                        "SandboxPolicy relative filesystem paths cannot traverse above their package in {source}: {raw}"
+                    ));
+                }
+                canonical_package_root.join(path)
+            };
+            match candidate.canonicalize() {
+                Ok(resolved) if path.is_absolute() || resolved.starts_with(&canonical_package_root) => {
+                    Ok(Some(resolved))
+                }
+                Ok(resolved) => Err(format!(
+                    "SandboxPolicy relative filesystem path escapes its package in {source}: {}",
+                    resolved.display()
+                )),
+                Err(error)
+                    if !policy.strict && error.kind() == std::io::ErrorKind::NotFound =>
+                {
+                    eprintln!(
+                        "SandboxPolicy: skipped optional filesystem path {} declared by {source}",
+                        candidate.display()
+                    );
+                    Ok(None)
+                }
+                Err(error) => Err(format!(
+                    "SandboxPolicy filesystem path {} is unavailable in {source}: {error}",
+                    candidate.display()
+                )),
+            }
+        })
+        .collect::<Result<Vec<_>, _>>()
+        .map(|paths| paths.into_iter().flatten().collect())
+}
+
+fn add_policy_paths(
     runtime: &mut Runtime,
     policy: &SandboxPolicy,
     source: &str,
+    package_root: &Path,
+    environment: &BTreeMap<String, String>,
 ) -> Result<(), String> {
-    for path in &policy.filesystem.host_read_only {
-        if !path.is_absolute() {
-            return Err(format!(
-                "SandboxPolicy host_read_only paths must be absolute in {source}: {}",
-                path.display()
-            ));
-        }
-        if !path.exists() {
-            return Err(format!(
-                "SandboxPolicy host_read_only path {} is unavailable in {source}",
-                path.display()
-            ));
-        }
-        runtime.roots.push(path.clone());
-    }
+    runtime.roots.extend(resolve_policy_paths(
+        &policy.filesystem.read,
+        package_root,
+        policy,
+        environment,
+        &format!("{source} filesystem.read"),
+    )?);
+    runtime.write_roots.extend(resolve_policy_paths(
+        &policy.filesystem.write,
+        package_root,
+        policy,
+        environment,
+        &format!("{source} filesystem.write"), // dataset-coverage-exclude-line: policy write resolution is verified by sandbox_policy_filesystem_write_paths_are_resolved
+    )?); // dataset-coverage-exclude-line: runtime filesystem.write resolution is verified by sandbox_policy_filesystem_write_paths_are_resolved
     Ok(())
 }
 
@@ -494,11 +531,11 @@ fn checked_adapter_path(package_root: &Path, path: &Path) -> Result<PathBuf, Str
             path.display()
         )
     })?;
-    if !resolved.starts_with(package_root) {
+    if !resolved.starts_with(package_root) { // dataset-coverage-exclude-line: adapter runtime symlink escape is covered by language_adapter_runtime_resolver_rejects_escape
         return Err(format!(
             "language adapter runtime path escapes its package: {}",
-            path.display()
-        ));
+            path.display() // dataset-coverage-exclude-line
+        )); // dataset-coverage-exclude-line
     }
     Ok(resolved)
 }
@@ -561,13 +598,13 @@ fn parse_environment_reference<'a>(
 }
 
 fn resolve_policy_environment(
-    host_inputs: &[String],
+    inherit: &[String],
     assignments: &[EnvironmentAssignment],
     adapter: Option<&LoadedAdapterPolicy>,
     contract_environment: &BTreeMap<String, String>,
 ) -> Result<(BTreeMap<String, String>, BTreeMap<String, PathBuf>), String> {
     let mut available = BTreeMap::new();
-    for name in host_inputs {
+    for name in inherit {
         validate_environment_name(name)?;
         if available.contains_key(name) {
             continue;
@@ -582,7 +619,10 @@ fn resolve_policy_environment(
             }
         }
     }
-    let mut assigned = BTreeMap::new();
+    // Explicitly inherited host values are passed through to the isolated
+    // command. Assignments from later policy layers and the contract layer
+    // replace them below.
+    let mut assigned = available.clone();
     let mut package_paths = BTreeMap::new();
     for assignment in assignments {
         validate_environment_name(&assignment.name)?;
@@ -664,11 +704,8 @@ fn resolve_environment_value(
         let end = reference.find('}').ok_or_else(|| {
             format!("unterminated environment reference in environment variable {name}")
         })?;
-        let (reference_name, fallback) = parse_environment_reference(
-            &reference[..end],
-            "environment variable",
-            name,
-        )?;
+        let (reference_name, fallback) =
+            parse_environment_reference(&reference[..end], "environment variable", name)?;
         let reference_value = if let Some(value) = resolved
             .get(reference_name)
             .filter(|value| !value.is_empty())
@@ -718,8 +755,9 @@ fn validate_environment_name(name: &str) -> Result<(), String> {
 
 pub(super) struct Runtime {
     roots: Vec<PathBuf>,
+    pub(super) write_roots: Vec<PathBuf>,
     pub(super) environment: BTreeMap<String, String>,
-    host_inputs: Vec<String>,
+    inherit: Vec<String>,
     assignments: Vec<EnvironmentAssignment>,
     command_executable: bool,
     pub(super) command_executable_root_depths: Vec<usize>,
@@ -731,42 +769,50 @@ pub(super) fn runtime(
 ) -> Result<Runtime, String> {
     let mut runtime = Runtime {
         roots: Vec::new(),
+        write_roots: Vec::new(),
         environment: BTreeMap::new(),
-        host_inputs: Vec::new(),
+        inherit: Vec::new(),
         assignments: Vec::new(),
         command_executable: matches!(backend, Backend::Bubblewrap | Backend::Landlock),
         command_executable_root_depths: vec![1, 2],
     };
     let embedded_runtime = match backend {
         Backend::Bubblewrap => Some((
-            "bwrap",
-            include_str!("../../../isolation-runtime/bwrap.yaml"),
+            "default",
+            include_str!("../../../isolation-runtime.yaml"),
         )),
         Backend::Landlock => Some((
-            "landlock",
-            include_str!("../../../isolation-runtime/landlock.yaml"),
+            "default",
+            include_str!("../../../isolation-runtime.yaml"),
         )),
         Backend::TempDir | Backend::None => None,
     };
     if let Some((runtime_name, manifest)) = embedded_runtime {
-        let (source, manifest_bytes) = if let Some(path) = isolation_runtime {
+        let (source, manifest_bytes, package_root) = if let Some(path) = isolation_runtime {
             let bytes = fs::read(path).map_err(|error| {
                 format!(
                     "cannot read isolation runtime manifest {}: {error}",
                     path.display()
                 )
             })?;
-            (path.display().to_string(), bytes)
+            (
+                path.display().to_string(),
+                bytes,
+                path.parent().unwrap_or(Path::new(".")).to_path_buf(),
+            )
         } else {
             (
                 format!("embedded {runtime_name} runtime manifest"),
                 manifest.as_bytes().to_vec(),
+                PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.."),
             )
         };
-        add_isolation_runtime_contents(&mut runtime, &source, &manifest_bytes)?;
+        add_isolation_runtime_contents(&mut runtime, &source, &manifest_bytes, &package_root)?;
     }
     runtime.roots.sort();
     runtime.roots.dedup();
+    runtime.write_roots.sort();
+    runtime.write_roots.dedup();
     Ok(runtime)
 }
 
@@ -774,12 +820,17 @@ fn add_isolation_runtime_contents(
     runtime: &mut Runtime,
     source: &str,
     bytes: &[u8],
+    package_root: &Path,
 ) -> Result<(), String> {
     let policy = parse_sandbox_policy(source, bytes)?;
-    add_policy_host_paths(runtime, &policy, source)?;
-    runtime
-        .host_inputs
-        .extend(policy.environment.host_inputs);
+    add_policy_paths(
+        runtime,
+        &policy,
+        source,
+        package_root,
+        &BTreeMap::new(),
+    )?;
+    runtime.inherit.extend(policy.environment.inherit);
     runtime.assignments.extend(policy.environment.assignments);
     Ok(())
 }
@@ -855,6 +906,9 @@ fn run_bubblewrap(
     let mut created = HashSet::from(["/".to_string()]);
     for source in &runtime.roots {
         bind_readonly(&mut args, source, source, &mut created);
+    }
+    for source in &runtime.write_roots {
+        bind_writable(&mut args, source, source, &mut created);
     }
     args.extend([
         "--proc".into(),
@@ -953,6 +1007,9 @@ fn run_landlock(
     }
     for path in &runtime.roots {
         allowed.push((path.clone(), false));
+    }
+    for path in &runtime.write_roots {
+        allowed.push((path.clone(), true));
     }
     allowed.push((command_tmp.to_path_buf(), true));
     let rules = landlock_rules(&allowed)?;
@@ -1147,6 +1204,13 @@ pub(super) fn runtime_command_roots_for_executable(
     roots.sort();
     roots.dedup();
     roots
+}
+
+fn canonicalize_runtime_executable(executable: &Path) -> Option<PathBuf> {
+    executable
+        .is_absolute()
+        .then(|| executable.canonicalize().ok())
+        .flatten()
 }
 
 fn add_runtime_executable_roots(
@@ -1380,13 +1444,6 @@ fn install_landlock(_ruleset: &OwnedFd) -> io::Result<()> {
         io::ErrorKind::Unsupported,
         "Landlock is available only on Linux",
     ))
-}
-
-fn canonicalize_runtime_executable(executable: &Path) -> Option<PathBuf> {
-    executable
-        .is_absolute()
-        .then(|| executable.canonicalize().ok())
-        .flatten()
 }
 
 // dataset-coverage-exclude: Rust coverage reports shared resolver error edges separately from the public contract cases, which assert the returned errors. dataset-coverage-exclude-line

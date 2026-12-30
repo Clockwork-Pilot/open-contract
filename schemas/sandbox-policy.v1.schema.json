@@ -7,28 +7,29 @@
   "additionalProperties": false,
   "properties": {
     "version": {"const": 1},
+    "strict": {"type": "boolean", "default": true},
     "filesystem": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "host_read_only": {
+        "read": {
           "type": "array",
           "uniqueItems": true,
-          "items": {"type": "string", "minLength": 1, "pattern": "^/"}
+          "items": {"$ref": "#/$defs/filesystemPath"}
         },
-        "package_read_only": {
+        "write": {
           "type": "array",
           "uniqueItems": true,
-          "items": {"$ref": "#/$defs/packagePath"}
+          "default": [],
+          "items": {"$ref": "#/$defs/filesystemPath"}
         }
       }
     },
-    "entrypoint": {"$ref": "#/$defs/packagePath"},
     "environment": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "host_inputs": {
+        "inherit": {
           "type": "array",
           "uniqueItems": true,
           "items": {"$ref": "#/$defs/environmentName"}
@@ -51,6 +52,15 @@
       "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*\\\\).+$",
       "description": "Path relative to the directory containing the SandboxPolicy document."
     },
+    "filesystemPath": {
+      "type": "string",
+      "minLength": 1,
+      "anyOf": [
+        {"$ref": "#/$defs/packagePath"},
+        {"pattern": "^/"}
+      ],
+      "description": "Absolute host path or path relative to the directory containing the SandboxPolicy document."
+    },
     "environmentAssignment": {
       "type": "object",
       "required": ["name"],
@@ -65,21 +75,5 @@
         {"required": ["package_path"], "not": {"required": ["value"]}}
       ]
     }
-  },
-  "allOf": [
-    {
-      "if": {"required": ["entrypoint"]},
-      "then": {
-        "required": ["filesystem"],
-        "properties": {
-          "filesystem": {
-            "required": ["package_read_only"],
-            "properties": {
-              "package_read_only": {"minItems": 1}
-            }
-          }
-        }
-      }
-    }
-  ]
+  }
 }

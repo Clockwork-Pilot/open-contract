@@ -38,22 +38,23 @@ print(json.dumps(run_dataset(request, validator_loader=load_validator)))
 ```
 
 The contract manifest points `language_adapter` to the adapter's `runtime.yaml`.
-That file uses the shared `SandboxPolicy` schema to declare its entrypoint,
-package files, and environment assignments. The runner
-exposes the resolved entrypoint as `OPEN_CONTRACT_LANGUAGE_ENTRYPOINT`; adapter
+That file uses the shared `SandboxPolicy` schema to declare package files and
+environment assignments. It sets `OPEN_CONTRACT_LANGUAGE_ENTRYPOINT` with a
+`package_path` assignment, and includes that file in `filesystem.read`. Adapter
 runtime files do not need duplicate entries in the contract's filesystem policy.
 
 Run the interface tests with `make -C contract-languages/python test` from the
 `open-contract` directory. They test the adapter protocol and are separate
 from contract dataset coverage.
 
-Install the adapter's runtime dependencies into its isolated package directory
-with `make -C contract-languages/python install-dependencies PYTHON=python3`.
-`coverage.py` belongs to this adapter: its dependencies stay in `.deps/` and
-are installed under this adapter's `.deps/` directory. Adapter checks and
-contract-owned commands can refer to those tools directly. The Rust runner
-loads the policy named by `language_adapter` and makes its declared
-files available inside isolation.
+Install the adapter requirements into the Python environment selected for the
+adapter command with
+`make -C contract-languages/python install-dependencies PYTHON=python3`.
+`PYTHON` selects an interpreter; this target does not create or require a
+virtualenv and does not choose a dependency directory. The adapter runtime
+policy exposes the adapter source only and does not add a directory to
+`PYTHONPATH`. Contracts retain control over their own dependency installation
+and module search configuration.
 
 For declared Python sources, the adapter provides line, statement, and branch
 arc entities with line locations from coverage.py. coverage.py does not provide

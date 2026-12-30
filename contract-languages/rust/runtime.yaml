@@ -1,12 +1,18 @@
 version: 1
-entrypoint: src/lib.rs
 filesystem:
-  package_read_only:
+  read:
+    - Cargo.toml
     - src
-    - .deps
+  write:
+    - ${OPEN_CONTRACT_WORKDIR}
 environment:
+  inherit: [OPEN_CONTRACT_WORKDIR, RUSTUP_HOME, LLVM_PROFDATA, LLVM_COV, RUSTC]
   assignments:
-    - name: LLVM_PROFDATA
-      package_path: .deps/bin/llvm-profdata
-    - name: LLVM_COV
-      package_path: .deps/bin/llvm-cov
+    - name: CARGO_HOME
+      value: ${OPEN_CONTRACT_WORKDIR}/cargo-home
+    - name: CARGO_TARGET_DIR
+      value: ${OPEN_CONTRACT_WORKDIR}/target
+    - name: LLVM_PROFILE_FILE
+      value: ${OPEN_CONTRACT_WORKDIR}/%m-%p.profraw
+    - name: RUSTFLAGS
+      value: -Cinstrument-coverage --cfg=coverage --check-cfg=cfg(coverage)

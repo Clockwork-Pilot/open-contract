@@ -1,4 +1,4 @@
-import { increment } from '../javascript/tests/fixtures/internal-coverage-helper.mjs';
+import { increment } from './internal-coverage-helper.mjs';
 
 export function evaluate(input) {
 	return { answer: increment(input.value) };

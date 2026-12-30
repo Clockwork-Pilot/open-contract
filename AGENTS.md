@@ -190,18 +190,21 @@ consumer Open Contract packages.
 ## Isolation
 
 - Declare runtime access in versioned YAML at its owning layer. Shared OS
-  resources belong in `runner/isolation-runtime/<backend>.yaml`; adapter tools,
-  libraries, and dependencies belong in the adapter's `runtime.yaml`; contract
-  data, executable files, and writable output paths belong in that contract's
-  manifest filesystem policy.
-- Language dependency installation may populate an ignored package-local
-  `.deps/` directory. The adapter's `runtime.yaml` declares the required paths
-  and environment. Do not expose an entire host toolchain to supply a few
-  adapter tools.
+  resources belong in the single `runner/isolation-runtime.yaml` policy;
+  adapter tools, libraries, and dependencies belong in the adapter's
+  `runtime.yaml`; contract data, executable files, and writable output paths
+  belong in that contract's manifest filesystem policy.
+- Do not impose an adapter-local `.deps/` directory or require a virtualenv.
+  Use the interpreter or toolchain environment selected by the user, and make
+  any required external environment values explicit with `environment.inherit`.
+  Adapter runtime policies declare adapter-owned files and only the external
+  paths needed by those tools; contract dependency layouts remain contract-owned.
+  Do not expose an entire host toolchain to supply a few adapter tools.
 - Do not generate runtime permission manifests in shell scripts or Make recipes,
-  or hide additional access grants in command wrappers. Use the default backend
-  manifest together with each contract's declared filesystem policy. An explicit `--isolation-runtime`
-  override must point to a maintained, reviewable YAML configuration; it replaces
+  or hide additional access grants in command wrappers. Use the shared default
+  isolation runtime together with each contract's declared filesystem policy.
+  An explicit `--isolation-runtime` override must point to a maintained,
+  reviewable YAML configuration; it replaces
   the backend default, rather than extending it. Troubleshooting fixes must be
   applied to the owning runtime declaration and checked using normal invocation.
 

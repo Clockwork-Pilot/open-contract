@@ -1,7 +1,13 @@
-[workspace]
-members = ["parent", "parent/child"]
-resolver = "2"
+[package]
+name = "rust-parent-contract-example"
+version = "0.1.0"
+edition = "2021"
+autotests = false
 
-[workspace.dependencies]
+[[bin]]
+name = "contract-command"
+path = "tests/contract_command.rs"
+
+[dependencies]
 open-contract-language-rust = { path = "../../contract-languages/rust" }
 serde_json = "1"

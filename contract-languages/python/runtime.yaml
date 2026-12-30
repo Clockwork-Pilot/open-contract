@@ -1,10 +1,8 @@
 version: 1
-entrypoint: src/open_contract_language/batch_adapter.py
 filesystem:
-  package_read_only:
+  read:
     - src
-    - .deps
 environment:
   assignments:
-    - name: PYTHONPATH
-      package_path: .deps
+    - name: OPEN_CONTRACT_LANGUAGE_ENTRYPOINT
+      package_path: src/open_contract_language/batch_adapter.py

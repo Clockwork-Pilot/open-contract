@@ -36,26 +36,25 @@ used by the bootstrap coverage checker:
 RUSTFLAGS="-Cinstrument-coverage --cfg=coverage --check-cfg=cfg(coverage)" cargo build
 ```
 
-Install the LLVM tools matching the compiler, then install the adapter's
-dependencies from the Open Contract root:
+Install the LLVM tools matching the compiler:
 
 ```sh
 rustup component add llvm-tools-preview
-make -C contract-languages/rust install-dependencies
 ```
 
-The installation copies `llvm-profdata`, `llvm-cov`, and their LLVM libraries
-from the active toolchain into ignored `.deps/bin` and `.deps/lib` directories.
-It reuses that installation until the selected compiler changes; `RUSTC` selects
-the compiler. The adapter `SandboxPolicy` declares `.deps` under
-`filesystem.package_read_only` and supplies the tool paths with `package_path`
-assignments for `LLVM_PROFDATA` and `LLVM_COV`. Examples invoke this installation goal themselves.
-No example-generated isolation manifest or host sysroot access is needed.
+The adapter resolves matching `llvm-profdata` and `llvm-cov` tools from `PATH`,
+or from explicitly inherited `LLVM_PROFDATA` and `LLVM_COV` values. It does not
+copy toolchain files into an adapter-local dependency directory. The selected
+Open Contract runtime must make the chosen toolchain readable. Its static
+runtime policy inherits `OPEN_CONTRACT_WORKDIR`, places Cargo's home and target
+directory there, and writes LLVM profiles there. The caller supplies that
+directory; the runtime grants it as writable. No package-local build directory
+is required in the contract manifest.
 
 When used outside the runner, the adapter also accepts `LLVM_PROFDATA` and
 `LLVM_COV`, falling back to tools on `PATH`. They must match the compiler's LLVM
-version. The contract must declare a writable directory for short-lived profiles
-and set `TMPDIR` accordingly.
+version. Set `OPEN_CONTRACT_WORKDIR` to an existing writable directory for
+Cargo output and short-lived profiles.
 
 The contract-owned command reads the request from stdin and writes one adapter
 JSON object to stdout. A minimal entrypoint looks like this:

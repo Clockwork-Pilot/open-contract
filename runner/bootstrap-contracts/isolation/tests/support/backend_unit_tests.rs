@@ -1,10 +1,10 @@
-use crate::Backend;
 use crate::backend::{
-    LandlockCall, collect_output, collect_output_with_wait, create_landlock_ruleset,
+    collect_output, collect_output_with_wait, create_landlock_ruleset,
     create_landlock_ruleset_with, install_landlock, install_landlock_with, landlock_pre_exec,
     landlock_rules, landlock_rules_with_open, open_landlock_rule_path, run, runtime,
-    runtime_command_roots_for_executable,
+    runtime_command_roots_for_executable, LandlockCall,
 };
+use crate::Backend;
 use std::fs;
 use std::io;
 use std::os::fd::FromRawFd;
@@ -12,27 +12,43 @@ use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
 #[test]
-// Host PATH is available only through the policy allowlist and explicit assignment.
-fn sandbox_policy_environment_allows_and_assigns_host_inputs() {
+fn sandbox_policy_environment_passes_allowlisted_hosts_and_applies_assignments() {
     let host_path = std::env::var("PATH")
         .ok()
         .filter(|path| !path.is_empty())
         .unwrap_or_else(|| "/usr/local/bin:/usr/bin:/bin".into());
-    let inherited = crate::backend::resolve_runtime_environment(
-        Backend::Bubblewrap,
-        None,
-        None,
-        &std::collections::BTreeMap::new(),
-    )
-    .expect("bundled SandboxPolicy environment");
-    assert_eq!(inherited.get("PATH"), Some(&host_path));
+    let direct_name = "OPEN_CONTRACT_TEST_DIRECT_INHERIT";
+    let unlisted_name = "OPEN_CONTRACT_TEST_UNLISTED_INHERIT";
+    let prior_direct = std::env::var_os(direct_name);
+    let prior_unlisted = std::env::var_os(unlisted_name);
+    std::env::set_var(direct_name, "external-value");
+    std::env::set_var(unlisted_name, "must-not-pass");
 
     let runtime_manifest = tempfile::NamedTempFile::new().expect("runtime manifest");
     fs::write(
         runtime_manifest.path(),
-        "version: 1\nenvironment: {host_inputs: [PATH], assignments: [{name: PATH, value: /runtime/tool/bin}]}\n",
+        "version: 1\nenvironment: {inherit: [PATH, OPEN_CONTRACT_TEST_DIRECT_INHERIT]}\n",
     )
     .expect("write runtime policy");
+    let inherited = crate::backend::resolve_runtime_environment(
+        Backend::Bubblewrap,
+        Some(runtime_manifest.path()),
+        None,
+        &std::collections::BTreeMap::new(),
+    )
+    .expect("runtime inheritance");
+    assert_eq!(inherited.get("PATH"), Some(&host_path));
+    assert_eq!(
+        inherited.get(direct_name).map(String::as_str),
+        Some("external-value")
+    );
+    assert!(!inherited.contains_key(unlisted_name));
+
+    fs::write(
+        runtime_manifest.path(),
+        "version: 1\nenvironment: {inherit: [PATH], assignments: [{name: PATH, value: /runtime/tool/bin}]}\n",
+    )
+    .expect("write overriding runtime policy");
     let overridden = crate::backend::resolve_runtime_environment(
         Backend::Bubblewrap,
         Some(runtime_manifest.path()),
@@ -44,14 +60,222 @@ fn sandbox_policy_environment_allows_and_assigns_host_inputs() {
         overridden.get("PATH").map(String::as_str),
         Some("/runtime/tool/bin")
     );
+
+    match prior_direct {
+        Some(value) => std::env::set_var(direct_name, value),
+        None => std::env::remove_var(direct_name),
+    }
+    match prior_unlisted {
+        Some(value) => std::env::set_var(unlisted_name, value),
+        None => std::env::remove_var(unlisted_name),
+    }
+}
+
+#[test]
+fn sandbox_policy_strict_defaults_to_required_and_can_skip_missing_paths() {
+    let temporary = tempfile::tempdir().expect("temporary directory");
+    let missing_host_path = temporary.path().join("optional-host-root");
+    let runtime_manifest = tempfile::NamedTempFile::new().expect("runtime manifest");
+    fs::write(
+        runtime_manifest.path(),
+        format!(
+            "version: 1\nfilesystem: {{read: [{}]}}\n",
+            missing_host_path.display()
+        ),
+    )
+    .expect("write strict runtime policy");
+    let strict_error = crate::backend::resolve_runtime_environment(
+        Backend::Landlock,
+        Some(runtime_manifest.path()),
+        None,
+        &std::collections::BTreeMap::new(),
+    )
+    .expect_err("strict defaults to true");
+    assert!(strict_error.contains("is unavailable"));
+
+    fs::write(
+        runtime_manifest.path(),
+        format!(
+            "version: 1\nstrict: false\nfilesystem: {{read: [{}]}}\n",
+            missing_host_path.display()
+        ),
+    )
+    .expect("write non-strict runtime policy");
+    crate::backend::resolve_runtime_environment(
+        Backend::Landlock,
+        Some(runtime_manifest.path()),
+        None,
+        &std::collections::BTreeMap::new(),
+    )
+    .expect("non-strict runtime skips an unavailable host path");
+
+    let adapter = temporary.path().join("adapter");
+    fs::create_dir(&adapter).expect("adapter directory");
+    fs::write(adapter.join("entry.py"), "pass\n").expect("adapter entrypoint");
+    let adapter_manifest = adapter.join("runtime.yaml");
+    fs::write(
+        &adapter_manifest,
+        "version: 1\nfilesystem: {read: [entry.py, optional.py]}\n",
+    )
+    .expect("write strict adapter policy");
+    let adapter_result = crate::backend::plan_command_with_adapter(
+        Backend::Landlock,
+        &["/bin/true".to_owned()],
+        None,
+        Some(&adapter_manifest),
+        &std::collections::BTreeMap::new(),
+    );
+    let adapter_error = match adapter_result {
+        Ok(_) => panic!("adapter strictness also defaults to true"),
+        Err(error) => error,
+    };
+    assert!(adapter_error.contains("optional.py is unavailable"));
+
+    fs::write(
+        &adapter_manifest,
+        format!(
+            "version: 1\nstrict: false\nfilesystem: {{read: [{}, entry.py, optional.py]}}\n",
+            temporary.path().display()
+        ),
+    )
+    .expect("write non-strict adapter policy");
+    let adapter_plan = crate::backend::plan_command_with_adapter(
+        Backend::Landlock,
+        &["/bin/true".to_owned()],
+        None,
+        Some(&adapter_manifest),
+        &std::collections::BTreeMap::new(),
+    )
+    .expect("non-strict adapter skips an unavailable package path");
+    assert!(adapter_plan
+        .runtime_roots
+        .contains(&temporary.path().to_path_buf()));
+
+    #[cfg(unix)]
+    {
+        let outside = tempfile::tempdir().expect("outside package");
+        fs::write(outside.path().join("escape.py"), "pass\n").expect("outside file");
+        std::os::unix::fs::symlink(outside.path().join("escape.py"), adapter.join("escape.py"))
+            .expect("symlink adapter path outside package");
+        fs::write(
+            &adapter_manifest,
+            "version: 1\nstrict: false\nfilesystem: {read: [entry.py, escape.py]}\n",
+        )
+        .expect("write symlink escape policy");
+        let escaped = crate::backend::plan_command_with_adapter(
+            Backend::Landlock,
+            &["/bin/true".to_owned()],
+            None,
+            Some(&adapter_manifest),
+            &std::collections::BTreeMap::new(),
+        );
+        let error = match escaped {
+            Ok(_) => panic!("a non-strict policy must reject a symlink escape"),
+            Err(error) => error,
+        };
+        assert!(error.contains("escapes its package"));
+    }
+
+    fs::write(
+        runtime_manifest.path(),
+        format!(
+            "version: 1\nfilesystem: {{read: [{}]}}\n",
+            missing_host_path.display()
+        ),
+    )
+    .expect("write strict base policy");
+    let strict_base_result = crate::backend::plan_command_with_adapter(
+        Backend::Landlock,
+        &["/bin/true".to_owned()],
+        Some(runtime_manifest.path()),
+        Some(&adapter_manifest),
+        &std::collections::BTreeMap::new(),
+    );
+    let strict_base_error = match strict_base_result {
+        Ok(_) => panic!("a non-strict adapter cannot weaken strict base paths"),
+        Err(error) => error,
+    };
+    assert!(strict_base_error.contains("is unavailable"));
+}
+
+#[test]
+fn sandbox_policy_filesystem_write_paths_are_resolved() {
+    let temporary = tempfile::tempdir().expect("temporary directory");
+    let runtime_manifest = temporary.path().join("runtime.yaml");
+    let runtime_output = temporary.path().join("runtime-output");
+    fs::create_dir(&runtime_output).expect("writable runtime directory");
+    fs::write(
+        &runtime_manifest,
+        format!(
+            "version: 1\nfilesystem: {{read: [/usr, /lib, /lib64], write: [{}]}}\n",
+            runtime_output.display()
+        ),
+    )
+    .expect("write runtime policy");
+    let policy = runtime(Backend::Landlock, Some(&runtime_manifest))
+        .expect("resolve runtime filesystem.write");
+    assert!(policy.write_roots.contains(&runtime_output));
+    let created = runtime_output.join("created-by-isolated-command");
+    let output = run(
+        Backend::Landlock,
+        temporary.path(),
+        temporary.path(),
+        &[],
+        &[],
+        &[
+            "/usr/bin/touch".into(),
+            created.to_string_lossy().into_owned(),
+        ],
+        b"",
+        Some(&runtime_manifest),
+        false,
+    )
+    .expect("run command with runtime write grant");
+    assert!(output.status.success());
+    assert!(created.is_file());
+
+    let adapter = temporary.path().join("adapter");
+    fs::create_dir(&adapter).expect("adapter directory");
+    fs::write(adapter.join("adapter.py"), "pass\n").expect("adapter file");
+    let adapter_writable = adapter.join("output");
+    fs::create_dir(&adapter_writable).expect("adapter writable directory");
+    let adapter_manifest = adapter.join("runtime.yaml");
+    fs::write(
+        &adapter_manifest,
+        "version: 1\nfilesystem: {read: [adapter.py], write: [output]}\nenvironment: {assignments: [{name: OPEN_CONTRACT_LANGUAGE_ENTRYPOINT, package_path: adapter.py}]}\n",
+    )
+    .expect("write adapter policy");
+    let plan = crate::backend::plan_command_with_adapter(
+        Backend::Landlock,
+        &["/bin/true".to_owned()],
+        None,
+        Some(&adapter_manifest),
+        &std::collections::BTreeMap::new(),
+    )
+    .expect("resolve adapter filesystem.write");
+    assert!(plan.runtime.write_roots.contains(&adapter_writable));
 }
 
 #[test]
 fn embedded_isolation_runtime_defaults_do_not_require_runner_checkout() {
+    let mut shared_runtime_roots = None;
     for backend in [Backend::Bubblewrap, Backend::Landlock] {
         let configured = runtime(backend, None)
             .unwrap_or_else(|error| panic!("{backend:?} embedded runtime failed: {error}"));
         assert_eq!(configured.command_executable_root_depths, [1, 2]);
+        let command_plan = crate::backend::plan_command_with_adapter(
+            backend,
+            &["/bin/true".to_owned()],
+            None,
+            None,
+            &std::collections::BTreeMap::new(),
+        )
+        .unwrap_or_else(|error| panic!("{backend:?} shared runtime plan failed: {error}"));
+        if let Some(expected_roots) = &shared_runtime_roots {
+            assert_eq!(&command_plan.runtime_roots, expected_roots);
+        } else {
+            shared_runtime_roots = Some(command_plan.runtime_roots);
+        }
         let environment = crate::backend::resolve_runtime_environment(
             backend,
             None,
@@ -79,7 +303,7 @@ fn isolation_runtime_override_is_loaded_without_runner_checkout() {
     fs::write(
         &manifest,
         format!(
-            "version: 1\nfilesystem:\n  host_read_only:\n    - {}\n",
+            "version: 1\nfilesystem:\n  read:\n    - {}\n",
             readable.display()
         ),
     )

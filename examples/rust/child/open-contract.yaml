@@ -1,0 +1,17 @@
+version: "1"
+name: rust-child-example
+minimum_coverage_percent: 100
+datasets: [dataset.yaml]
+implementation:
+  sources: [src]
+  interface: [public-interface.json]
+execution:
+  command: [cargo, run, --locked, --manifest-path, Cargo.toml, --bin, contract-command]
+language_adapter: ../../../contract-languages/rust/runtime.yaml
+filesystem:
+  read:
+    - Cargo.toml
+    - Cargo.lock
+    - tests
+    - src
+    - public-interface.json

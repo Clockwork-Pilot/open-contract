@@ -1,5 +1,10 @@
 # JavaScript contract-language support
 
+JavaScript-specific evaluator and coverage fixtures belong under
+`tests/fixtures/` with this adapter's tests. Language-neutral batch examples
+belong to the batch execution contract under
+`runner/bootstrap-contracts/batch-execution/examples/`.
+
 This package provides an importable batch interface for a contract-owned
 JavaScript entrypoint. It is not a runner: it does not parse manifests, create
 isolation, compare expected values, or evaluate predicates.
@@ -30,9 +35,9 @@ process.stdout.write(JSON.stringify(report));
 ```
 
 The contract manifest points `language_adapter` to the adapter's `runtime.yaml`.
-That file uses the shared `SandboxPolicy` schema to declare its entrypoint,
-package files, and environment assignments. The runner
-exposes the resolved entrypoint as `OPEN_CONTRACT_LANGUAGE_ENTRYPOINT`; adapter
+That file uses the shared `SandboxPolicy` schema to declare package files and
+environment assignments. It sets `OPEN_CONTRACT_LANGUAGE_ENTRYPOINT` with a
+`package_path` assignment, and includes that file in `filesystem.read`. Adapter
 runtime files do not need duplicate entries in the contract's filesystem policy.
 
 Run the interface tests with `make -C contract-languages/javascript test` from

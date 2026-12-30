@@ -16,7 +16,7 @@
         "setup_stdout_failure_reported": true,
         "setup_unset_error_reported": true
       },
-      "coverage_fingerprint": "a6c126186b6fd18f9d43a7cd1c513501"
+      "coverage_fingerprint": "06e3f35fca40abbdc9bfb8882c1de9fd"
     },
     {
       "id": "load-dataset-reports-missing-file",
@@ -38,7 +38,7 @@
       },
       "expected": {},
       "predicate": "exists(.error)",
-      "coverage_fingerprint": "740f621b29f8bb053000e627a6f9eb20"
+      "coverage_fingerprint": "6308efa061c57d64dff818edd1614957"
     }
   ]
 }

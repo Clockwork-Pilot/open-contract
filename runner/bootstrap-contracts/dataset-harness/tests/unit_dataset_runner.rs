@@ -276,7 +276,11 @@ fn execute_dataset() -> Result<usize, String> {
     .map_err(|error| format!("invalid {}: {error}", manifest_path.display()))?;
     let contract = manifest["contracts"]
         .as_array()
-        .and_then(|contracts| contracts.iter().find(|contract| contract["package"] == "dataset-harness"))
+        .and_then(|contracts| {
+            contracts
+                .iter()
+                .find(|contract| contract["package"] == "dataset-harness")
+        })
         .ok_or_else(|| "dataset harness is not declared in datasets.manifest.json".to_string())?;
     let datasets = contract["datasets"]
         .as_array()

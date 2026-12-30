@@ -29,14 +29,11 @@ fn setup_fixture_does_not_replace_required_operation_input() {
     let directory = tempfile::tempdir().unwrap();
     let package = directory.path();
     std::fs::write(package.join("dataset.json"), "{}").unwrap();
-    std::fs::write(
-        package.join("validator.py"),
-        "def validate(value): return value\n",
-    )
-    .unwrap();
+    std::fs::create_dir(package.join("implementation")).unwrap();
+    std::fs::write(package.join("implementation/source.txt"), "source").unwrap();
     std::fs::write(
         package.join("contract.yaml"),
-        "version: '1'\nname: setup-guard\ndatasets: [dataset.json]\ncoverage_sources: [validator.py]\nfilesystem: {read: [dataset.json, validator.py], write: []}\n",
+        "version: '1'\nname: setup-guard\ndatasets: [dataset.json]\nimplementation: {sources: [implementation]}\nfilesystem: {read: [dataset.json, implementation], write: []}\n",
     )
     .unwrap();
     let plan = ManifestPlan::load(&package.join("contract.yaml")).unwrap();

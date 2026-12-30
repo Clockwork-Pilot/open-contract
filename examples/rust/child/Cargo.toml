@@ -4,10 +4,12 @@ version = "0.1.0"
 edition = "2021"
 autotests = false
 
+[workspace]
+
 [[bin]]
 name = "contract-command"
 path = "tests/contract_command.rs"
 
 [dependencies]
-open-contract-language-rust.workspace = true
-serde_json.workspace = true
+open-contract-language-rust = { path = "../../../contract-languages/rust" }
+serde_json = "1"

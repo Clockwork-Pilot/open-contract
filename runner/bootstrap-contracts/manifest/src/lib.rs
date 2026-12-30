@@ -102,6 +102,7 @@ pub struct ExecutionCommand {
 #[serde(deny_unknown_fields)]
 pub struct FileSystem {
     pub read: Vec<String>,
+    #[serde(default)]
     pub write: Vec<String>,
 }
 
@@ -850,7 +851,7 @@ mod tests {
         std::fs::create_dir_all(runtime.parent().unwrap()).unwrap();
         std::fs::write(
             &runtime,
-            "version: 1\nentrypoint: adapter.js\nfiles: [adapter.js]\n",
+            "version: 1\nfilesystem: {read: [adapter.js], write: []}\nenvironment: {assignments: [{name: OPEN_CONTRACT_LANGUAGE_ENTRYPOINT, package_path: adapter.js}]}\n",
         )
         .unwrap();
         assert!(plan.validate_setup_paths().is_ok());

@@ -1,5 +1,9 @@
 # Batch execution bootstrap contract
 
+Language-neutral sequence examples live under this contract's `examples/`
+directory. Language-specific evaluator fixtures live with their adapter tests
+so their imports and ownership stay within that language's scope.
+
 This bootstrap contract exercises the batch runner's public functions with
 inputs from `dataset.json`. The validator builds the manifest files required by
 each case, invokes the public API, and compares its actual result with the

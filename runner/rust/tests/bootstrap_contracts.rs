@@ -148,12 +148,9 @@ fn write_cross_language_fixture(package: &Path) -> PathBuf {
         .canonicalize()
         .unwrap();
     let python_adapter = repository.join("contract-languages/python/src");
-    let python_dependencies = repository.join("contract-languages/python/.deps");
     let javascript_adapter = repository.join("contract-languages/javascript/src/batch-adapter.js");
     let javascript_dependencies = repository.join("contract-languages/javascript/node_modules");
     let python_adapter_literal = serde_json::to_string(&python_adapter.to_string_lossy()).unwrap();
-    let python_dependencies_literal =
-        serde_json::to_string(&python_dependencies.to_string_lossy()).unwrap();
     let javascript_adapter_literal =
         serde_json::to_string(&javascript_adapter.to_string_lossy()).unwrap();
     let child = package.join("child");
@@ -170,7 +167,7 @@ fn write_cross_language_fixture(package: &Path) -> PathBuf {
     .unwrap();
     std::fs::write(
         package.join("run-contract.py"),
-        format!("import json, sys\nsys.path[0:0] = [{python_adapter_literal}, {python_dependencies_literal}]\nfrom open_contract_language.batch_adapter import run_dataset\ndef load_validator():\n    from validator import validate\n    return validate\nreport = run_dataset(json.load(sys.stdin), validator_loader=load_validator)\nprint(json.dumps(report))\n"),
+        format!("import json, sys\nsys.path.insert(0, {python_adapter_literal})\nfrom open_contract_language.batch_adapter import run_dataset\ndef load_validator():\n    from validator import validate\n    return validate\nreport = run_dataset(json.load(sys.stdin), validator_loader=load_validator)\nprint(json.dumps(report))\n"),
     )
     .unwrap();
     std::fs::write(
@@ -184,9 +181,9 @@ nested_contracts: [child/open-contract.yaml]
 execution:
   command: [python3, run-contract.py]
 filesystem:
-  read: [dataset.json, validator.py, run-contract.py, child/open-contract.yaml, "{python_adapter}", "{python_dependencies}"]
+  read: [dataset.json, validator.py, run-contract.py, child/open-contract.yaml, "{python_adapter}"]
   write: []
-"#, python_adapter = python_adapter.display(), python_dependencies = python_dependencies.display()),
+"#, python_adapter = python_adapter.display()),
     )
     .unwrap();
     std::fs::write(

@@ -84,7 +84,11 @@ fn declared_package_datasets_and_case_values_match_their_schemas() {
             .unwrap_or_else(|error| panic!("suite {id} should match its schema: {error}"));
         assert_eq!(dataset.version, 1);
         for case in &dataset.cases {
-            assert!(case_ids.insert(case.id.clone()), "duplicate case {}", case.id);
+            assert!(
+                case_ids.insert(case.id.clone()),
+                "duplicate case {}",
+                case.id
+            );
         }
         total += dataset.cases.len();
     }

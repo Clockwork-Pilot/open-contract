@@ -37,7 +37,8 @@ For JavaScript contracts, the adapter can be installed as a package dependency
 in the contract's own package. The contract's setup installs the dependency,
 its `language_adapter` field points to the installed package's `runtime.yaml`,
 and its filesystem policy grants the isolated command read access to that
-dependency tree. The adapter `SandboxPolicy` declares the entrypoint and
+dependency tree. The adapter `SandboxPolicy` declares the adapter module through
+an `OPEN_CONTRACT_LANGUAGE_ENTRYPOINT` package-path assignment and grants its
 package files; npm dependencies resolve from the installed package through the
 contract's `node_modules`. See the [JavaScript example](../examples/javascript/README.md)
 for the complete setup.
