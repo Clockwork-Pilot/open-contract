@@ -4,9 +4,14 @@ strict: false
 filesystem:
   read:
     - /usr
+    - /usr/bin
     - /lib
     - /lib64
     - /bin
+    - /etc/hosts
+    - /etc/resolv.conf
+    - /etc/alternatives
+    - /etc/ssl/certs
     - /sbin
     - /dev/null
     - /etc/ssl/openssl.cnf
@@ -20,3 +25,6 @@ environment:
       value: "${LANG:-C.UTF-8}"
     - name: OPENSSL_CONF
       value: /etc/ssl/openssl.cnf
+
+bubblewrap:
+  args: ["${BUBBLEWRAP_ISOLATION_ARGS:---share-net}"]

@@ -214,8 +214,8 @@ than rendering an image.
 ## Isolation backends
 
 - **Bubblewrap** provides a restricted filesystem view and namespace
-  isolation. The runner mounts declared host paths and required runtime
-  resources.
+  isolation. The shared runtime enables host network access by default and
+  mounts declared host paths and required runtime resources.
 - **Landlock** restricts filesystem access to allowed paths. Paths remain
   at their host locations, and Landlock does not restrict networking.
 
@@ -375,6 +375,14 @@ resolve from the policy file, absolute paths from the host. `--isolation-runtime
 data. Keep intentional overrides in maintained YAML files. Do not generate
 permission manifests or add hidden access grants in example scripts or Make
 recipes.
+
+The shared runtime declares Bubblewrap arguments in `bubblewrap.args`. Its
+default uses `${BUBBLEWRAP_ISOLATION_ARGS:---share-net}`. When that environment
+variable is set, its whitespace-separated values replace the default. The
+runner expands it for Bubblewrap without passing the variable into the
+contract's environment or invoking a shell. Landlock and other backends ignore
+it. These arguments can change Bubblewrap's isolation behavior, so review
+overrides as security policy changes.
 
 Each SandboxPolicy layer defaults to `strict: true`, so every path it declares
 must exist. Set `strict: false` when a generic runtime lists paths that may be

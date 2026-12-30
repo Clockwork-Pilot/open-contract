@@ -39,7 +39,7 @@ pub fn auto_backend(isolation_runtime: Option<&Path>) -> (Backend, Vec<String>) 
     let mut attempts = Vec::new();
     match backend::probe_bubblewrap(isolation_runtime) {
         Ok(()) => return (Backend::Bubblewrap, attempts),
-        Err(error) => attempts.push(format!("bwrap unavailable: {error}")),
+        Err(error) => attempts.push(format!("bwrap probe failed: {error}")),
     }
     match backend::probe_landlock(isolation_runtime) {
         Ok(()) => return (Backend::Landlock, attempts),

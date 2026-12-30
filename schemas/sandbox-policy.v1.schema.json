@@ -39,6 +39,17 @@
           "items": {"$ref": "#/$defs/environmentAssignment"}
         }
       }
+    },
+    "bubblewrap": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "args": {
+          "type": "array",
+          "default": [],
+          "items": {"type": "string", "minLength": 1}
+        }
+      }
     }
   },
   "$defs": {

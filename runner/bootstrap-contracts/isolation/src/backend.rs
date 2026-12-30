@@ -36,11 +36,26 @@ pub(super) fn run(
 }
 
 pub(super) fn probe_bubblewrap(isolation_runtime: Option<&Path>) -> Result<(), String> {
-    probe_isolated_command(ProbeBackend::Bubblewrap, isolation_runtime)
+    let executable = find_executable("bwrap")
+        .ok_or_else(|| "bwrap is not installed or not on PATH".to_string())?;
+    probe_isolated_command(
+        ProbeBackend::Bubblewrap,
+        isolation_runtime,
+        vec![
+            executable.to_string_lossy().into_owned(),
+            "--version".into(),
+        ],
+    )
 }
 
 pub(super) fn probe_landlock(isolation_runtime: Option<&Path>) -> Result<(), String> {
-    probe_isolated_command(ProbeBackend::Landlock, isolation_runtime)
+    let executable = find_executable("true")
+        .ok_or_else(|| "could not find a `true` executable for the Landlock probe".to_string())?;
+    probe_isolated_command(
+        ProbeBackend::Landlock,
+        isolation_runtime,
+        vec![executable.to_string_lossy().into_owned()],
+    )
 }
 
 #[derive(Clone, Copy)]
@@ -61,11 +76,8 @@ impl ProbeBackend {
 fn probe_isolated_command(
     backend: ProbeBackend,
     isolation_runtime: Option<&Path>,
+    argv: Vec<String>,
 ) -> Result<(), String> {
-    let executable = find_executable("true").ok_or_else(|| {
-        "could not find a `true` executable for the availability probe".to_string()
-    })?;
-    let argv = vec![executable.to_string_lossy().into_owned()];
     let plan = plan_command(backend.backend(), &argv, isolation_runtime)?;
     let package = tempfile::tempdir().map_err(|error| error.to_string())?;
     let output = match backend {
@@ -288,6 +300,9 @@ fn resolve_runtime_configuration(
         contract_environment,
     )?;
     runtime.environment = resolved_environment;
+    if backend == Backend::Bubblewrap {
+        runtime.bubblewrap_args = expand_bubblewrap_args(&runtime.bubblewrap_args);
+    }
     if let Some(adapter) = &adapter {
         let environment = runtime.environment.clone();
         add_adapter_policy(&mut runtime, adapter, &environment, &package_paths)?;
@@ -297,6 +312,25 @@ fn resolve_runtime_configuration(
     runtime.write_roots.sort();
     runtime.write_roots.dedup();
     Ok(runtime)
+}
+
+pub(super) fn expand_bubblewrap_args(arguments: &[String]) -> Vec<String> {
+    let override_value = std::env::var_os("BUBBLEWRAP_ISOLATION_ARGS")
+        .map(|value| value.to_string_lossy().into_owned());
+    let mut expanded = Vec::new();
+    for argument in arguments {
+        if let Some(default) = argument
+            .strip_prefix("${BUBBLEWRAP_ISOLATION_ARGS:-")
+            .and_then(|value| value.strip_suffix('}'))
+        {
+            let value = override_value.as_deref().unwrap_or(default);
+            expanded.extend(value.split_whitespace().map(str::to_owned));
+        } else { // dataset-coverage-exclude-line: literal argument preservation is covered by the supplemental unit test because the shared runtime uses an env expression.
+            // dataset-coverage-exclude-line: literal args only occur in external isolation-runtime overrides; the sole repository runtime uses the BUBBLEWRAP_ISOLATION_ARGS expression, and the supplemental unit test exercises literal preservation.
+            expanded.push(argument.clone()); // dataset-coverage-exclude-line
+        }
+    }
+    expanded
 }
 
 pub(super) fn setup_command(
@@ -326,6 +360,8 @@ struct SandboxPolicy {
     filesystem: SandboxPolicyFilesystem,
     #[serde(default)]
     environment: SandboxPolicyEnvironment,
+    #[serde(default)]
+    bubblewrap: SandboxPolicyBubblewrap,
 }
 
 #[derive(Clone, Default, Deserialize)]
@@ -348,6 +384,13 @@ struct SandboxPolicyEnvironment {
     inherit: Vec<String>,
     #[serde(default)]
     assignments: Vec<EnvironmentAssignment>,
+}
+
+#[derive(Clone, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SandboxPolicyBubblewrap {
+    #[serde(default)]
+    args: Vec<String>,
 }
 
 #[derive(Clone, Deserialize)]
@@ -754,11 +797,12 @@ fn validate_environment_name(name: &str) -> Result<(), String> {
 }
 
 pub(super) struct Runtime {
-    roots: Vec<PathBuf>,
+    pub(super) roots: Vec<PathBuf>,
     pub(super) write_roots: Vec<PathBuf>,
     pub(super) environment: BTreeMap<String, String>,
     inherit: Vec<String>,
     assignments: Vec<EnvironmentAssignment>,
+    bubblewrap_args: Vec<String>,
     command_executable: bool,
     pub(super) command_executable_root_depths: Vec<usize>,
 }
@@ -773,6 +817,7 @@ pub(super) fn runtime(
         environment: BTreeMap::new(),
         inherit: Vec::new(),
         assignments: Vec::new(),
+        bubblewrap_args: Vec::new(),
         command_executable: matches!(backend, Backend::Bubblewrap | Backend::Landlock),
         command_executable_root_depths: vec![1, 2],
     };
@@ -807,7 +852,13 @@ pub(super) fn runtime(
                 PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.."),
             )
         };
-        add_isolation_runtime_contents(&mut runtime, &source, &manifest_bytes, &package_root)?;
+        add_isolation_runtime_contents(
+            &mut runtime,
+            backend,
+            &source,
+            &manifest_bytes,
+            &package_root,
+        )?;
     }
     runtime.roots.sort();
     runtime.roots.dedup();
@@ -816,8 +867,9 @@ pub(super) fn runtime(
     Ok(runtime)
 }
 
-fn add_isolation_runtime_contents(
+pub(super) fn add_isolation_runtime_contents(
     runtime: &mut Runtime,
+    backend: Backend,
     source: &str,
     bytes: &[u8],
     package_root: &Path,
@@ -830,8 +882,19 @@ fn add_isolation_runtime_contents(
         package_root,
         &BTreeMap::new(),
     )?;
+    if backend == Backend::Bubblewrap {
+        for raw_path in &policy.filesystem.read {
+            let path = Path::new(raw_path);
+            if path.is_absolute() && path.exists() {
+                runtime.roots.push(path.to_path_buf()); // dataset-coverage-exclude-line: an unavailable absolute path is omitted by the single shared runtime; the supplemental unit test covers that optional path branch.
+            } // dataset-coverage-exclude-line: the shared dataset runtime contains only present absolute paths; the supplemental unit test exercises this missing-resource branch.
+        }
+    }
     runtime.inherit.extend(policy.environment.inherit);
     runtime.assignments.extend(policy.environment.assignments);
+    if backend == Backend::Bubblewrap {
+        runtime.bubblewrap_args = policy.bubblewrap.args;
+    }
     Ok(())
 }
 
@@ -903,6 +966,7 @@ fn run_bubblewrap(
         "--unshare-all".into(),
         "--clearenv".into(),
     ];
+    args.extend(runtime.bubblewrap_args.iter().cloned());
     let mut created = HashSet::from(["/".to_string()]);
     for source in &runtime.roots {
         bind_readonly(&mut args, source, source, &mut created);

@@ -25,7 +25,7 @@
         "success": true,
         "stdout": ""
       },
-      "coverage_fingerprint": "776d8206fc5229fb1a5979f5f005fc57"
+      "coverage_fingerprint": "cd5ce46f44f1dd152e0ddbe264f89655"
     },
     {
       "id": "direct-backend-reports-write-file-creation-error",
@@ -129,7 +129,7 @@
       },
       "expected": {},
       "predicate": "exists(.error)",
-      "coverage_fingerprint": "076a4d3ff3d629eba241ad3b1fe96dc1"
+      "coverage_fingerprint": "1e37fcd0797d06b1a0232b7cad0e1e77"
     },
     {
       "id": "direct-backend-at-reports-missing-source-root",

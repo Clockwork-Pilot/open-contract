@@ -7,6 +7,7 @@ enum CaseSetup {
     AutoBubblewrapFails,
     AutoBubblewrapMissing,
     AutoBubblewrapFailsWithMessage,
+    AutoBubblewrapExecFails,
     AutoLandlockFails,
     AutoNoTrueExecutable,
     AutoNoTemporaryDirectory,
@@ -62,6 +63,10 @@ const CASE_SETUP_BY_ID: &[(&str, CaseSetup)] = &[
     (
         "auto-backend-falls-back-after-bubblewrap-error-output",
         CaseSetup::AutoBubblewrapFailsWithMessage,
+    ),
+    (
+        "auto-backend-falls-back-after-bubblewrap-exec-failure",
+        CaseSetup::AutoBubblewrapExecFails,
     ),
     (
         "auto-backend-falls-back-when-true-is-missing",
@@ -502,9 +507,14 @@ fn stage_backend_case(
         Some(other) => return Err(format!("unsupported staging backend {other:?}")),
         None => return Err("input.backend must be a string".into()),
     };
-    let isolation_runtime = input["isolation_runtime"]
-        .as_str()
-        .map(std::path::PathBuf::from);
+    let isolation_runtime = input["isolation_runtime"].as_str().map(|path| {
+        let path = std::path::PathBuf::from(path);
+        if path.is_absolute() {
+            path
+        } else {
+            root_plan.package_root.join(path)
+        }
+    });
     let tree =
         match runner_isolation::StagedTree::create_for_backend(&plan, backend, isolation_runtime) {
             Ok(tree) => tree,
@@ -743,6 +753,9 @@ pub(super) fn run_with_case_setup<T: Send>(
         (Some(_), Some(CaseSetup::AutoBubblewrapFailsWithMessage)) => {
             run_with_bubblewrap_launcher("#!/bin/sh\necho probe-failed >&2\nexit 125\n", run)
         }
+        (Some(_), Some(CaseSetup::AutoBubblewrapExecFails)) => {
+            run_with_bubblewrap_launcher("#!/missing-probe-interpreter\nexit 0\n", run)
+        }
         (Some(_), Some(CaseSetup::AutoNoTrueExecutable)) => {
             let _path = EnvironmentGuard::clear("PATH");
             run()
@@ -782,6 +795,7 @@ pub(super) fn run_with_case_setup<T: Send>(
             )
         }
         (Some(_), Some(CaseSetup::StageBackendBubblewrapArguments)) => {
+            let _arguments = EnvironmentGuard::set("BUBBLEWRAP_ISOLATION_ARGS", "--share-net");
             run_with_bubblewrap_launcher("#!/bin/sh\nprintf '%s\\n' \"$@\"\n", run)
         }
         (Some(_), Some(CaseSetup::SetEnvironmentValue)) => {

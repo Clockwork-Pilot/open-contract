@@ -179,7 +179,16 @@ the policy file. Adapter policies set `OPEN_CONTRACT_LANGUAGE_ENTRYPOINT` with
 an environment assignment using `package_path`. Each policy has a `strict` boolean
 that defaults to `true`. A non-strict policy skips only its own unavailable
 paths; present paths keep their declared access, and another layer's strictness
-is unaffected. For example:
+is unaffected.
+
+The shared isolation runtime declares `bubblewrap.args` using
+`${BUBBLEWRAP_ISOLATION_ARGS:---share-net}`. When set, the environment variable's
+whitespace-separated values replace the default. The runner expands it for
+Bubblewrap without passing it into the contract environment or invoking a
+shell. Values are applied after the default namespace flags; Landlock ignores
+the variable.
+
+For example:
 
 ```sh
 cargo run --manifest-path runner/rust/Cargo.toml -- run-manifest open-contract.yaml \

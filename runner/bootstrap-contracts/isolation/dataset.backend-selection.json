@@ -11,7 +11,7 @@
         "backend": "bwrap",
         "failed_probes": 0
       },
-      "coverage_fingerprint": "ce6c16283b9633b7ec2d57cdaf7c263f"
+      "coverage_fingerprint": "5611de231b2c1079a979fcaa14191354"
     },
     {
       "id": "auto-backend-falls-back-to-landlock",
@@ -21,9 +21,10 @@
       },
       "expected": {
         "backend": "landlock",
-        "failed_probes": 1
+        "failed_probes": 1,
+        "first_probe_message_contains": "bwrap probe failed"
       },
-      "coverage_fingerprint": "24f368f9f594bd639eb186f0c519f33d"
+      "coverage_fingerprint": "e3008a1a4abfa6d47151a53971d81f0c"
     },
     {
       "id": "auto-backend-reports-missing-bubblewrap",
@@ -35,7 +36,7 @@
         "backend": "landlock",
         "failed_probes": 1
       },
-      "coverage_fingerprint": "0c5a96cb13c9894454e72fc3390852ee"
+      "coverage_fingerprint": "a9d1a3edef30266f107a3153abe7a793"
     },
     {
       "id": "auto-backend-falls-back-after-bubblewrap-error-output",
@@ -47,7 +48,20 @@
         "backend": "landlock",
         "failed_probes": 1
       },
-      "coverage_fingerprint": "0f2e035cda295163a05f9fe4747949ff"
+      "coverage_fingerprint": "f82d85271589d799fcace6d2b3810b83"
+    },
+    {
+      "id": "auto-backend-falls-back-after-bubblewrap-exec-failure",
+      "setup": "auto-backend-falls-back-after-bubblewrap-exec-failure",
+      "input": {
+        "operation": "auto-backend"
+      },
+      "expected": {
+        "backend": "landlock",
+        "failed_probes": 1,
+        "first_probe_message_contains": "cannot start command executable"
+      },
+      "coverage_fingerprint": "aaa8e92f12258b2f1773b7cd632f618e"
     },
     {
       "id": "auto-backend-falls-back-when-true-is-missing",
@@ -59,7 +73,7 @@
         "backend": "tempdir",
         "failed_probes": 2
       },
-      "coverage_fingerprint": "f842127d4aa4e901a5d721372e9a55b7"
+      "coverage_fingerprint": "c54882b14f2d43f0457529d7ee047d67"
     },
     {
       "id": "auto-backend-falls-back-when-landlock-fails",
@@ -71,7 +85,7 @@
         "backend": "tempdir",
         "failed_probes": 2
       },
-      "coverage_fingerprint": "0e57b35a58684637f0063fc53e3bd0a0"
+      "coverage_fingerprint": "2d7616d6d007dce06dcab99161031fa3"
     },
     {
       "id": "auto-backend-falls-back-to-tempdir",
@@ -84,7 +98,7 @@
         "backend": "tempdir",
         "failed_probes": 2
       },
-      "coverage_fingerprint": "ce4d8627409e76cba9a2ee057241de49"
+      "coverage_fingerprint": "97e8f90797b9497da757524634cf18ef"
     },
     {
       "id": "auto-backend-falls-back-to-none",
@@ -96,7 +110,7 @@
         "backend": "none",
         "failed_probes": 3
       },
-      "coverage_fingerprint": "f3bfd0cf745e83923e9ec80656d1d16e"
+      "coverage_fingerprint": "bb705c9b50801f3433e3351ceb0f8f71"
     }
   ]
 }

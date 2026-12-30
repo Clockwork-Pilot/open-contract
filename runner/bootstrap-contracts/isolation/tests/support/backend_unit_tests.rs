@@ -258,7 +258,8 @@ fn sandbox_policy_filesystem_write_paths_are_resolved() {
 
 #[test]
 fn embedded_isolation_runtime_defaults_do_not_require_runner_checkout() {
-    let mut shared_runtime_roots = None;
+    let mut bubblewrap_roots = None;
+    let mut landlock_roots = None;
     for backend in [Backend::Bubblewrap, Backend::Landlock] {
         let configured = runtime(backend, None)
             .unwrap_or_else(|error| panic!("{backend:?} embedded runtime failed: {error}"));
@@ -271,10 +272,10 @@ fn embedded_isolation_runtime_defaults_do_not_require_runner_checkout() {
             &std::collections::BTreeMap::new(),
         )
         .unwrap_or_else(|error| panic!("{backend:?} shared runtime plan failed: {error}"));
-        if let Some(expected_roots) = &shared_runtime_roots {
-            assert_eq!(&command_plan.runtime_roots, expected_roots);
-        } else {
-            shared_runtime_roots = Some(command_plan.runtime_roots);
+        match backend {
+            Backend::Bubblewrap => bubblewrap_roots = Some(command_plan.runtime_roots),
+            Backend::Landlock => landlock_roots = Some(command_plan.runtime_roots),
+            Backend::TempDir | Backend::None => {}
         }
         let environment = crate::backend::resolve_runtime_environment(
             backend,
@@ -289,6 +290,17 @@ fn embedded_isolation_runtime_defaults_do_not_require_runner_checkout() {
             environment.get("OPENSSL_CONF").map(String::as_str),
             Some("/etc/ssl/openssl.cnf")
         );
+    }
+    let bubblewrap_roots = bubblewrap_roots.expect("Bubblewrap roots");
+    let landlock_roots = landlock_roots.expect("Landlock roots");
+    assert!(landlock_roots
+        .iter()
+        .all(|root| bubblewrap_roots.contains(root)));
+    for alias in ["/lib", "/lib64", "/sbin", "/etc/resolv.conf"] {
+        let path = PathBuf::from(alias);
+        if path.exists() {
+            assert!(bubblewrap_roots.contains(&path));
+        }
     }
 }
 
@@ -317,6 +329,40 @@ fn isolation_runtime_override_is_loaded_without_runner_checkout() {
         Err(error) => error,
     };
     assert!(error.contains("unsupported SandboxPolicy manifest version 2"));
+}
+
+#[test]
+fn bubblewrap_runtime_skips_missing_optional_absolute_paths() {
+    // The repository's shared runtime lists existing resources; this supplemental
+    // test covers the external override path that declares an unavailable resource.
+    let temporary = tempfile::tempdir().expect("temporary directory");
+    let missing = temporary.path().join("missing-runtime-resource");
+    let mut configured = runtime(Backend::Bubblewrap, None)
+        .expect("shared runtime should load");
+    let policy = format!(
+        "version: 1\nstrict: false\nfilesystem: {{read: [{}]}}\n",
+        missing.display()
+    );
+    super::backend::add_isolation_runtime_contents(
+        &mut configured,
+        Backend::Bubblewrap,
+        "supplemental in-memory policy",
+        policy.as_bytes(),
+        temporary.path(),
+    )
+    .expect("missing optional resource should be skipped");
+    assert!(!configured.roots.contains(&missing));
+}
+
+#[test]
+fn bubblewrap_runtime_preserves_literal_argument_overrides() {
+    // The shared dataset runtime uses an environment expression; literal args
+    // are supported for maintained external runtime overrides.
+    let arguments = vec!["--die-with-parent".to_owned()];
+    assert_eq!(
+        crate::backend::expand_bubblewrap_args(&arguments),
+        arguments
+    );
 }
 
 #[test]

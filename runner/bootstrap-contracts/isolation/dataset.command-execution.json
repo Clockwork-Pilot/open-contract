@@ -25,7 +25,7 @@
         "stdout": "contract data",
         "success": true
       },
-      "coverage_fingerprint": "d0a11d7c3610268c58c44fe413dc7f54"
+      "coverage_fingerprint": "43bdf9ad517ac3486d13f37b89b63f56"
     },
     {
       "id": "command-reports-temporary-directory-failure",
@@ -40,7 +40,7 @@
       "expected": {
         "error_contains": "cannot create contract command temporary directory"
       },
-      "coverage_fingerprint": "6c9e80a01dd6c07ac4e86232857b8737"
+      "coverage_fingerprint": "1e7a4212233522834a758cdc3d54b61f"
     },
     {
       "id": "python-runtime-command",
@@ -56,7 +56,7 @@
         "stdout": "python runtime",
         "success": true
       },
-      "coverage_fingerprint": "d0a11d7c3610268c58c44fe413dc7f54"
+      "coverage_fingerprint": "43bdf9ad517ac3486d13f37b89b63f56"
     },
     {
       "id": "javascript-runtime-command",
@@ -72,7 +72,7 @@
         "stdout": "javascript runtime",
         "success": true
       },
-      "coverage_fingerprint": "d0a11d7c3610268c58c44fe413dc7f54"
+      "coverage_fingerprint": "43bdf9ad517ac3486d13f37b89b63f56"
     },
     {
       "id": "empty-command-is-rejected",
@@ -84,7 +84,7 @@
         "rejected": true,
         "package_command_rejected": true
       },
-      "coverage_fingerprint": "ebba4263c086e87621eb16d1a475f7bd"
+      "coverage_fingerprint": "eddf9bbf83705e8e71d223ff938dbe8f"
     },
     {
       "id": "command-expands-environment-reference",
@@ -102,7 +102,7 @@
         "stdout": "contract supplied value\n",
         "success": true
       },
-      "coverage_fingerprint": "307cc1d33c1fb8f36ca20916a76d95be"
+      "coverage_fingerprint": "50bdf706ca2a88f8e395351a35ebf659"
     },
     {
       "id": "command-rejects-unterminated-environment-reference",
@@ -117,7 +117,7 @@
       "expected": {
         "error_contains": "unterminated environment reference"
       },
-      "coverage_fingerprint": "168eeecfaf2f2c8730a2c70417dc82e9"
+      "coverage_fingerprint": "a552b260eb6b6701d4d2983ae7a04f5b"
     },
     {
       "id": "command-rejects-invalid-environment-name",
@@ -132,7 +132,7 @@
       "expected": {
         "error_contains": "invalid environment variable name"
       },
-      "coverage_fingerprint": "5e75d5156d48676ed48900ced9108620"
+      "coverage_fingerprint": "0818667b43c81eee11ec00c7f3e0f278"
     },
     {
       "id": "command-rejects-unset-environment-reference",
@@ -148,7 +148,7 @@
       "expected": {
         "error_contains": "references unset environment variable"
       },
-      "coverage_fingerprint": "bcf4cbfdd9b58d4a4beba1560163c942"
+      "coverage_fingerprint": "9f788dcda6f934c3b53bee1fcca47b2a"
     },
     {
       "id": "runtime-manifest-validation",
@@ -161,7 +161,7 @@
         "language_adapter_runtime_applied": true,
         "invalid_language_adapter_manifests_rejected": true
       },
-      "coverage_fingerprint": "89802fdbd59963cc75bcec2a4793bb49"
+      "coverage_fingerprint": "78b3e2f4615d91c2ced9ed9705a0d65d"
     },
     {
       "id": "command-runtime-rejects-unresolved-executable",
@@ -175,7 +175,7 @@
       "expected": {
         "error_contains": "it cannot be resolved: open-contract-command-does-not-exist"
       },
-      "coverage_fingerprint": "da69ca227667756a95d333c31b347789"
+      "coverage_fingerprint": "a9dcd04830fb850cb9f06cd0ac3f51c5"
     },
     {
       "id": "runtime-rejects-package-path-without-adapter",
@@ -189,7 +189,7 @@
       "expected": {
         "error_contains": "uses package_path without an adapter package"
       },
-      "coverage_fingerprint": "69adbf6b60888778c5712cd52bb65165"
+      "coverage_fingerprint": "ffd06325e59cf2456e6e358bb3c04ae3"
     },
     {
       "id": "reject-invalid-staged-paths",
@@ -199,7 +199,7 @@
       "expected": {
         "relative_parent_rejected": true
       },
-      "coverage_fingerprint": "314820b6a2583f530fdcfac8fb68a475"
+      "coverage_fingerprint": "e70df79a5d09c809439085e632b9cacb"
     },
     {
       "id": "command-from-contract-subdirectory",
@@ -211,7 +211,7 @@
         "working_directory": "nested",
         "outside_rejected": true
       },
-      "coverage_fingerprint": "76c6096f448f1dea638652ab96e994a5"
+      "coverage_fingerprint": "69caa845eb53a02b3a290319c0249940"
     },
     {
       "id": "command-executes-relative-path-from-contract-directory",
@@ -227,7 +227,7 @@
       "expected": {
         "success": true
       },
-      "coverage_fingerprint": "7b4ab3228131b5fd653e715e17715035"
+      "coverage_fingerprint": "a88ea04aa9b04382a4057be645e6609d"
     },
     {
       "id": "unresolvable-command-is-rejected",
@@ -237,7 +237,7 @@
       "expected": {
         "rejected": true
       },
-      "coverage_fingerprint": "f26a919e4662a7371c2173ee5c5eff28"
+      "coverage_fingerprint": "ac41773508e07b27ca6f7560b4926095"
     },
     {
       "id": "closed-stdin-pipe-is-reported",
@@ -247,7 +247,7 @@
       "expected": {
         "rejected": true
       },
-      "coverage_fingerprint": "ea33a13525cb2366bca61b2390f822d2"
+      "coverage_fingerprint": "40941c4c09f7fbcb3ca7d81b4c38a9a6"
     },
     {
       "id": "command-rejects-empty-argv",
@@ -259,7 +259,7 @@
       "expected": {
         "error_contains": "executable cannot be empty"
       },
-      "coverage_fingerprint": "b7948344a59d9b7561ff71387deb316b"
+      "coverage_fingerprint": "06ab214d4766ad57452890ba20fa8f80"
     },
     {
       "id": "command-rejects-empty-expanded-executable",
@@ -274,7 +274,7 @@
       "expected": {
         "error_contains": "executable cannot be empty after environment expansion"
       },
-      "coverage_fingerprint": "46b7bceae631c06d6a5d77fe7e4b590c"
+      "coverage_fingerprint": "452963225bd4470dad1364d6ac0fd500"
     },
     {
       "id": "command-reports-spawn-failure",
@@ -288,7 +288,7 @@
       "expected": {
         "error_contains": "No such file"
       },
-      "coverage_fingerprint": "daf3761f70732a6d5b14e2f25785385e"
+      "coverage_fingerprint": "98f5bbdad0f8d69f426eb5271e6176e4"
     },
     {
       "id": "command-at-rejects-unavailable-working-directory",
@@ -326,7 +326,7 @@
       "expected": {
         "error_contains": "references unset environment variable"
       },
-      "coverage_fingerprint": "bcf4cbfdd9b58d4a4beba1560163c942"
+      "coverage_fingerprint": "9f788dcda6f934c3b53bee1fcca47b2a"
     },
     {
       "id": "command-backend-error-paths",
@@ -341,7 +341,7 @@
       "expected": {
         "success": true
       },
-      "coverage_fingerprint": "551471aad383dbbd36f78bcf6d725ea9"
+      "coverage_fingerprint": "f3b8aa672b9f8bcde1b7978f5dbc899c"
     },
     {
       "id": "command-none-reports-missing-root",
@@ -356,7 +356,7 @@
       "expected": {
         "error_contains": "No such file"
       },
-      "coverage_fingerprint": "a99ebc12b0eaf98403254f052a859965"
+      "coverage_fingerprint": "9aeb10123f091b9f30d20c99890d4fb7"
     },
     {
       "id": "command-at-reports-missing-root",
@@ -411,7 +411,7 @@
         "overridden_environment_path": "ADAPTER_ENTRY",
         "manifest_path_suffix": "subdir/entry.py"
       },
-      "coverage_fingerprint": "1796fccd517e5dafa9a67aeb37f6ede1"
+      "coverage_fingerprint": "2e04bc0acc66121d3038107e5b044143"
     },
     {
       "id": "runtime-rejects-unset-adapter-entrypoint-reference",
@@ -428,7 +428,7 @@
       "expected": {
         "error_contains": "SandboxPolicy package_path references unset environment variable OPEN_CONTRACT_BOOTSTRAP_MISSING"
       },
-      "coverage_fingerprint": "64183e8c2561a8d173238fff8a8b93a0"
+      "coverage_fingerprint": "4b4f19540d08ace3b5b3f57d7e74dcb4"
     },
     {
       "id": "runtime-rejects-unset-adapter-file-reference",
@@ -445,7 +445,7 @@
       "expected": {
         "error_contains": "SandboxPolicy filesystem path references unset environment variable OPEN_CONTRACT_BOOTSTRAP_MISSING"
       },
-      "coverage_fingerprint": "7685ab4a2a59bb4409afaae4b5290bd0"
+      "coverage_fingerprint": "3e572f26e2f19c56371f928c3b52c96b"
     },
     {
       "id": "runtime-rejects-adapter-file-path-escape",
@@ -463,7 +463,7 @@
       "expected": {
         "error_contains": "relative filesystem paths cannot traverse above their package"
       },
-      "coverage_fingerprint": "1963d4b0ea99a9346cbc89a1fd7faa2a"
+      "coverage_fingerprint": "e2e0bdef5a50f7dcb518011d0b4e0bd3"
     },
     {
       "id": "runtime-layers-reject-unset-external-value",
@@ -482,7 +482,7 @@
       "expected": {
         "error_contains": "references unset environment variable"
       },
-      "coverage_fingerprint": "4a1f5ac5d7e77373fdafd0833eefdb50"
+      "coverage_fingerprint": "02a529c5d1b766ed9618a712439f4ce8"
     },
     {
       "id": "runtime-layers-reject-reference-cycle",
@@ -502,7 +502,7 @@
       "expected": {
         "error_contains": "environment variable reference cycle"
       },
-      "coverage_fingerprint": "f13fa461bd5ed69c36c1cf1cc557c5ce"
+      "coverage_fingerprint": "61513a2105e1c7c22c3a5959d4f7165f"
     },
     {
       "id": "runtime-layers-reject-invalid-configured-name",
@@ -521,7 +521,7 @@
       "expected": {
         "error_contains": "invalid environment variable name"
       },
-      "coverage_fingerprint": "74c7ca35fa41bf7990dd6ccda205f4b5"
+      "coverage_fingerprint": "5d888e8a24dd5949dd70ad055b5eade9"
     },
     {
       "id": "runtime-layers-reject-unterminated-reference",
@@ -540,7 +540,7 @@
       "expected": {
         "error_contains": "unterminated environment reference"
       },
-      "coverage_fingerprint": "7dbd8e4b062036f6b7264dca909b5c31"
+      "coverage_fingerprint": "f0e26f8bc3956c862613dbe977a79add"
     },
     {
       "id": "runtime-layers-reject-invalid-reference-name",
@@ -559,7 +559,7 @@
       "expected": {
         "error_contains": "invalid environment variable name"
       },
-      "coverage_fingerprint": "47e905f692a5dfbbef86316722546812"
+      "coverage_fingerprint": "3b359ed597636af1805facf7f660d907"
     },
     {
       "id": "runtime-layers-reject-non-utf8-external-value",
@@ -579,7 +579,7 @@
       "expected": {
         "error_contains": "is not valid UTF-8"
       },
-      "coverage_fingerprint": "563f81814fe9bb94c0a8267522275db6"
+      "coverage_fingerprint": "dce400e9e3bacd2136b64e2db5d08e0a"
     },
     {
       "id": "runtime-rejects-invalid-host-input-name",
@@ -596,7 +596,7 @@
       "expected": {
         "error_contains": "invalid environment variable name"
       },
-      "coverage_fingerprint": "de0c7d1ee1e56f3c4d5c6a1338be9667"
+      "coverage_fingerprint": "720bab101ffd4771f701a724532dae6d"
     },
     {
       "id": "runtime-rejects-invalid-assignment-name",
@@ -613,7 +613,7 @@
       "expected": {
         "error_contains": "invalid environment variable name"
       },
-      "coverage_fingerprint": "cdc0ca199f617185bad6e39cc1d44783"
+      "coverage_fingerprint": "2cfbd393f41275117d4d771e69fff2e1"
     },
     {
       "id": "runtime-rejects-unavailable-adapter-host-path",
@@ -630,7 +630,7 @@
       "expected": {
         "error_contains": "SandboxPolicy filesystem path"
       },
-      "coverage_fingerprint": "98eed433d62e04c1591cecbbb9dde0f9"
+      "coverage_fingerprint": "4288a958b6865928d229ba6ffd26c543"
     },
     {
       "id": "runtime-rejects-unresolved-assignment-value",
@@ -647,7 +647,7 @@
       "expected": {
         "error_contains": "SandboxPolicy assignment references unset environment variable OPEN_CONTRACT_BOOTSTRAP_MISSING"
       },
-      "coverage_fingerprint": "050c7ac74a90a0f257985219a9df36fb"
+      "coverage_fingerprint": "07d05f78e8f90b4094284a5550bd3cac"
     },
     {
       "id": "runtime-rejects-unresolved-package-path",
@@ -664,7 +664,7 @@
       "expected": {
         "error_contains": "SandboxPolicy package_path references unset environment variable OPEN_CONTRACT_BOOTSTRAP_MISSING"
       },
-      "coverage_fingerprint": "64183e8c2561a8d173238fff8a8b93a0"
+      "coverage_fingerprint": "4b4f19540d08ace3b5b3f57d7e74dcb4"
     },
     {
       "id": "runtime-rejects-adapter-package-path-escape",
@@ -681,7 +681,7 @@
       "expected": {
         "error_contains": "language adapter runtime paths must stay inside the runtime manifest directory"
       },
-      "coverage_fingerprint": "60f927c41ff2146cb0e601df8d169344"
+      "coverage_fingerprint": "3fa60f9d9580f712da538e2c1919ac81"
     }
   ]
 }

@@ -212,6 +212,15 @@ pub(crate) fn validate_case(
                         attempts.len()
                     );
                 }
+                if let Some(expected_message) = expected["first_probe_message_contains"].as_str() {
+                    let first_attempt = attempts
+                        .first()
+                        .ok_or_else(|| "expected a failed Bubblewrap probe".to_string())?;
+                    ensure!(
+                        first_attempt.contains(expected_message),
+                        "expected first probe message to contain {expected_message:?}, observed {first_attempt:?}"
+                    );
+                }
                 Ok(())
             },
         )?;
