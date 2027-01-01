@@ -3,7 +3,7 @@ filesystem:
   read:
     - src
 environment:
-  inherit: [PYTHONPATH, PYTHON_ENV_PATH]
+  inherit: [PYTHONPATH, PYTHON]
   assignments:
     - name: OPEN_CONTRACT_LANGUAGE_ENTRYPOINT
       value: src/open_contract_language/batch_adapter.py
