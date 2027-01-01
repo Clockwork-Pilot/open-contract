@@ -27,7 +27,7 @@ cases:
       2)
 
       '
-  coverage_fingerprint: 8d9503249e329c1cc2cb2d24c3f9aa10
+  coverage_fingerprint: 8c6b4012352dd72c4e22e68e36f2891a
 - id: run-manifest-accepts-qualified-open-contract-yaml
   input:
     args:
@@ -44,7 +44,7 @@ cases:
       2)
 
       '
-  coverage_fingerprint: 8d9503249e329c1cc2cb2d24c3f9aa10
+  coverage_fingerprint: 8c6b4012352dd72c4e22e68e36f2891a
 - id: run-manifest-accepts-prefixed-open-contract-yml
   input:
     args:
@@ -61,7 +61,7 @@ cases:
       2)
 
       '
-  coverage_fingerprint: 8d9503249e329c1cc2cb2d24c3f9aa10
+  coverage_fingerprint: 8c6b4012352dd72c4e22e68e36f2891a
 - id: run-manifest-rejects-unmarked-root-filename
   input:
     args:
@@ -219,7 +219,7 @@ cases:
             value: 2
           coverage_fingerprint: 404b1e07654ffe922eefb87f98c5a8a9
           interface_id: validate
-  coverage_fingerprint: 3b56aeb80d1125f1ef38ada1eda5ce79
+  coverage_fingerprint: 635d33605a005b888ff3146b11eacb6c
 - id: lists-contracts-executed-through-recursive-nesting
   setup: lists-contracts-executed-through-recursive-nesting
   input:
@@ -307,7 +307,7 @@ cases:
         status: passed
       - contract: nested-grandchild
         status: passed
-  coverage_fingerprint: 7e3552bd205c6c7b21f707fd23f1d75f
+  coverage_fingerprint: 753af36239b6d392c05cc16413929f42
 - id: run-manifest-rejects-missing-manifest-with-bwrap
   input:
     args:
@@ -324,4 +324,4 @@ cases:
       2)
 
       '
-  coverage_fingerprint: 7b8f86adfb86f3a8c3121af4ecb2ea50
+  coverage_fingerprint: 92f1d142b4c1e97fca2a611f2416c4da

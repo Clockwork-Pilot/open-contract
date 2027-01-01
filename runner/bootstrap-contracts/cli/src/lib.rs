@@ -65,7 +65,7 @@ fn run(mut args: impl Iterator<Item = String>, stdout: &mut String) -> Result<()
         return Ok(());
     }
     if subcommand.as_deref() != Some("run-manifest") {
-        return Err((2, "usage: contract-runner run-manifest <manifest-path> [--output <path>] [--isolation <auto|tempdir|none|bwrap|landlock>] [--isolation-runtime <path>] [--isolation-read-path <path>] [--isolation-write-path <path>] [--isolation-ignore-missing-paths] [--coverage-report <path>] [--coverage-html <directory>] [--disable-fingerprints|--update-fingerprints] [--no-nested-contracts] | show-isolation-plan <manifest-path> [--format <text|json>] [--isolation <auto|tempdir|none|bwrap|landlock>] [--isolation-runtime <path>] [--isolation-read-path <path>] [--isolation-write-path <path>] [--isolation-ignore-missing-paths] | show-interface-map <manifest-path> [--format <tree|class>] [--output <path>]".into()).into());
+        return Err((2, "usage: contract-runner run-manifest <manifest-path> [--output <path>] [--isolation <auto|tempdir|none|bwrap|landlock>] [--isolation-runtime <path>] [--isolation-read-path <path>] [--isolation-write-path <path>] [--isolation-ignore-missing-paths] [--coverage-report <path>] [--coverage-html <directory>] [--disable-fingerprints|--update-fingerprints] [--verbose] [--no-nested-contracts] | show-isolation-plan <manifest-path> [--format <text|json>] [--isolation <auto|tempdir|none|bwrap|landlock>] [--isolation-runtime <path>] [--isolation-read-path <path>] [--isolation-write-path <path>] [--isolation-ignore-missing-paths] | show-interface-map <manifest-path> [--format <tree|class>] [--output <path>]".into()).into());
     }
     let manifest = PathBuf::from(args.next().ok_or((2, "missing manifest path".into()))?);
     if !has_open_contract_filename(&manifest) {
@@ -81,6 +81,7 @@ fn run(mut args: impl Iterator<Item = String>, stdout: &mut String) -> Result<()
     let mut coverage_html = None;
     let mut disable_fingerprints = false;
     let mut update_fingerprints = false;
+    let mut verbose = false;
     let mut include_nested_contracts = true;
     let mut isolation_paths = IsolationPathOptions::default();
     while let Some(arg) = args.next() {
@@ -119,6 +120,7 @@ fn run(mut args: impl Iterator<Item = String>, stdout: &mut String) -> Result<()
             "--isolation-ignore-missing-paths" => isolation_paths.ignore_missing = true,
             "--disable-fingerprints" => disable_fingerprints = true,
             "--update-fingerprints" => update_fingerprints = true,
+            "--verbose" => verbose = true,
             "--no-nested-contracts" => include_nested_contracts = false,
             other => return Err((2, format!("unknown argument: {other}")).into()),
         }
@@ -228,7 +230,7 @@ fn run(mut args: impl Iterator<Item = String>, stdout: &mut String) -> Result<()
     if !coverage_fingerprints {
         stdout.push_str("Coverage fingerprints: disabled\n");
     }
-    stdout.push_str(&concise_summary(&report));
+    stdout.push_str(&concise_summary(&report, verbose));
     stdout.push_str(&format!("Coverage report: {}\n", coverage_report.display()));
     if report_passed(&report) != report_total(&report) {
         return Err((
@@ -1335,7 +1337,7 @@ fn mapping_string<'a>(value: &'a serde_yaml::Value, key: &str) -> Option<&'a str
         .as_str()
 }
 
-fn concise_summary(report: &BatchReport) -> String {
+fn concise_summary(report: &BatchReport, verbose: bool) -> String {
     let mut output = String::from("Contracts executed:\n");
     for contract in &report.coverage {
         let results = report
@@ -1402,12 +1404,12 @@ fn concise_summary(report: &BatchReport) -> String {
             "    actual: {}\n",
             result.output.as_ref().unwrap_or(&Value::Null)
         ));
-        if let Some(coverage) = &result.coverage {
-            append_fingerprint_summary(&mut output, &result.case_id, None, coverage);
-        }
-        for step in &result.steps {
-            if !step.passed {
-                if let Some(coverage) = &step.coverage {
+        if verbose {
+            for coverage in result.coverage.iter() {
+                append_fingerprint_summary(&mut output, &result.case_id, None, coverage);
+            }
+            for step in &result.steps {
+                for coverage in step.coverage.iter().filter(|_| !step.passed) {
                     append_fingerprint_summary(
                         &mut output,
                         &result.case_id,

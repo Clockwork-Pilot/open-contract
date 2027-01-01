@@ -18,6 +18,12 @@ Nested manifests run by default. Pass `--no-nested-contracts` to execute only
 the root manifest; nested contracts are omitted from the execution and coverage
 reports.
 
+`run-manifest` keeps failure output concise by default: it prints the failed
+case, its verification error, and actual result. Add `--verbose` to also print
+expected and observed coverage fingerprints and covered source lines for
+fingerprint mismatches, including failed sequence steps. Coverage checking
+and the machine-readable coverage report are unchanged by this display option.
+
 ## Inspect contract interfaces
 
 `show-interface-map` is a read-only command that follows the selected root

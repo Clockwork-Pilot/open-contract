@@ -10,13 +10,13 @@ cases:
       [--output <path>] [--isolation <auto|tempdir|none|bwrap|landlock>] [--isolation-runtime
       <path>] [--isolation-read-path <path>] [--isolation-write-path <path>] [--isolation-ignore-missing-paths]
       [--coverage-report <path>] [--coverage-html <directory>] [--disable-fingerprints|--update-fingerprints]
-      [--no-nested-contracts] | show-isolation-plan <manifest-path> [--format <text|json>]
-      [--isolation <auto|tempdir|none|bwrap|landlock>] [--isolation-runtime <path>]
-      [--isolation-read-path <path>] [--isolation-write-path <path>] [--isolation-ignore-missing-paths]
+      [--verbose] [--no-nested-contracts] | show-isolation-plan <manifest-path> [--format
+      <text|json>] [--isolation <auto|tempdir|none|bwrap|landlock>] [--isolation-runtime
+      <path>] [--isolation-read-path <path>] [--isolation-write-path <path>] [--isolation-ignore-missing-paths]
       | show-interface-map <manifest-path> [--format <tree|class>] [--output <path>]
 
       '
-  coverage_fingerprint: 0af3e48dd7704d00322611cea8df5681
+  coverage_fingerprint: aee2864a5493803b4fd443d19e8d4b80
 - id: unknown-subcommand-is-rejected
   input:
     args:
@@ -28,13 +28,13 @@ cases:
       [--output <path>] [--isolation <auto|tempdir|none|bwrap|landlock>] [--isolation-runtime
       <path>] [--isolation-read-path <path>] [--isolation-write-path <path>] [--isolation-ignore-missing-paths]
       [--coverage-report <path>] [--coverage-html <directory>] [--disable-fingerprints|--update-fingerprints]
-      [--no-nested-contracts] | show-isolation-plan <manifest-path> [--format <text|json>]
-      [--isolation <auto|tempdir|none|bwrap|landlock>] [--isolation-runtime <path>]
-      [--isolation-read-path <path>] [--isolation-write-path <path>] [--isolation-ignore-missing-paths]
+      [--verbose] [--no-nested-contracts] | show-isolation-plan <manifest-path> [--format
+      <text|json>] [--isolation <auto|tempdir|none|bwrap|landlock>] [--isolation-runtime
+      <path>] [--isolation-read-path <path>] [--isolation-write-path <path>] [--isolation-ignore-missing-paths]
       | show-interface-map <manifest-path> [--format <tree|class>] [--output <path>]
 
       '
-  coverage_fingerprint: 0af3e48dd7704d00322611cea8df5681
+  coverage_fingerprint: aee2864a5493803b4fd443d19e8d4b80
 - id: rejects-unknown-option
   input:
     args:
@@ -54,7 +54,7 @@ cases:
     stderr: 'contract-runner: unknown argument: --unknown
 
       '
-  coverage_fingerprint: 77ce1dac7558bbe01c1daae8b73b1518
+  coverage_fingerprint: 8d7e7c984c63a9afd53856cbe9079efc
 - id: rejects-invalid-isolation-backend
   input:
     args:
@@ -69,7 +69,7 @@ cases:
       tempdir, none, bwrap, or landlock
 
       '
-  coverage_fingerprint: 4fe4f77e2d3889580fc4b750823b628c
+  coverage_fingerprint: 9bbcf6da90c19a7dba18ca14912404a8
 - id: rejects-runtime-with-no-isolation
   input:
     args:
@@ -88,7 +88,7 @@ cases:
       none
 
       '
-  coverage_fingerprint: bcc55046479f50ef49276bbcd663c3ea
+  coverage_fingerprint: 270b20eafc5f47416ffba0b30da98dab
 - id: rejects-runtime-with-tempdir
   input:
     args:
@@ -107,7 +107,7 @@ cases:
       tempdir
 
       '
-  coverage_fingerprint: 26ffc1a291f6b007fab5f7f642f282b0
+  coverage_fingerprint: b93ded787c184e8155353badaedf5684
 - id: isolation-option-requires-value
   input:
     args:
@@ -120,7 +120,7 @@ cases:
     stderr: 'contract-runner: missing isolation backend
 
       '
-  coverage_fingerprint: 27c0f3c2e5b88c23899f73e5a7a96d87
+  coverage_fingerprint: cad16cf06f8139f91cae02e3f80311da
 - id: coverage-option-requires-path
   input:
     args:
@@ -135,7 +135,7 @@ cases:
     stderr: 'contract-runner: missing coverage report path
 
       '
-  coverage_fingerprint: 96d922451e55ca123405eb493783e306
+  coverage_fingerprint: fb761e3b208e3146b5f54a0c4a4b4f5b
 - id: coverage-html-option-requires-directory
   input:
     args:
@@ -150,7 +150,7 @@ cases:
     stderr: 'contract-runner: missing HTML coverage directory
 
       '
-  coverage_fingerprint: 584bde360c045c987daae4841c083309
+  coverage_fingerprint: d990dd92e19e86fceebc10384c3e69ef
 - id: runtime-option-requires-path
   input:
     args:
@@ -165,7 +165,7 @@ cases:
     stderr: 'contract-runner: missing isolation runtime path
 
       '
-  coverage_fingerprint: 73de52bcdb867d950754a90e32f2bde6
+  coverage_fingerprint: 7fd954f4a63307d3ec8324731b6440ba
 - id: show-interface-map-renders-nested-contract-tree
   setup: show-interface-map-renders-nested-contract-tree
   input:
@@ -602,7 +602,7 @@ cases:
     stderr: 'contract-runner: missing isolation read path
 
       '
-  coverage_fingerprint: 958c580f6c70e81d01ea02699102ecca
+  coverage_fingerprint: 3ed43202e5037283e4646513d24ac02c
 - id: run-manifest-write-path-requires-a-value
   input:
     args:
@@ -617,4 +617,4 @@ cases:
     stderr: 'contract-runner: missing isolation write path
 
       '
-  coverage_fingerprint: 667ae45c51804fc9c31d7e6546efb422
+  coverage_fingerprint: f0f86cc0ee7d05cf04a6db21834602ca
