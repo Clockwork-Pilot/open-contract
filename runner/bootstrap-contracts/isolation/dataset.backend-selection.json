@@ -11,7 +11,7 @@
         "backend": "bwrap",
         "failed_probes": 0
       },
-      "coverage_fingerprint": "69e7febc2b70c64c9b2de9af716b0942"
+      "coverage_fingerprint": "37d3974e777fb6a9b59e72f9974a8b16"
     },
     {
       "id": "auto-backend-falls-back-to-landlock",
@@ -24,7 +24,7 @@
         "failed_probes": 1,
         "first_probe_message_contains": "bwrap probe failed"
       },
-      "coverage_fingerprint": "ed70cc4dc0e660970d83758e95f1c520"
+      "coverage_fingerprint": "9ad1245a5f359fc55e92b745a903fdb4"
     },
     {
       "id": "auto-backend-reports-missing-bubblewrap",
@@ -36,7 +36,7 @@
         "backend": "landlock",
         "failed_probes": 1
       },
-      "coverage_fingerprint": "9e0bfdb1b00e321223f217b138433f6e"
+      "coverage_fingerprint": "737c6755d3bb06054e8c8b4b42a46e86"
     },
     {
       "id": "auto-backend-falls-back-after-bubblewrap-error-output",
@@ -48,7 +48,7 @@
         "backend": "landlock",
         "failed_probes": 1
       },
-      "coverage_fingerprint": "1f93d21ad37d59d2cd4e0a31b267b0aa"
+      "coverage_fingerprint": "74b88bb3330708ffb149a825387f84b1"
     },
     {
       "id": "auto-backend-falls-back-after-bubblewrap-exec-failure",
@@ -61,7 +61,7 @@
         "failed_probes": 1,
         "first_probe_message_contains": "cannot start command executable"
       },
-      "coverage_fingerprint": "3dde5869dfaa1b7a789105c55ffff5b2"
+      "coverage_fingerprint": "c4264f6a2078eb5d33a09e5a8bdf1a58"
     },
     {
       "id": "auto-backend-falls-back-when-true-is-missing",
@@ -85,7 +85,7 @@
         "backend": "tempdir",
         "failed_probes": 2
       },
-      "coverage_fingerprint": "c869b6220685b25e5798d506d4fc880c"
+      "coverage_fingerprint": "1703c3128a1e2e0697daed7067499448"
     },
     {
       "id": "auto-backend-falls-back-to-tempdir",
@@ -110,7 +110,7 @@
         "backend": "none",
         "failed_probes": 3
       },
-      "coverage_fingerprint": "f24c8ebf9cbd16f3b62fb3c8068838c1"
+      "coverage_fingerprint": "701edcd3ac5b981edac37c3b48027e9b"
     }
   ]
 }

@@ -348,7 +348,7 @@ fn bubblewrap_runtime_skips_missing_optional_absolute_paths() {
         Backend::Bubblewrap,
         "supplemental in-memory policy",
         policy.as_bytes(),
-        temporary.path(),
+        Some(temporary.path()),
     )
     .expect("missing optional resource should be skipped");
     assert!(!configured.roots.contains(&missing));

@@ -169,7 +169,7 @@
         "success": true
       },
       "predicate": "contains(.stdout, 'runner/bootstrap-contracts/isolation') AND contains(.stdout, '--share-net')",
-      "coverage_fingerprint": "34f7cfd1679f178a29193e5a93b08419"
+      "coverage_fingerprint": "94e4852c585bf56eca456f70ff0c0b85"
     },
     {
       "id": "stage-backend-bwrap-reports-missing-root",
@@ -190,7 +190,7 @@
       },
       "expected": {},
       "predicate": "exists(.error)",
-      "coverage_fingerprint": "c1d0668c2dbcd240c87b6144dbb185b8"
+      "coverage_fingerprint": "61e9e17f7ed857d800c6179b4a322014"
     },
     {
       "id": "stage-backend-rejects-malformed-runtime",
@@ -209,7 +209,7 @@
       },
       "expected": {},
       "predicate": "exists(.error)",
-      "coverage_fingerprint": "b6545abd4a7ec05cca4e05300d075930"
+      "coverage_fingerprint": "2e97c3001cd4d840465896f8a9aeb442"
     },
     {
       "id": "stage-backend-bwrap-uses-embedded-runtime",
@@ -393,7 +393,7 @@
         "stdout": "def identity(value):\n    return value\n",
         "success": true
       },
-      "coverage_fingerprint": "3ff35f3fd8a03f0d31a0e854666cfd8d"
+      "coverage_fingerprint": "ec2520e7091d9479b1655e845c47c65e"
     },
     {
       "id": "staging-copy-error-paths",

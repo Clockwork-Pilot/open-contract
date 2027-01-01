@@ -452,14 +452,14 @@ fn add_adapter_policy(
 ) -> Result<Vec<PathBuf>, String> {
     let resources = resolve_policy_paths(
         &adapter.policy.filesystem.read,
-        &adapter.package_root,
+        Some(&adapter.package_root),
         &adapter.policy,
         environment,
         "language adapter SandboxPolicy filesystem.read",
     )?;
     let writable = resolve_policy_paths(
         &adapter.policy.filesystem.write,
-        &adapter.package_root,
+        Some(&adapter.package_root),
         &adapter.policy,
         environment,
         "language adapter SandboxPolicy filesystem.write",
@@ -504,17 +504,21 @@ fn resolve_adapter_entrypoint(
 
 fn resolve_policy_paths(
     paths: &[String],
-    package_root: &Path,
+    package_root: Option<&Path>,
     policy: &SandboxPolicy,
     environment: &BTreeMap<String, String>,
     source: &str,
 ) -> Result<Vec<PathBuf>, String> {
-    let canonical_package_root = package_root.canonicalize().map_err(|error| { // dataset-coverage-exclude-line: adapter and runtime package roots come from canonical runtime files; no manifest input can make this directory unavailable
-        format!( // dataset-coverage-exclude-line
-            "cannot resolve SandboxPolicy package root {}: {error}", // dataset-coverage-exclude-line
-            package_root.display() // dataset-coverage-exclude-line
-        ) // dataset-coverage-exclude-line
-    })?; // dataset-coverage-exclude-line
+    let canonical_package_root = package_root
+        .map(|package_root| {
+            package_root.canonicalize().map_err(|error| { // dataset-coverage-exclude-line: adapter and runtime package roots come from loaded policy files; no manifest input can make this directory unavailable
+                format!( // dataset-coverage-exclude-line
+                    "cannot resolve SandboxPolicy package root {}: {error}", // dataset-coverage-exclude-line
+                    package_root.display() // dataset-coverage-exclude-line
+                ) // dataset-coverage-exclude-line
+            }) // dataset-coverage-exclude-line
+        }) // dataset-coverage-exclude-line
+        .transpose()?; // dataset-coverage-exclude-line
     paths
         .iter()
         .map(|raw| {
@@ -530,10 +534,22 @@ fn resolve_policy_paths(
                         "SandboxPolicy relative filesystem paths cannot traverse above their package in {source}: {raw}"
                     ));
                 }
-                canonical_package_root.join(path)
+                canonical_package_root
+                    .as_deref()
+                    .ok_or_else(|| { // dataset-coverage-exclude-line: the embedded default runtime has only absolute paths; external runtime policies always carry their containing directory
+                        format!( // dataset-coverage-exclude-line
+                            "SandboxPolicy relative filesystem paths require a policy package root in {source}: {raw}" // dataset-coverage-exclude-line
+                        ) // dataset-coverage-exclude-line
+                    })? // dataset-coverage-exclude-line
+                    .join(path)
             };
             match candidate.canonicalize() {
-                Ok(resolved) if path.is_absolute() || resolved.starts_with(&canonical_package_root) => {
+                Ok(resolved)
+                    if path.is_absolute()
+                        || canonical_package_root
+                            .as_deref()
+                            .is_some_and(|root| resolved.starts_with(root)) =>
+                {
                     Ok(Some(resolved))
                 }
                 Ok(resolved) => Err(format!(
@@ -563,7 +579,7 @@ fn add_policy_paths(
     runtime: &mut Runtime,
     policy: &SandboxPolicy,
     source: &str,
-    package_root: &Path,
+    package_root: Option<&Path>,
     environment: &BTreeMap<String, String>,
 ) -> Result<(), String> {
     runtime.roots.extend(resolve_policy_paths(
@@ -844,13 +860,18 @@ pub(super) fn runtime(
             (
                 path.display().to_string(),
                 bytes,
-                path.parent().unwrap_or(Path::new(".")).to_path_buf(),
+                Some(
+                    path.parent()
+                        .filter(|parent| !parent.as_os_str().is_empty())
+                        .unwrap_or(Path::new("."))
+                        .to_path_buf(),
+                ),
             )
         } else {
             (
                 format!("embedded {runtime_name} runtime manifest"),
                 manifest.as_bytes().to_vec(),
-                PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.."),
+                None,
             )
         };
         add_isolation_runtime_contents(
@@ -858,7 +879,7 @@ pub(super) fn runtime(
             backend,
             &source,
             &manifest_bytes,
-            &package_root,
+            package_root.as_deref(),
         )?;
     }
     runtime.roots.sort();
@@ -873,7 +894,7 @@ pub(super) fn add_isolation_runtime_contents(
     backend: Backend,
     source: &str,
     bytes: &[u8],
-    package_root: &Path,
+    package_root: Option<&Path>,
 ) -> Result<(), String> {
     let policy = parse_sandbox_policy(source, bytes)?;
     add_policy_paths(
