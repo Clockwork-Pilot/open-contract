@@ -1,1 +1,5 @@
-"""Implementation package for the greeting contract example."""
+"""Public package for the Python greeting contract."""
+
+from .greeting import greet
+
+__all__ = ["greet"]

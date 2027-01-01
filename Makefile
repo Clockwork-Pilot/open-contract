@@ -145,11 +145,11 @@ check-rust-nested-contracts:
 		--isolation $(OPEN_CONTRACT_ISOLATION)
 
 check-python-adapter-examples: check-python-adapter-dependencies
-	PATH="$(dir $(PYTHON_BIN)):$(HOME)/.cargo/bin:$(PATH)" \
+	PATH="$(HOME)/.local/bin:$(dir $(PYTHON_BIN)):$(HOME)/.cargo/bin:$(PATH)" \
 	$(OPEN_CONTRACT_RUN) \
 		examples/python/greeting/open-contract.yaml \
 		--isolation $(OPEN_CONTRACT_ISOLATION)
-	PATH="$(dir $(PYTHON_BIN)):$(HOME)/.cargo/bin:$(PATH)" \
+	PATH="$(HOME)/.local/bin:$(dir $(PYTHON_BIN)):$(HOME)/.cargo/bin:$(PATH)" \
 	$(OPEN_CONTRACT_RUN) \
 		examples/python/predicate/open-contract.yaml \
 		--isolation $(OPEN_CONTRACT_ISOLATION)
@@ -160,12 +160,12 @@ check-javascript-example:
 coverage-python-html: check-python-adapter-dependencies
 	rm -rf .coverage/html/python
 	mkdir -p .coverage/html/python
-	PATH="$(dir $(PYTHON_BIN)):$(HOME)/.cargo/bin:$(PATH)" \
+	PATH="$(HOME)/.local/bin:$(dir $(PYTHON_BIN)):$(HOME)/.cargo/bin:$(PATH)" \
 	$(OPEN_CONTRACT_RUN) \
 		examples/python/greeting/open-contract.yaml \
 		--isolation $(OPEN_CONTRACT_ISOLATION) \
 		--coverage-html .coverage/html/python/greeting
-	PATH="$(dir $(PYTHON_BIN)):$(HOME)/.cargo/bin:$(PATH)" \
+	PATH="$(HOME)/.local/bin:$(dir $(PYTHON_BIN)):$(HOME)/.cargo/bin:$(PATH)" \
 	$(OPEN_CONTRACT_RUN) \
 		examples/python/predicate/open-contract.yaml \
 		--isolation $(OPEN_CONTRACT_ISOLATION) \

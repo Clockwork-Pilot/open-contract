@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "open-contract-python-greeting"
+version = "0.1.0"
+dependencies = ["open-contract-python-greeting-support==0.1.0"]
+
+[tool.setuptools]
+packages = ["greeting_contract"]
+package-dir = {greeting_contract = "src"}
+

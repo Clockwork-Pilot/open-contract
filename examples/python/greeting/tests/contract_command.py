@@ -9,9 +9,7 @@ import sys
 from pathlib import Path
 
 def load_validator():
-    # Import the test wrapper from the package root and the implementation from src.
     package_root = Path(__file__).resolve().parent.parent
-    sys.path.insert(0, str(package_root / "src"))
     spec = importlib.util.spec_from_file_location("contract_test_wrapper", package_root / "tests/validator.py")
     if spec is None or spec.loader is None:
         raise RuntimeError("cannot load contract test wrapper")

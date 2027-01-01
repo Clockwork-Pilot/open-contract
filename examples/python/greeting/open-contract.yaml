@@ -2,10 +2,21 @@ version: "1"
 name: python-greeting-example
 minimum_coverage_percent: 100
 datasets: [dataset.json]
+nested_contracts: [../greeting-support/open-contract.yaml]
 implementation:
   sources: [src]
   interface: [public-interface.json]
 execution:
+  setup:
+    - uv
+    - pip
+    - install
+    - --python
+    - python3
+    - --editable
+    - .
+    - --editable
+    - ../greeting-support
   command: [python3, tests/contract_command.py]
 language_adapter: ../../../contract-languages/python/runtime.yaml
 filesystem:

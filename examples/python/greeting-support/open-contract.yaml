@@ -1,0 +1,16 @@
+version: "1"
+name: python-greeting-support-example
+minimum_coverage_percent: 100
+datasets: [dataset.json]
+implementation:
+  sources: [src]
+  interface: [public-interface.json]
+execution:
+  command: [python3, tests/contract_command.py]
+language_adapter: ../../../contract-languages/python/runtime.yaml
+filesystem:
+  read:
+    - tests
+    - src
+    - public-interface.json
+  write: []

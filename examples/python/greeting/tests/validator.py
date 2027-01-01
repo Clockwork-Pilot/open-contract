@@ -1,6 +1,6 @@
 """Dataset adapter and test wrapper; deliberately outside implementation sources."""
 
-from greeting import greet
+from greeting_contract import greet
 
 def function_wrapper(interface_id, value, transform, _context):
     if interface_id != "greet":

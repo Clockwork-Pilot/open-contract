@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "returns-the-greeting-prefix",
+      "interface_id": "greeting_prefix",
+      "input": {"value": {}},
+      "expected": "hello",
+      "coverage_fingerprint": "87941bec7e1545940e42f6e1f4ebe556"
+    }
+  ]
+}

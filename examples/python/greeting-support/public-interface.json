@@ -1,0 +1,10 @@
+{
+  "interface": {
+    "functions": {
+      "greeting_prefix": {
+        "parameters": {"value": "any"},
+        "returns": "string"
+      }
+    }
+  }
+}
