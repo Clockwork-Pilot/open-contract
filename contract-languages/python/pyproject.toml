@@ -1,0 +1,12 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "open-contract-python-language"
+version = "0.1.0"
+dependencies = ["coverage>=7.10.3,<7.17"]
+
+[tool.setuptools]
+packages = ["open_contract_language"]
+package-dir = {open_contract_language = "src/open_contract_language"}
