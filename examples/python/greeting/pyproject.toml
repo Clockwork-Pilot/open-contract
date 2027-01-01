@@ -8,6 +8,6 @@ version = "0.1.0"
 dependencies = ["open-contract-python-greeting-support==0.1.0"]
 
 [tool.setuptools]
-packages = ["greeting_contract"]
-package-dir = {greeting_contract = "src"}
+packages = ["contract_greeting"]
+package-dir = {contract_greeting = "src"}
 

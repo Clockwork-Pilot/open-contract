@@ -22,7 +22,7 @@ by `make check-contracts` from the repository root.
 
 The validator and contract command live in `tests/` as test code. The public
 greeting implementation lives in `src/` and is installed under the package name
-`greeting_contract`; the sibling contract similarly maps its `src/` directory
+`contract_greeting`; the sibling contract similarly maps its `src/` directory
 to `greeting_support`. Each package has `pyproject.toml` metadata. The parent
 manifest's `execution.setup` installs both packages with `uv pip install
 --python python3 --editable . --editable ../greeting-support` into the selected
