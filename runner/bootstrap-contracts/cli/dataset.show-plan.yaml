@@ -166,7 +166,7 @@ cases:
       2)
 
       '
-  coverage_fingerprint: 230291c4297f4782bab74ddb53b58671
+  coverage_fingerprint: 862bb6df275124bed5998878cfdf3ca8
 - id: show-plan-prints-a-valid-plan
   setup: show-plan-prints-a-valid-plan
   input:
@@ -281,10 +281,9 @@ cases:
     "nested_isolations") AND contains(.stdout, "parent_contract") AND contains(.stdout,
     "isolation-runtime") AND contains(.stdout, "language-runtime") AND contains(.stdout,
     "effective_isolation") AND contains(.stdout, "nested_isolations") AND contains(.stdout,
-    "child/src") AND contains(.stdout, "command-line") AND NOT contains(.stdout,
-    "child/tests/private.txt")
+    "child/src") AND contains(.stdout, "command-line") AND NOT contains(.stdout, "child/tests/private.txt")
   expected: {}
-  coverage_fingerprint: a8f690e25664986ac7f2a85311f14fdf
+  coverage_fingerprint: d110e1da5e636a397a31f297dcb4d4e8
 - id: show-plan-json-rejects-missing-format
   input:
     args:
@@ -332,7 +331,7 @@ cases:
   predicate: '.exit_code == 0 AND .stderr == "" AND contains(.stdout, "\"isolation-runtime\"")
     AND contains(.stdout, "\"language-runtime\": []") AND contains(.stdout, "\"effective_isolation\"")'
   expected: {}
-  coverage_fingerprint: b79e20617b7e75f72fa015ff837017d3
+  coverage_fingerprint: 816aafae115995459e697562356f99d9
 - id: show-plan-json-with-no-isolation
   setup: show-plan-json-with-no-isolation
   input:
@@ -352,7 +351,7 @@ cases:
   predicate: '.exit_code == 0 AND .stderr == "" AND contains(.stdout, "\"isolation-runtime\":
     null") AND contains(.stdout, "\"language-runtime\": []")'
   expected: {}
-  coverage_fingerprint: 4f985e61f34428d59f8577da522ea5a8
+  coverage_fingerprint: 11c676d3a725721365c20a2281c7f6a4
 - id: show-plan-json-rejects-missing-manifest
   input:
     args:
@@ -390,7 +389,7 @@ cases:
       src/module.py: VALUE = 1
   predicate: .exit_code == 2 AND contains(.stderr, "isolation plan")
   expected: {}
-  coverage_fingerprint: 5486adb9e2d63bffa3dde819279c0f08
+  coverage_fingerprint: bfedb4320713730d7ab17b9cdce60497
 - id: show-plan-json-rejects-missing-nested-contract
   setup: show-plan-json-rejects-missing-nested-contract
   input:
@@ -432,7 +431,7 @@ cases:
       runtime.yaml: 'version: ['
   predicate: .exit_code == 2 AND contains(.stderr, "invalid SandboxPolicy")
   expected: {}
-  coverage_fingerprint: 78ca78bd2c19441421c5fb50f0f02e20
+  coverage_fingerprint: 29dc99c0f71289ec2f6ae50a8a74bb56
 - id: show-plan-json-rejects-missing-isolation-runtime-file
   setup: show-plan-json-rejects-missing-isolation-runtime-file
   input:
@@ -454,7 +453,7 @@ cases:
   predicate: .exit_code == 2 AND contains(.stderr, "cannot read isolation runtime
     policy")
   expected: {}
-  coverage_fingerprint: 5213cf1b0556880dfc1b239fd3939f23
+  coverage_fingerprint: 885af3e176d9cfca7848516c53b718cb
 - id: show-plan-json-rejects-missing-transitive-nested-manifest
   setup: show-plan-json-rejects-missing-transitive-nested-manifest
   input:
@@ -486,7 +485,7 @@ cases:
       child/grandchild/src/module.py: VALUE = 3
   predicate: .exit_code == 2 AND contains(.stderr, "No such file or directory")
   expected: {}
-  coverage_fingerprint: 246241f2b99e0030f1004cb107110a24
+  coverage_fingerprint: ff8eebda568cd88710f6157d9f1a6296
 - id: show-plan-json-rejects-invalid-language-policy-yaml
   setup: show-plan-json-rejects-invalid-language-policy-yaml
   input:
@@ -507,4 +506,4 @@ cases:
       adapter-runtime.yaml: 'version: ['
   predicate: .exit_code == 2 AND contains(.stderr, "invalid SandboxPolicy")
   expected: {}
-  coverage_fingerprint: 9dcc9f287e32150d443dc9026cd68bbb
+  coverage_fingerprint: 1a7c399015a9cf204d6bde54348ea2d2

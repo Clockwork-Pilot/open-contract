@@ -887,6 +887,8 @@ fn collect_isolation_contracts(
         for nested in nested_contracts {
             let nested_path = resolve_nested_manifest_path(&plan.package_root, &nested)?; // dataset-coverage-exclude-line: ManifestPlan::load already validates every nested path; only a concurrent filesystem change can fail this recheck
             let child = load_contract_manifest_plan(&nested_path, backend, isolation_runtime)?;
+            let relationship_index = relationships.len();
+            relationships.push((index, 0, nested));
             let child_index = visit(
                 child,
                 backend,
@@ -895,7 +897,7 @@ fn collect_isolation_contracts(
                 contracts,
                 relationships,
             )?;
-            relationships.push((index, child_index, nested));
+            relationships[relationship_index].1 = child_index;
         }
         Ok(index)
     }
