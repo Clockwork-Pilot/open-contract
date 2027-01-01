@@ -88,3 +88,23 @@ manifests, must have a filename whose stem contains an exact dot-delimited
 `--no-nested-contracts` is used, only the root manifest is loaded for execution.
 `show-isolation-plan` remains a read-only inspection command and accepts any
 root manifest filename.
+
+## Inspect an isolation plan as JSON
+
+`show-isolation-plan` prints the existing readable plan by default. Pass
+`--format json` to get the same evaluation as structured JSON:
+
+```sh
+cargo run --manifest-path runner/rust/Cargo.toml -- \
+  show-isolation-plan examples/python/greeting/open-contract.yaml \
+  --format json
+```
+
+The JSON has `format_version`, the requested and selected backend, the root
+manifest in its declared Open Contract shape (with its source `path`), the
+applied isolation and language runtime policies, and `effective_isolation`
+entries for each reachable contract. Direct nested contracts contribute their
+declared implementation sources and interfaces to their parent's entry;
+their own private files remain in their own entry. The `nested_isolations`
+relationship list appears once under `policy_layers.contract-runtime` and is
+report data, not a SandboxPolicy field.

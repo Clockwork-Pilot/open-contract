@@ -1,14 +1,16 @@
 use runner_batch::{
-    has_open_contract_filename, run_contract_tree_with_options_and_isolation_paths,
+    apply_isolation_path_options, has_open_contract_filename,
+    load_contract_manifest_plan, run_contract_tree_with_options_and_isolation_paths,
     show_isolation_plan_with_path_options, AdapterBatch, BatchAdapter, BatchReport, ContractBatch,
     FingerprintMode, IsolationPathOptions, ManifestBatchAdapter,
 };
 use runner_errors::ContractError;
 use runner_isolation::{auto_backend, Backend, StagedTree};
-use runner_manifest::{resolve_nested_manifest_path, ManifestPlan};
+use runner_manifest::{resolve_filesystem_path, resolve_nested_manifest_path, ManifestPlan};
 use serde_json::{json, Value};
 use std::fs;
-use std::path::PathBuf;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
 
 struct ProgressManifestBatchAdapter;
 
@@ -63,7 +65,7 @@ fn run(mut args: impl Iterator<Item = String>, stdout: &mut String) -> Result<()
         return Ok(());
     }
     if subcommand.as_deref() != Some("run-manifest") {
-        return Err((2, "usage: contract-runner <run-manifest|show-isolation-plan|show-interface-map> <manifest-path> [--format <tree|class>] [--output <path>] [--isolation <auto|tempdir|none|bwrap|landlock>] [--isolation-runtime <path>] [--isolation-read-path <path>] [--isolation-write-path <path>] [--isolation-ignore-missing-paths] [--coverage-report <path>] [--coverage-html <directory>] [--disable-fingerprints|--update-fingerprints] [--no-nested-contracts]".into()).into());
+        return Err((2, "usage: contract-runner run-manifest <manifest-path> [--output <path>] [--isolation <auto|tempdir|none|bwrap|landlock>] [--isolation-runtime <path>] [--isolation-read-path <path>] [--isolation-write-path <path>] [--isolation-ignore-missing-paths] [--coverage-report <path>] [--coverage-html <directory>] [--disable-fingerprints|--update-fingerprints] [--no-nested-contracts] | show-isolation-plan <manifest-path> [--format <text|json>] [--isolation <auto|tempdir|none|bwrap|landlock>] [--isolation-runtime <path>] [--isolation-read-path <path>] [--isolation-write-path <path>] [--isolation-ignore-missing-paths] | show-interface-map <manifest-path> [--format <tree|class>] [--output <path>]".into()).into());
     }
     let manifest = PathBuf::from(args.next().ok_or((2, "missing manifest path".into()))?);
     if !has_open_contract_filename(&manifest) {
@@ -556,10 +558,14 @@ fn escape_mermaid_label(value: &str) -> String {
 fn show_plan(mut args: impl Iterator<Item = String>) -> Result<String, ContractError> {
     let manifest = PathBuf::from(args.next().ok_or((2, "missing manifest path".into()))?);
     let mut backend = None;
+    let mut format = "text".to_owned();
     let mut isolation_runtime = None;
     let mut isolation_paths = IsolationPathOptions::default();
     while let Some(arg) = args.next() {
         match arg.as_str() {
+            "--format" => {
+                format = args.next().ok_or((2, "missing isolation plan format".into()))?;
+            }
             "--isolation" => {
                 backend = Some(parse_isolation_choice(
                     &args.next().ok_or((2, "missing isolation backend".into()))?,
@@ -583,9 +589,22 @@ fn show_plan(mut args: impl Iterator<Item = String>) -> Result<String, ContractE
             other => return Err((2, format!("unknown argument: {other}")).into()),
         }
     }
+    if !matches!(format.as_str(), "text" | "json") {
+        return Err((
+            2,
+            format!(
+                "invalid isolation plan format {format:?}; expected text or json"
+            ),
+        )
+            .into());
+    }
     let choice = match backend {
         Some(backend) => backend,
         None => isolation_from_environment()?.unwrap_or(IsolationChoice::Auto),
+    };
+    let requested_backend = match choice {
+        IsolationChoice::Auto => "auto".to_owned(),
+        IsolationChoice::Explicit(backend) => backend_name(backend).to_owned(),
     };
     let (backend, auto_attempts) = resolve_isolation_choice(choice, &mut isolation_runtime);
     if matches!(backend, Backend::None | Backend::TempDir) && isolation_runtime.is_some() {
@@ -603,6 +622,16 @@ fn show_plan(mut args: impl Iterator<Item = String>) -> Result<String, ContractE
         )
             .into());
     }
+    if format == "json" {
+        return show_isolation_plan_json(
+            &manifest,
+            &requested_backend,
+            backend,
+            isolation_runtime.as_deref(),
+            isolation_paths,
+        )
+        .map_err(|error| ContractError::from((2, error)).context("isolation plan"));
+    }
     let mut output = show_isolation_plan_with_path_options(
         manifest,
         backend,
@@ -612,6 +641,313 @@ fn show_plan(mut args: impl Iterator<Item = String>) -> Result<String, ContractE
     .map_err(|error| ContractError::from((2, error)).context("isolation plan"))?;
     write_auto_selection(&mut output, backend, auto_attempts.as_deref());
     Ok(output)
+}
+
+fn show_isolation_plan_json(
+    manifest_path: &Path,
+    requested_backend: &str,
+    backend: Backend,
+    isolation_runtime: Option<&Path>,
+    path_options: IsolationPathOptions,
+) -> Result<String, String> {
+    let mut root = load_contract_manifest_plan(manifest_path, backend, isolation_runtime)?;
+    let command_line_reads = path_options
+        .read
+        .iter()
+        .filter_map(|path| resolve_filesystem_path(&root.package_root, path, false).ok())
+        .collect::<Vec<_>>();
+    let command_line_writes = path_options
+        .write
+        .iter()
+        .filter_map(|path| resolve_filesystem_path(&root.package_root, path, false).ok())
+        .collect::<Vec<_>>();
+    apply_isolation_path_options(&mut root, &path_options)?;
+    let (contracts, relationships) =
+        collect_isolation_contracts(root, backend, isolation_runtime)?;
+    let mut manifest = read_yaml_document(manifest_path, "contract manifest")?; // dataset-coverage-exclude-line: the manifest planner already loaded this path; only a concurrent file replacement can fail the reread
+    let manifest_object = manifest
+        .as_object_mut()
+        .ok_or_else(|| "contract manifest must be a YAML object".to_owned())?; // dataset-coverage-exclude-line: the manifest planner already requires an object
+    manifest_object.insert(
+        "path".into(),
+        Value::String(manifest_path.to_string_lossy().into_owned()),
+    );
+
+    let mut nested_isolations = Vec::new();
+    let mut nested_reads_by_parent = vec![Vec::new(); contracts.len()];
+    for (parent_index, child_index, filename) in &relationships {
+        let parent = &contracts[*parent_index];
+        let child = &contracts[*child_index];
+        let nested_directory = Path::new(filename).parent().unwrap_or(Path::new(""));
+        let mut contributed_reads = child
+            .manifest
+            .implementation
+            .sources
+            .iter()
+            .map(|source| nested_directory.join(source).to_string_lossy().into_owned())
+            .collect::<Vec<_>>();
+        if let Some(interfaces) = &child.manifest.implementation.interface {
+            contributed_reads.extend(interfaces.iter().map(|interface| {
+                nested_directory
+                    .join(interface)
+                    .to_string_lossy()
+                    .into_owned()
+            }));
+        }
+        nested_reads_by_parent[*parent_index].extend(contributed_reads.iter().cloned());
+        nested_isolations.push(json!({
+            "name": child.manifest.name,
+            "parent_contract": parent.manifest.name,
+            "filename": filename,
+            "implementation": {
+                "sources": child.manifest.implementation.sources,
+                "interface": child.manifest.implementation.interface.clone().unwrap_or_default(),
+            },
+            "filesystem": {
+                "read": contributed_reads,
+                "write": [],
+            },
+        }));
+    }
+
+    let isolation_layer = match backend {
+        Backend::Bubblewrap | Backend::Landlock => {
+            let (path, bytes) = if let Some(path) = isolation_runtime {
+                (
+                    path.to_string_lossy().into_owned(),
+                    fs::read(path).map_err(|error| {
+                        format!(
+                            "cannot read isolation runtime policy {}: {error}",
+                            path.display()
+                        )
+                    })?,
+                )
+            } else {
+                (
+                    "runner/isolation-runtime.yaml".into(),
+                    include_str!("../../../isolation-runtime.yaml")
+                        .as_bytes()
+                        .to_vec(),
+                )
+            };
+            let sandbox_policy = read_sandbox_policy(&bytes, &path)?;
+            Some(json!({
+                "path": path,
+                "sandbox_policy": sandbox_policy,
+            }))
+        }
+        Backend::TempDir | Backend::None => None,
+    };
+
+    let mut language_runtime = Vec::new();
+    let mut language_policies = vec![None; contracts.len()];
+    for (index, contract) in contracts.iter().enumerate() {
+        let Some(adapter_path) = contract.language_adapter.as_deref() else {
+            continue;
+        };
+        let bytes = fs::read(adapter_path).map_err(|error| format!("cannot read language adapter policy {}: {error}", adapter_path.display()))?; // dataset-coverage-exclude-line: the manifest planner already loaded the adapter policy; only a concurrent file replacement can fail the reread
+        let sandbox_policy = read_sandbox_policy(&bytes, &adapter_path.display().to_string())?;
+        language_policies[index] = Some(sandbox_policy.clone());
+        language_runtime.push(json!({
+            "contract": contract.manifest.name,
+            "path": contract.manifest.language_adapter,
+            "sandbox_policy": sandbox_policy,
+        }));
+    }
+
+    let mut effective_contracts = Vec::new();
+    for (index, contract) in contracts.iter().enumerate() {
+        let mut read_paths = contract
+            .manifest
+            .filesystem
+            .read
+            .iter()
+            .map(|path| {
+                let source = if command_line_reads.contains(&PathBuf::from(path)) {
+                    "command-line"
+                } else {
+                    "contract-runtime"
+                };
+                json!({ "path": path, "source": source })
+            })
+            .collect::<Vec<_>>();
+        read_paths.extend(nested_reads_by_parent[index].iter().map(|path| {
+            json!({ "path": path, "source": "nested_isolations" })
+        }));
+        let mut write_paths = contract
+            .manifest
+            .filesystem
+            .write
+            .iter()
+            .map(|path| {
+                let source = if command_line_writes.contains(&PathBuf::from(path)) {
+                    "command-line"
+                } else {
+                    "contract-runtime"
+                };
+                json!({ "path": path, "source": source })
+            })
+            .collect::<Vec<_>>();
+
+        if let Some(layer) = &isolation_layer {
+            let policy_path = layer["path"].clone();
+            append_policy_paths(
+                &mut read_paths,
+                &layer["sandbox_policy"],
+                "read",
+                "isolation-runtime",
+                &policy_path,
+            );
+            append_policy_paths(
+                &mut write_paths,
+                &layer["sandbox_policy"],
+                "write",
+                "isolation-runtime",
+                &policy_path,
+            );
+        }
+        if let Some(policy) = &language_policies[index] {
+            let policy_path = contract
+                .manifest
+                .language_adapter
+                .as_deref()
+                .map(|path| Value::String(path.to_owned()))
+                .unwrap_or(Value::Null);
+            append_policy_paths(
+                &mut read_paths,
+                policy,
+                "read",
+                "language-runtime",
+                &policy_path,
+            );
+            append_policy_paths(
+                &mut write_paths,
+                policy,
+                "write",
+                "language-runtime",
+                &policy_path,
+            );
+        }
+        effective_contracts.push(json!({
+            "manifest": {
+                "path": contract.manifest_path,
+                "name": contract.manifest.name,
+            },
+            "filesystem": {
+                "read": read_paths,
+                "write": write_paths,
+            },
+        }));
+    }
+
+    let report = json!({
+        "format_version": 1,
+        "backend": {
+            "requested": requested_backend,
+            "selected": backend_name(backend),
+        },
+        "manifest": manifest,
+        "policy_layers": {
+            "contract-runtime": {
+                "path": manifest_path.to_string_lossy(),
+                "nested_isolations": nested_isolations,
+            },
+            "isolation-runtime": isolation_layer,
+            "language-runtime": language_runtime,
+        },
+        "effective_isolation": {
+            "contracts": effective_contracts,
+        },
+    });
+    serde_json::to_string_pretty(&report)
+        .map(|output| format!("{output}\n"))
+        .map_err(|error| format!("cannot serialize isolation plan as JSON: {error}")) // dataset-coverage-exclude-line: serde_json::Value is always serializable
+}
+
+fn collect_isolation_contracts(
+    root: ManifestPlan,
+    backend: Backend,
+    isolation_runtime: Option<&Path>,
+) -> Result<(Vec<ManifestPlan>, Vec<(usize, usize, String)>), String> {
+    fn visit(
+        plan: ManifestPlan,
+        backend: Backend,
+        isolation_runtime: Option<&Path>,
+        indexes: &mut HashMap<PathBuf, usize>,
+        contracts: &mut Vec<ManifestPlan>,
+        relationships: &mut Vec<(usize, usize, String)>,
+    ) -> Result<usize, String> {
+        if let Some(index) = indexes.get(&plan.manifest_path) {
+            return Ok(*index);
+        }
+        let index = contracts.len();
+        indexes.insert(plan.manifest_path.clone(), index);
+        let nested_contracts = plan.manifest.nested_contracts.clone();
+        contracts.push(plan.clone());
+        for nested in nested_contracts {
+            let nested_path = resolve_nested_manifest_path(&plan.package_root, &nested)?; // dataset-coverage-exclude-line: ManifestPlan::load already validates every nested path; only a concurrent filesystem change can fail this recheck
+            let child = load_contract_manifest_plan(&nested_path, backend, isolation_runtime)?;
+            let child_index = visit(
+                child,
+                backend,
+                isolation_runtime,
+                indexes,
+                contracts,
+                relationships,
+            )?;
+            relationships.push((index, child_index, nested));
+        }
+        Ok(index)
+    }
+
+    let mut contracts = Vec::new();
+    let mut relationships = Vec::new();
+    visit(
+        root,
+        backend,
+        isolation_runtime,
+        &mut HashMap::new(),
+        &mut contracts,
+        &mut relationships,
+    )?;
+    Ok((contracts, relationships))
+}
+
+fn read_yaml_document(path: &Path, label: &str) -> Result<Value, String> {
+    // dataset-coverage-exclude: the manifest was already parsed by load_contract_manifest_plan; only a concurrent file replacement can make this second read fail
+    let bytes = fs::read(path).map_err(|error| { // dataset-coverage-exclude-line: the planner just read this manifest; only a concurrent file replacement can fail this reread
+        format!("cannot read {label} {}: {error}", path.display())
+    })?;
+    // dataset-coverage-exclude: the same path was already validated as an Open Contract manifest; only a concurrent file replacement can make it invalid here
+    serde_yaml::from_slice(&bytes) // dataset-coverage-exclude-line: the planner just validated this manifest; only a concurrent file replacement can invalidate this reread
+        .map_err(|error| format!("invalid {label} {}: {error}", path.display()))
+}
+
+fn read_sandbox_policy(bytes: &[u8], source: &str) -> Result<Value, String> {
+    serde_yaml::from_slice::<Value>(bytes)
+        .map_err(|error| format!("invalid SandboxPolicy {source}: {error}"))
+}
+
+fn append_policy_paths(
+    output: &mut Vec<Value>,
+    policy: &Value,
+    permission: &str,
+    source: &str,
+    policy_path: &Value,
+) {
+    if let Some(paths) = policy
+        .get("filesystem")
+        .and_then(|filesystem| filesystem.get(permission))
+        .and_then(Value::as_array)
+    {
+        output.extend(paths.iter().filter_map(Value::as_str).map(|path| {
+            json!({
+                "path": path,
+                "source": source,
+                "policy": policy_path,
+            })
+        }));
+    }
 }
 
 fn safe_report_directory_name(name: &str) -> String {

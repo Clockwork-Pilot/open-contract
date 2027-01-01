@@ -25,7 +25,7 @@ cases:
       2)
 
       '
-  coverage_fingerprint: 730d9a7c79ff03453a97365459e06ae9
+  coverage_fingerprint: 3435cba223a340acc3ab0456e5c818db
 - id: show-plan-uses-isolation-environment
   setup: show-plan-uses-isolation-environment
   input:
@@ -41,7 +41,7 @@ cases:
       2)
 
       '
-  coverage_fingerprint: 927a295bc8ce9d5c186b61970af902ef
+  coverage_fingerprint: ee39833d623f92ce6a733490bb31f26d
 - id: show-plan-rejects-invalid-isolation-environment
   setup: show-plan-rejects-invalid-isolation-environment
   input:
@@ -57,7 +57,7 @@ cases:
       tempdir, none, bwrap, or landlock
 
       '
-  coverage_fingerprint: 4e1ae547b9ce0ddf11e2ce38e9842be9
+  coverage_fingerprint: d1eb2364cd22d3984fd4a750de967b18
 - id: show-plan-requires-isolation-value
   input:
     args:
@@ -70,7 +70,7 @@ cases:
     stderr: 'contract-runner: missing isolation backend
 
       '
-  coverage_fingerprint: fdc93944badee1bd7cc4ac1977c3aa81
+  coverage_fingerprint: 06756562061c4cca7f53d9e1d2ca8c96
 - id: show-plan-rejects-invalid-backend
   input:
     args:
@@ -85,7 +85,7 @@ cases:
       tempdir, none, bwrap, or landlock
 
       '
-  coverage_fingerprint: 20d51520fca1e2b2e5b41c8b7901ae95
+  coverage_fingerprint: 209f470807f63d11e4b2e39fd82ed9bd
 - id: show-plan-rejects-unknown-option
   input:
     args:
@@ -100,7 +100,7 @@ cases:
     stderr: 'contract-runner: unknown argument: --unexpected
 
       '
-  coverage_fingerprint: c663d6777b3b1c9732506ecc60da149e
+  coverage_fingerprint: e69341683f3abdf25186576bbe83c201
 - id: show-plan-requires-runtime-value
   input:
     args:
@@ -115,7 +115,7 @@ cases:
     stderr: 'contract-runner: missing isolation runtime path
 
       '
-  coverage_fingerprint: 2451437aec521f2cd58b3a245e1718f5
+  coverage_fingerprint: db814bf200f79698d224963566946d25
 - id: show-plan-rejects-runtime-with-no-isolation
   input:
     args:
@@ -132,7 +132,7 @@ cases:
       none
 
       '
-  coverage_fingerprint: 89d9a07b5ee8b86f5a5ce5b4f236fcce
+  coverage_fingerprint: 86c57cacea56ccca0a8c39943c62d729
 - id: show-plan-rejects-runtime-with-tempdir
   input:
     args:
@@ -149,7 +149,7 @@ cases:
       tempdir
 
       '
-  coverage_fingerprint: 641390909e3e79f23920dc5254998890
+  coverage_fingerprint: 504a8926dd0540f9ee1ef0718667bb67
 - id: show-plan-runtime-path-with-landlock
   input:
     args:
@@ -166,7 +166,7 @@ cases:
       2)
 
       '
-  coverage_fingerprint: 51f9bdb66f24794a69c40bd81e86687f
+  coverage_fingerprint: 230291c4297f4782bab74ddb53b58671
 - id: show-plan-prints-a-valid-plan
   setup: show-plan-prints-a-valid-plan
   input:
@@ -199,7 +199,7 @@ cases:
       src/validator.py: "def validate(value):\n    return value\n"
   predicate: .exit_code == 0 AND .stderr == "" AND .stdout != ""
   expected: {}
-  coverage_fingerprint: 55e36daa1134875ada7504aee380b71d
+  coverage_fingerprint: 97989dc519349c8edd78f7656f17bd04
 - id: show-plan-prints-partial-plan-before-staging-warning
   setup: show-plan-prints-partial-plan-before-staging-warning
   input:
@@ -225,4 +225,286 @@ cases:
     "Command argv:") AND contains(.stdout, "Plan diagnostics") AND contains(.stdout,
     "outside the staged source root")
   expected: {}
-  coverage_fingerprint: 60ed181f9a37fcaeecb2c971971fa163
+  coverage_fingerprint: 49b20472844f5792f3169706711d8b1d
+- id: show-plan-prints-json-with-direct-nested-exports-and-policy-layers
+  setup: show-plan-prints-json-with-direct-nested-exports-and-policy-layers
+  input:
+    args:
+    - show-isolation-plan
+    - open-contract.yaml
+    - --format
+    - json
+    - --isolation
+    - landlock
+    - --isolation-runtime
+    - runtime.yaml
+    - --isolation-read-path
+    - tests/root.txt
+    - --isolation-write-path
+    - output
+    files:
+      open-contract.yaml: "version: '1'\nname: plan-root\ndatasets: [dataset.json]\n\
+        implementation:\n  sources: [src]\n  interface: [public-interface.json]\n\
+        filesystem:\n  read: [dataset.json, src, public-interface.json, tests/root.txt]\n\
+        \  write: [output]\nexecution:\n  command: [python3, tests/command.py]\nlanguage_adapter:\
+        \ adapter-runtime.yaml\nnested_contracts: [child/open-contract.yaml, child/no-interface/open-contract.yaml]\n"
+      dataset.json: '{"version":1,"cases":[]}'
+      public-interface.json: '{"interface":{"functions":{"validate":{"parameters":{"value":"any"},"returns":"any"}}}}'
+      src/root.py: VALUE = "root"
+      tests/root.txt: root
+      output/seed.txt: seed
+      adapter-runtime.yaml: "version: 1\nfilesystem:\n  read: [adapter.py]\n  write:\
+        \ []\nenvironment:\n  inherit: [PATH]\n  assignments:\n    - name: ADAPTER_MODE\n\
+        \      value: test\n"
+      adapter.py: pass
+      runtime.yaml: "version: 1\nstrict: false\nfilesystem:\n  read: []\n  write:\
+        \ []\nenvironment:\n  inherit: [PATH]\n  assignments: []\nbubblewrap:\n  args:\
+        \ [--share-net]\n"
+      child/open-contract.yaml: "version: '1'\nname: plan-child\ndatasets: [dataset.json]\n\
+        implementation:\n  sources: [src]\n  interface: [public-interface.json]\n\
+        filesystem:\n  read: [dataset.json, src, public-interface.json, tests/private.txt]\n\
+        \  write: []\nexecution:\n  command: [python3, tests/command.py]\nlanguage_adapter:\
+        \ ../adapter-runtime.yaml\nnested_contracts: [../open-contract.yaml]\n"
+      child/dataset.json: '{"version":1,"cases":[]}'
+      child/public-interface.json: '{"interface":{"functions":{"validate":{"parameters":{"value":"any"},"returns":"any"}}}}'
+      child/src/child.py: VALUE = "child"
+      child/tests/private.txt: private
+      child/no-interface/open-contract.yaml: "version: '1'\nname: plan-child-without-interface\n\
+        datasets: [dataset.json]\nimplementation:\n  sources: [src]\nfilesystem:\n\
+        \  read: [dataset.json, src, tests/private.txt]\n  write: []\nexecution:\n\
+        \  command: [python3, tests/command.py]\n"
+      child/no-interface/dataset.json: '{"version":1,"cases":[]}'
+      child/no-interface/src/child.py: VALUE = "private-free"
+      child/no-interface/tests/private.txt: private
+  predicate: .exit_code == 0 AND .stderr == "" AND contains(.stdout, "format_version")
+    AND contains(.stdout, "plan-root") AND contains(.stdout, "plan-child") AND contains(.stdout,
+    "nested_isolations") AND contains(.stdout, "parent_contract") AND contains(.stdout,
+    "isolation-runtime") AND contains(.stdout, "language-runtime") AND contains(.stdout,
+    "effective_isolation") AND contains(.stdout, "nested_isolations") AND contains(.stdout,
+    "child/src") AND contains(.stdout, "command-line") AND NOT contains(.stdout,
+    "child/tests/private.txt")
+  expected: {}
+  coverage_fingerprint: a8f690e25664986ac7f2a85311f14fdf
+- id: show-plan-json-rejects-missing-format
+  input:
+    args:
+    - show-isolation-plan
+    - missing.yaml
+    - --format
+  expected:
+    exit_code: 2
+    stdout: ''
+    stderr: 'contract-runner: missing isolation plan format
+
+      '
+  coverage_fingerprint: 470e02c5dd8d1e95ee36ff060594930e
+- id: show-plan-json-rejects-unknown-format
+  input:
+    args:
+    - show-isolation-plan
+    - missing.yaml
+    - --format
+    - yaml
+  expected:
+    exit_code: 2
+    stdout: ''
+    stderr: 'contract-runner: invalid isolation plan format "yaml"; expected text
+      or json
+
+      '
+  coverage_fingerprint: e760829440c58925dd04033ba2f159f1
+- id: show-plan-json-with-default-isolation-and-no-language-policy
+  setup: show-plan-json-with-default-isolation-and-no-language-policy
+  input:
+    args:
+    - show-isolation-plan
+    - open-contract.yaml
+    - --format
+    - json
+    - --isolation
+    - landlock
+    files:
+      open-contract.yaml: "version: '1'\nname: plan-minimal\ndatasets: [dataset.json]\n\
+        implementation:\n  sources: [src]\nfilesystem:\n  read: [dataset.json, src]\n\
+        \  write: []\nexecution:\n  command: [python3, tests/command.py]\n"
+      dataset.json: '{"version":1,"cases":[]}'
+      src/module.py: VALUE = 1
+  predicate: '.exit_code == 0 AND .stderr == "" AND contains(.stdout, "\"isolation-runtime\"")
+    AND contains(.stdout, "\"language-runtime\": []") AND contains(.stdout, "\"effective_isolation\"")'
+  expected: {}
+  coverage_fingerprint: b79e20617b7e75f72fa015ff837017d3
+- id: show-plan-json-with-no-isolation
+  setup: show-plan-json-with-no-isolation
+  input:
+    args:
+    - show-isolation-plan
+    - open-contract.yaml
+    - --format
+    - json
+    - --isolation
+    - none
+    files:
+      open-contract.yaml: "version: '1'\nname: plan-no-isolation\ndatasets: [dataset.json]\n\
+        implementation:\n  sources: [src]\nfilesystem:\n  read: [dataset.json, src]\n\
+        \  write: []\nexecution:\n  command: [python3, tests/command.py]\n"
+      dataset.json: '{"version":1,"cases":[]}'
+      src/module.py: VALUE = 1
+  predicate: '.exit_code == 0 AND .stderr == "" AND contains(.stdout, "\"isolation-runtime\":
+    null") AND contains(.stdout, "\"language-runtime\": []")'
+  expected: {}
+  coverage_fingerprint: 4f985e61f34428d59f8577da522ea5a8
+- id: show-plan-json-rejects-missing-manifest
+  input:
+    args:
+    - show-isolation-plan
+    - missing.yaml
+    - --format
+    - json
+    - --isolation
+    - none
+  expected:
+    exit_code: 2
+    stdout: ''
+    stderr: 'contract-runner: isolation plan: No such file or directory (os error
+      2)
+
+      '
+  coverage_fingerprint: 32ba063e7c562b05bbc449a5227f0727
+- id: show-plan-json-rejects-missing-isolation-path
+  setup: show-plan-json-rejects-missing-isolation-path
+  input:
+    args:
+    - show-isolation-plan
+    - open-contract.yaml
+    - --format
+    - json
+    - --isolation
+    - none
+    - --isolation-read-path
+    - missing-path
+    files:
+      open-contract.yaml: "version: '1'\nname: plan-missing-isolation-path\ndatasets:\
+        \ [dataset.json]\nimplementation:\n  sources: [src]\nfilesystem:\n  read:\
+        \ [dataset.json, src]\n  write: []\nexecution:\n  command: [python3, tests/command.py]\n"
+      dataset.json: '{"version":1,"cases":[]}'
+      src/module.py: VALUE = 1
+  predicate: .exit_code == 2 AND contains(.stderr, "isolation plan")
+  expected: {}
+  coverage_fingerprint: 5486adb9e2d63bffa3dde819279c0f08
+- id: show-plan-json-rejects-missing-nested-contract
+  setup: show-plan-json-rejects-missing-nested-contract
+  input:
+    args:
+    - show-isolation-plan
+    - open-contract.yaml
+    - --format
+    - json
+    - --isolation
+    - none
+    files:
+      open-contract.yaml: "version: '1'\nname: plan-missing-child\ndatasets: [dataset.json]\n\
+        implementation:\n  sources: [src]\nfilesystem:\n  read: [dataset.json, src]\n\
+        \  write: []\nexecution:\n  command: [python3, tests/command.py]\nnested_contracts:\
+        \ [child/open-contract.yaml]\n"
+      dataset.json: '{"version":1,"cases":[]}'
+      src/module.py: VALUE = 1
+  predicate: .exit_code == 2 AND contains(.stderr, "No such file or directory")
+  expected: {}
+  coverage_fingerprint: 32ba063e7c562b05bbc449a5227f0727
+- id: show-plan-json-rejects-invalid-runtime-policy-yaml
+  setup: show-plan-json-rejects-invalid-runtime-policy-yaml
+  input:
+    args:
+    - show-isolation-plan
+    - open-contract.yaml
+    - --format
+    - json
+    - --isolation
+    - landlock
+    - --isolation-runtime
+    - runtime.yaml
+    files:
+      open-contract.yaml: "version: '1'\nname: plan-invalid-runtime\ndatasets: [dataset.json]\n\
+        implementation:\n  sources: [src]\nfilesystem:\n  read: [dataset.json, src]\n\
+        \  write: []\nexecution:\n  command: [python3, tests/command.py]\n"
+      dataset.json: '{"version":1,"cases":[]}'
+      src/module.py: VALUE = 1
+      runtime.yaml: 'version: ['
+  predicate: .exit_code == 2 AND contains(.stderr, "invalid SandboxPolicy")
+  expected: {}
+  coverage_fingerprint: 78ca78bd2c19441421c5fb50f0f02e20
+- id: show-plan-json-rejects-missing-isolation-runtime-file
+  setup: show-plan-json-rejects-missing-isolation-runtime-file
+  input:
+    args:
+    - show-isolation-plan
+    - open-contract.yaml
+    - --format
+    - json
+    - --isolation
+    - landlock
+    - --isolation-runtime
+    - missing-runtime.yaml
+    files:
+      open-contract.yaml: "version: '1'\nname: plan-missing-runtime\ndatasets: [dataset.json]\n\
+        implementation:\n  sources: [src]\nfilesystem:\n  read: [dataset.json, src]\n\
+        \  write: []\nexecution:\n  command: [python3, tests/command.py]\n"
+      dataset.json: '{"version":1,"cases":[]}'
+      src/module.py: VALUE = 1
+  predicate: .exit_code == 2 AND contains(.stderr, "cannot read isolation runtime
+    policy")
+  expected: {}
+  coverage_fingerprint: 5213cf1b0556880dfc1b239fd3939f23
+- id: show-plan-json-rejects-missing-transitive-nested-manifest
+  setup: show-plan-json-rejects-missing-transitive-nested-manifest
+  input:
+    args:
+    - show-isolation-plan
+    - open-contract.yaml
+    - --format
+    - json
+    - --isolation
+    - none
+    files:
+      open-contract.yaml: "version: '1'\nname: plan-transitive-child\ndatasets: [dataset.json]\n\
+        implementation:\n  sources: [src]\nfilesystem:\n  read: [dataset.json, src]\n\
+        \  write: []\nexecution:\n  command: [python3, tests/command.py]\nnested_contracts:\
+        \ [child/open-contract.yaml]\n"
+      dataset.json: '{"version":1,"cases":[]}'
+      src/module.py: VALUE = 1
+      child/open-contract.yaml: "version: '1'\nname: plan-grandchild-parent\ndatasets:\
+        \ [dataset.json]\nimplementation:\n  sources: [src]\nfilesystem:\n  read:\
+        \ [dataset.json, src]\n  write: []\nexecution:\n  command: [python3, tests/command.py]\n\
+        nested_contracts: [grandchild/open-contract.yaml]\n"
+      child/dataset.json: '{"version":1,"cases":[]}'
+      child/src/module.py: VALUE = 2
+      child/grandchild/open-contract.yaml: "version: '1'\nname: plan-grandchild\n\
+        datasets: [dataset.json]\nimplementation:\n  sources: [src]\nfilesystem:\n\
+        \  read: [dataset.json, src]\n  write: []\nexecution:\n  command: [python3,\
+        \ tests/command.py]\nnested_contracts: [missing/open-contract.yaml]\n"
+      child/grandchild/dataset.json: '{"version":1,"cases":[]}'
+      child/grandchild/src/module.py: VALUE = 3
+  predicate: .exit_code == 2 AND contains(.stderr, "No such file or directory")
+  expected: {}
+  coverage_fingerprint: 246241f2b99e0030f1004cb107110a24
+- id: show-plan-json-rejects-invalid-language-policy-yaml
+  setup: show-plan-json-rejects-invalid-language-policy-yaml
+  input:
+    args:
+    - show-isolation-plan
+    - open-contract.yaml
+    - --format
+    - json
+    - --isolation
+    - none
+    files:
+      open-contract.yaml: "version: '1'\nname: plan-invalid-adapter\ndatasets: [dataset.json]\n\
+        implementation:\n  sources: [src]\nfilesystem:\n  read: [dataset.json, src]\n\
+        \  write: []\nexecution:\n  command: [python3, tests/command.py]\nlanguage_adapter:\
+        \ adapter-runtime.yaml\n"
+      dataset.json: '{"version":1,"cases":[]}'
+      src/module.py: VALUE = 1
+      adapter-runtime.yaml: 'version: ['
+  predicate: .exit_code == 2 AND contains(.stderr, "invalid SandboxPolicy")
+  expected: {}
+  coverage_fingerprint: 9dcc9f287e32150d443dc9026cd68bbb

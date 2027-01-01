@@ -6,14 +6,17 @@ cases:
   expected:
     exit_code: 2
     stdout: ''
-    stderr: 'contract-runner: usage: contract-runner <run-manifest|show-isolation-plan|show-interface-map>
-      <manifest-path> [--format <tree|class>] [--output <path>] [--isolation <auto|tempdir|none|bwrap|landlock>]
-      [--isolation-runtime <path>] [--isolation-read-path <path>] [--isolation-write-path
-      <path>] [--isolation-ignore-missing-paths] [--coverage-report <path>] [--coverage-html
-      <directory>] [--disable-fingerprints|--update-fingerprints] [--no-nested-contracts]
+    stderr: 'contract-runner: usage: contract-runner run-manifest <manifest-path>
+      [--output <path>] [--isolation <auto|tempdir|none|bwrap|landlock>] [--isolation-runtime
+      <path>] [--isolation-read-path <path>] [--isolation-write-path <path>] [--isolation-ignore-missing-paths]
+      [--coverage-report <path>] [--coverage-html <directory>] [--disable-fingerprints|--update-fingerprints]
+      [--no-nested-contracts] | show-isolation-plan <manifest-path> [--format <text|json>]
+      [--isolation <auto|tempdir|none|bwrap|landlock>] [--isolation-runtime <path>]
+      [--isolation-read-path <path>] [--isolation-write-path <path>] [--isolation-ignore-missing-paths]
+      | show-interface-map <manifest-path> [--format <tree|class>] [--output <path>]
 
       '
-  coverage_fingerprint: 88ef15f4b7cc92bf5b50da1c4bdd4b85
+  coverage_fingerprint: 0af3e48dd7704d00322611cea8df5681
 - id: unknown-subcommand-is-rejected
   input:
     args:
@@ -21,14 +24,17 @@ cases:
   expected:
     exit_code: 2
     stdout: ''
-    stderr: 'contract-runner: usage: contract-runner <run-manifest|show-isolation-plan|show-interface-map>
-      <manifest-path> [--format <tree|class>] [--output <path>] [--isolation <auto|tempdir|none|bwrap|landlock>]
-      [--isolation-runtime <path>] [--isolation-read-path <path>] [--isolation-write-path
-      <path>] [--isolation-ignore-missing-paths] [--coverage-report <path>] [--coverage-html
-      <directory>] [--disable-fingerprints|--update-fingerprints] [--no-nested-contracts]
+    stderr: 'contract-runner: usage: contract-runner run-manifest <manifest-path>
+      [--output <path>] [--isolation <auto|tempdir|none|bwrap|landlock>] [--isolation-runtime
+      <path>] [--isolation-read-path <path>] [--isolation-write-path <path>] [--isolation-ignore-missing-paths]
+      [--coverage-report <path>] [--coverage-html <directory>] [--disable-fingerprints|--update-fingerprints]
+      [--no-nested-contracts] | show-isolation-plan <manifest-path> [--format <text|json>]
+      [--isolation <auto|tempdir|none|bwrap|landlock>] [--isolation-runtime <path>]
+      [--isolation-read-path <path>] [--isolation-write-path <path>] [--isolation-ignore-missing-paths]
+      | show-interface-map <manifest-path> [--format <tree|class>] [--output <path>]
 
       '
-  coverage_fingerprint: 88ef15f4b7cc92bf5b50da1c4bdd4b85
+  coverage_fingerprint: 0af3e48dd7704d00322611cea8df5681
 - id: rejects-unknown-option
   input:
     args:
@@ -228,7 +234,7 @@ cases:
       leaf-contract\"]\n  C3[\"utility-contract\"]\n  C0 --> C1\n  C0 --> C3\n  C1\
       \ --> C2\n"
     stderr: ''
-  coverage_fingerprint: 498b50960a07e6aae44ca583a5ad6486
+  coverage_fingerprint: ded5c8d89d776cd8c37b9faba07ce72e
 - id: show-interface-map-writes-uml-class-diagram
   setup: show-interface-map-writes-uml-class-diagram
   input:
@@ -317,7 +323,7 @@ cases:
       \ options: any) any\n    +archiveItem(input: any, options: any) any\n  }\n \
       \ RootContract ..> ChildOpenApi : nests\n  RootContract ..> UtilityContract\
       \ : nests\n  ChildOpenApi ..> LeafContract : nests\n"
-  coverage_fingerprint: e95a1d9edeb6334c2f1c869d21f7071a
+  coverage_fingerprint: da68c17c3cff21f4dd69a3f8d1f54071
 - id: show-interface-map-requires-manifest
   input:
     args:
@@ -446,7 +452,7 @@ cases:
     stderr: 'contract-runner: interface map: invalid manifest: missing field `name`
 
       '
-  coverage_fingerprint: 06eebc87a3521f6f7141001a4dca5fca
+  coverage_fingerprint: 16a9f6814182f0e5bdd855000bea306d
 - id: show-interface-map-reports-output-write-error
   setup: show-interface-map-reports-output-write-error
   input:
@@ -513,7 +519,7 @@ cases:
     stderr: 'contract-runner: interface map: nested contract cycle detected: root-contract
 
       '
-  coverage_fingerprint: 9eae4f989c74f4a77699a7bcf028dd9e
+  coverage_fingerprint: b7c1e9664159a2308e77d8ec550def83
 - id: show-plan-accepts-repeatable-read-and-write-path-grants
   setup: show-plan-accepts-repeatable-read-and-write-path-grants
   input:
@@ -555,7 +561,7 @@ cases:
     - external/read.txt
     - external/second.txt
     - external
-  coverage_fingerprint: 50830213e1493137c03394323dfb098d
+  coverage_fingerprint: 84cbf22d8b38291f2ab346720debab8e
 - id: show-plan-read-path-requires-a-value
   input:
     args:
@@ -568,7 +574,7 @@ cases:
     stderr: 'contract-runner: missing isolation read path
 
       '
-  coverage_fingerprint: 6903764cc60ec8c2cd44e7c409b01145
+  coverage_fingerprint: 217925bf9d915648b77609725b95a76b
 - id: show-plan-write-path-requires-a-value
   input:
     args:
@@ -581,7 +587,7 @@ cases:
     stderr: 'contract-runner: missing isolation write path
 
       '
-  coverage_fingerprint: 46f69c52f4e108205da21ec27f20074d
+  coverage_fingerprint: 65c484e8205780f842430d330c759927
 - id: run-manifest-read-path-requires-a-value
   input:
     args:

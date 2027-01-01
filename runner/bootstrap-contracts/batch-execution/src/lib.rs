@@ -535,7 +535,7 @@ impl BatchAdapter for ManifestBatchAdapter {
 
 /// A parent may import a nested contract's public implementation, but it does
 /// not inherit the child's manifest, dataset, tests, or setup inputs.
-fn apply_isolation_path_options(
+pub fn apply_isolation_path_options(
     root: &mut ManifestPlan,
     options: &IsolationPathOptions,
 ) -> Result<Vec<PathBuf>, String> {
@@ -1408,7 +1408,7 @@ pub fn validate_nested_manifest_filenames(root: &ManifestPlan) -> Result<(), Str
     )
 }
 
-fn load_contract_manifest_plan(
+pub fn load_contract_manifest_plan(
     manifest_path: &Path,
     backend: Backend,
     isolation_runtime: Option<&Path>,
