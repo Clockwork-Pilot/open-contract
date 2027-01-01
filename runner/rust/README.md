@@ -83,11 +83,10 @@ Each contract may name its adapter with a scalar `language_adapter` path to
 one `runtime.yaml`. The runner loads only that explicit path; it does not infer
 an adapter from a language name or search a built-in catalog. The shared
 `SandboxPolicy` declares adapter package files and environment assignments
-needed by `execution.command`; `OPEN_CONTRACT_LANGUAGE_ENTRYPOINT`, when used,
-is a `package_path` environment assignment. Those resources do not need to be
-repeated in the contract's `filesystem.read`, which remains responsible for
-contract-owned inputs. Runtime paths are relative to the directory containing
-`runtime.yaml`.
+needed by `execution.command`. An assignment has exactly `name` and `value`;
+`inherit` is a separate list. Adapter-owned values belong in the adapter's
+`runtime.yaml`, not in a contract manifest. Runtime filesystem paths are
+relative to the directory containing `runtime.yaml`.
 
 Each manifest `datasets` entry may be a legacy path string or a mapping with a
 `path` and optional `schema` reference. The runner reads the YAML schema file
@@ -121,11 +120,13 @@ filesystem:
 environment:
   assignments:
     - name: OPEN_CONTRACT_LANGUAGE_ENTRYPOINT
-      package_path: src/open_contract_language/batch_adapter.py
+      value: src/open_contract_language/batch_adapter.py
 ```
 
-The runner resolves the `package_path` assignment to an absolute path. The
-wrapper imports that file directly.
+After environment layers are resolved, the runner requires
+`OPEN_CONTRACT_LANGUAGE_ENTRYPOINT` and checks its final value at runtime
+against the adapter's `filesystem.read` resources. It supplies the resolved
+file path to the command wrapper.
 The adapter policy does not select a Python dependency directory or modify
 `PYTHONPATH`; the command's selected Python environment resolves its own
 dependencies.
@@ -176,7 +177,7 @@ For `bwrap` and `landlock`, the runner loads the same bundled
 policies use `filesystem.read` and `filesystem.write`, matching contract
 manifests. Absolute paths resolve from the host; relative paths resolve from
 the policy file. Adapter policies set `OPEN_CONTRACT_LANGUAGE_ENTRYPOINT` with
-an environment assignment using `package_path`. Each policy has a `strict` boolean
+a regular `name`/`value` assignment. Each policy has a `strict` boolean
 that defaults to `true`. A non-strict policy skips only its own unavailable
 paths; present paths keep their declared access, and another layer's strictness
 is unaffected.
@@ -225,10 +226,11 @@ environment:
       value: "${TOOL_BIN}:${PATH}"
 ```
 
-An adapter environment assignment can set a variable to a path inside its
-declared package files with `package_path`. This resolves the selected path
-relative to the adapter policy file and must stay under
-`filesystem.read`; it does not prescribe a dependency directory.
+For an adapter command, `OPEN_CONTRACT_LANGUAGE_ENTRYPOINT` is owned by the
+adapter runtime. The runner checks the final environment value at runtime and
+requires its file to be within the adapter's declared `filesystem.read` paths.
+The variable can come from an assignment or an explicitly inherited value; a
+contract manifest should not set it.
 
 Host variables used by contract environment substitutions or passed directly
 to contract commands must appear in `environment.inherit` on the selected

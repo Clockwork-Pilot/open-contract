@@ -293,10 +293,9 @@ fn resolve_runtime_configuration(
             .assignments
             .extend(adapter.policy.environment.assignments.clone());
     }
-    let (resolved_environment, package_paths) = resolve_policy_environment(
+    let resolved_environment = resolve_policy_environment(
         &runtime.inherit,
         &runtime.assignments,
-        adapter.as_ref(),
         contract_environment,
     )?;
     runtime.environment = resolved_environment;
@@ -305,7 +304,12 @@ fn resolve_runtime_configuration(
     }
     if let Some(adapter) = &adapter {
         let environment = runtime.environment.clone();
-        add_adapter_policy(&mut runtime, adapter, &environment, &package_paths)?;
+        let adapter_resources = add_adapter_policy(&mut runtime, adapter, &environment)?;
+        let entrypoint = resolve_adapter_entrypoint(adapter, &environment, &adapter_resources)?;
+        runtime.environment.insert(
+            "OPEN_CONTRACT_LANGUAGE_ENTRYPOINT".into(),
+            entrypoint.to_string_lossy().into_owned(),
+        );
     }
     runtime.roots.sort();
     runtime.roots.dedup();
@@ -397,10 +401,7 @@ struct SandboxPolicyBubblewrap {
 #[serde(deny_unknown_fields)]
 struct EnvironmentAssignment {
     name: String,
-    #[serde(default)]
-    value: Option<String>,
-    #[serde(default)]
-    package_path: Option<String>,
+    value: String,
 }
 
 struct LoadedAdapterPolicy {
@@ -448,8 +449,7 @@ fn add_adapter_policy(
     runtime: &mut Runtime,
     adapter: &LoadedAdapterPolicy,
     environment: &BTreeMap<String, String>,
-    package_paths: &BTreeMap<String, PathBuf>,
-) -> Result<(), String> {
+) -> Result<Vec<PathBuf>, String> {
     let resources = resolve_policy_paths(
         &adapter.policy.filesystem.read,
         &adapter.package_root,
@@ -464,16 +464,42 @@ fn add_adapter_policy(
         environment,
         "language adapter SandboxPolicy filesystem.write",
     )?; // dataset-coverage-exclude-line: adapter filesystem.write resolution is verified by sandbox_policy_filesystem_write_paths_are_resolved
-    for (key, path) in package_paths {
-        if !resources.iter().any(|root| path.starts_with(root)) {
-            return Err(format!(
-                "SandboxPolicy environment package path for {key} is outside filesystem.read"
-            ));
-        }
-    }
-    runtime.roots.extend(resources);
+    runtime.roots.extend(resources.iter().cloned());
     runtime.write_roots.extend(writable);
-    Ok(())
+    Ok(resources)
+}
+
+fn resolve_adapter_entrypoint(
+    adapter: &LoadedAdapterPolicy,
+    environment: &BTreeMap<String, String>,
+    resources: &[PathBuf],
+) -> Result<PathBuf, String> {
+    const ENTRYPOINT_ENV: &str = "OPEN_CONTRACT_LANGUAGE_ENTRYPOINT";
+    let raw = environment.get(ENTRYPOINT_ENV).ok_or_else(|| {
+        format!("language adapter runtime requires environment variable {ENTRYPOINT_ENV}")
+    })?;
+    let value = expand_text(raw, environment, "language adapter entrypoint")?;
+    let requested = Path::new(&value);
+    let resolved = if requested.is_absolute() {
+        requested.canonicalize().map_err(|error| {
+            format!("language adapter entrypoint {value:?} is unavailable: {error}")
+        })?
+    } else {
+        checked_adapter_path(&adapter.package_root, requested)?
+    };
+    if !resolved.is_file() {
+        return Err(format!(
+            "language adapter entrypoint is not a regular file: {}",
+            resolved.display()
+        ));
+    }
+    if !resources.iter().any(|root| resolved.starts_with(root)) {
+        return Err(format!(
+            "language adapter entrypoint is outside SandboxPolicy filesystem.read: {}",
+            resolved.display()
+        ));
+    }
+    Ok(resolved)
 }
 
 fn resolve_policy_paths(
@@ -643,9 +669,8 @@ fn parse_environment_reference<'a>(
 fn resolve_policy_environment(
     inherit: &[String],
     assignments: &[EnvironmentAssignment],
-    adapter: Option<&LoadedAdapterPolicy>,
     contract_environment: &BTreeMap<String, String>,
-) -> Result<(BTreeMap<String, String>, BTreeMap<String, PathBuf>), String> {
+) -> Result<BTreeMap<String, String>, String> {
     let mut available = BTreeMap::new();
     for name in inherit {
         validate_environment_name(name)?;
@@ -666,39 +691,15 @@ fn resolve_policy_environment(
     // command. Assignments from later policy layers and the contract layer
     // replace them below.
     let mut assigned = available.clone();
-    let mut package_paths = BTreeMap::new();
     for assignment in assignments {
         validate_environment_name(&assignment.name)?;
-        let value = match (&assignment.value, &assignment.package_path) {
-            (Some(value), None) => expand_text(value, &available, "SandboxPolicy assignment")?,
-            (None, Some(path)) => {
-                let adapter = adapter.ok_or_else(|| {
-                    format!(
-                        "SandboxPolicy assignment {} uses package_path without an adapter package",
-                        assignment.name
-                    )
-                })?;
-                let expanded = expand_text(path, &available, "SandboxPolicy package_path")?;
-                let resolved = checked_adapter_path(&adapter.package_root, Path::new(&expanded))?;
-                package_paths.insert(assignment.name.clone(), resolved.clone());
-                resolved.to_string_lossy().into_owned()
-            }
-            _ => {
-                return Err(format!(
-                    "SandboxPolicy assignment {} must define exactly one of value or package_path",
-                    assignment.name
-                ));
-            }
-        };
+        let value = expand_text(&assignment.value, &available, "SandboxPolicy assignment")?;
         available.insert(assignment.name.clone(), value.clone());
         assigned.insert(assignment.name.clone(), value);
     }
     let resolved_contract = resolve_contract_environment(contract_environment, &available)?;
-    for name in resolved_contract.keys() {
-        package_paths.remove(name);
-    }
     assigned.extend(resolved_contract);
-    Ok((assigned, package_paths))
+    Ok(assigned)
 }
 
 fn resolve_contract_environment(

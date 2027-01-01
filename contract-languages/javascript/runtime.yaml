@@ -7,4 +7,4 @@ environment:
   inherit: [NODE_BIN]
   assignments:
     - name: OPEN_CONTRACT_LANGUAGE_ENTRYPOINT
-      package_path: src/batch-adapter.cjs
+      value: src/batch-adapter.cjs

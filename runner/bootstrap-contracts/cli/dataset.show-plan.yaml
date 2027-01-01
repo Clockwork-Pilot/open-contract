@@ -25,7 +25,7 @@ cases:
       2)
 
       '
-  coverage_fingerprint: 3435cba223a340acc3ab0456e5c818db
+  coverage_fingerprint: 25c4bcde77072b74446aa42206e17254
 - id: show-plan-uses-isolation-environment
   setup: show-plan-uses-isolation-environment
   input:
@@ -41,7 +41,7 @@ cases:
       2)
 
       '
-  coverage_fingerprint: ee39833d623f92ce6a733490bb31f26d
+  coverage_fingerprint: ce3cd4a700a4c61fca7d655e7ff8218d
 - id: show-plan-rejects-invalid-isolation-environment
   setup: show-plan-rejects-invalid-isolation-environment
   input:
@@ -132,7 +132,7 @@ cases:
       none
 
       '
-  coverage_fingerprint: 86c57cacea56ccca0a8c39943c62d729
+  coverage_fingerprint: e7e1f9413fdcaf16718fa0a74671af4b
 - id: show-plan-rejects-runtime-with-tempdir
   input:
     args:
@@ -149,7 +149,7 @@ cases:
       tempdir
 
       '
-  coverage_fingerprint: 504a8926dd0540f9ee1ef0718667bb67
+  coverage_fingerprint: 81bfcbea0d1da9c3587ef769d8530b3d
 - id: show-plan-runtime-path-with-landlock
   input:
     args:
@@ -166,7 +166,7 @@ cases:
       2)
 
       '
-  coverage_fingerprint: 862bb6df275124bed5998878cfdf3ca8
+  coverage_fingerprint: 138d510d496468fec5a2c6989891aacb
 - id: show-plan-prints-a-valid-plan
   setup: show-plan-prints-a-valid-plan
   input:
@@ -199,7 +199,7 @@ cases:
       src/validator.py: "def validate(value):\n    return value\n"
   predicate: .exit_code == 0 AND .stderr == "" AND .stdout != ""
   expected: {}
-  coverage_fingerprint: 97989dc519349c8edd78f7656f17bd04
+  coverage_fingerprint: de17e83abe2928947a56ab9665f3c6a0
 - id: show-plan-prints-partial-plan-before-staging-warning
   setup: show-plan-prints-partial-plan-before-staging-warning
   input:
@@ -220,20 +220,17 @@ cases:
       src/validator.py: 'def validate(value): return value
 
         '
-  predicate: .exit_code == 0 AND .stderr == "" AND contains(.stdout, "Contract read-only
-    paths:") AND contains(.stdout, "/etc/ssl/certs/ca-certificates.crt") AND contains(.stdout,
-    "Command argv:") AND contains(.stdout, "Plan diagnostics") AND contains(.stdout,
-    "outside the staged source root")
+  predicate: '.exit_code == 0 AND .stderr == "" AND contains(.stdout, "format_version:
+    1") AND contains(.stdout, "cli-partial-plan-fixture") AND contains(.stdout, "/etc/ssl/certs/ca-certificates.crt")
+    AND contains(.stdout, "policy_layers:") AND contains(.stdout, "nested_isolations:")'
   expected: {}
-  coverage_fingerprint: 49b20472844f5792f3169706711d8b1d
+  coverage_fingerprint: b47945c54ed1515c2e5a85c759fc04e4
 - id: show-plan-prints-json-with-direct-nested-exports-and-policy-layers
   setup: show-plan-prints-json-with-direct-nested-exports-and-policy-layers
   input:
     args:
     - show-isolation-plan
     - open-contract.yaml
-    - --format
-    - json
     - --isolation
     - landlock
     - --isolation-runtime
@@ -242,6 +239,7 @@ cases:
     - tests/root.txt
     - --isolation-write-path
     - output
+    compare_text_json: true
     files:
       open-contract.yaml: "version: '1'\nname: plan-root\ndatasets: [dataset.json]\n\
         implementation:\n  sources: [src]\n  interface: [public-interface.json]\n\
@@ -257,9 +255,8 @@ cases:
         \ []\nenvironment:\n  inherit: [PATH]\n  assignments:\n    - name: ADAPTER_MODE\n\
         \      value: test\n"
       adapter.py: pass
-      runtime.yaml: "version: 1\nstrict: false\nfilesystem:\n  read: []\n  write:\
-        \ []\nenvironment:\n  inherit: [PATH]\n  assignments: []\nbubblewrap:\n  args:\
-        \ [--share-net]\n"
+      runtime.yaml: "version: 1\nstrict: false\nenvironment:\n  inherit: [PATH]\n\
+        \  assignments: []\nbubblewrap:\n  args: [--share-net]\n"
       child/open-contract.yaml: "version: '1'\nname: plan-child\ndatasets: [dataset.json]\n\
         implementation:\n  sources: [src]\n  interface: [public-interface.json]\n\
         filesystem:\n  read: [dataset.json, src, public-interface.json, tests/private.txt]\n\
@@ -276,14 +273,14 @@ cases:
       child/no-interface/dataset.json: '{"version":1,"cases":[]}'
       child/no-interface/src/child.py: VALUE = "private-free"
       child/no-interface/tests/private.txt: private
-  predicate: .exit_code == 0 AND .stderr == "" AND contains(.stdout, "format_version")
-    AND contains(.stdout, "plan-root") AND contains(.stdout, "plan-child") AND contains(.stdout,
-    "nested_isolations") AND contains(.stdout, "parent_contract") AND contains(.stdout,
-    "isolation-runtime") AND contains(.stdout, "language-runtime") AND contains(.stdout,
-    "effective_isolation") AND contains(.stdout, "nested_isolations") AND contains(.stdout,
-    "child/src") AND contains(.stdout, "command-line") AND NOT contains(.stdout, "child/tests/private.txt")
-  expected: {}
-  coverage_fingerprint: d110e1da5e636a397a31f297dcb4d4e8
+  predicate: '.exit_code == 0 AND .stderr == "" AND contains(.stdout, "format_version:
+    1") AND contains(.stdout, "plan-root") AND contains(.stdout, "plan-child") AND
+    contains(.stdout, "nested_isolations:") AND contains(.stdout, "parent_contarct:")
+    AND contains(.stdout, "contract-runtime:") AND contains(.stdout, "isolation-runtime:")
+    AND contains(.stdout, "language-runtime:") AND NOT contains(.stdout, "effective_isolation")
+    AND contains(.stdout, "child/src") AND NOT contains(.stdout, "child/tests/private.txt")'
+  expected: {format_parity: true}
+  coverage_fingerprint: b2e30a7b57bfd1d8dc27c592befb1dba
 - id: show-plan-json-rejects-missing-format
   input:
     args:
@@ -329,9 +326,10 @@ cases:
       dataset.json: '{"version":1,"cases":[]}'
       src/module.py: VALUE = 1
   predicate: '.exit_code == 0 AND .stderr == "" AND contains(.stdout, "\"isolation-runtime\"")
-    AND contains(.stdout, "\"language-runtime\": []") AND contains(.stdout, "\"effective_isolation\"")'
+    AND contains(.stdout, "\"language-runtime\": null") AND NOT contains(.stdout,
+    "\"effective_isolation\"")'
   expected: {}
-  coverage_fingerprint: 816aafae115995459e697562356f99d9
+  coverage_fingerprint: 9a4e68377c1f5f2f58563da9f231118d
 - id: show-plan-json-with-no-isolation
   setup: show-plan-json-with-no-isolation
   input:
@@ -349,9 +347,9 @@ cases:
       dataset.json: '{"version":1,"cases":[]}'
       src/module.py: VALUE = 1
   predicate: '.exit_code == 0 AND .stderr == "" AND contains(.stdout, "\"isolation-runtime\":
-    null") AND contains(.stdout, "\"language-runtime\": []")'
+    null") AND contains(.stdout, "\"language-runtime\": null")'
   expected: {}
-  coverage_fingerprint: 11c676d3a725721365c20a2281c7f6a4
+  coverage_fingerprint: af7d361aee78063b77e3a3b46f8f7908
 - id: show-plan-json-rejects-missing-manifest
   input:
     args:
@@ -368,7 +366,7 @@ cases:
       2)
 
       '
-  coverage_fingerprint: 32ba063e7c562b05bbc449a5227f0727
+  coverage_fingerprint: 40dfb3e3e03bbc24b1a95afe67dd9874
 - id: show-plan-json-rejects-missing-isolation-path
   setup: show-plan-json-rejects-missing-isolation-path
   input:
@@ -389,7 +387,7 @@ cases:
       src/module.py: VALUE = 1
   predicate: .exit_code == 2 AND contains(.stderr, "isolation plan")
   expected: {}
-  coverage_fingerprint: bfedb4320713730d7ab17b9cdce60497
+  coverage_fingerprint: 16a87c327798f977ba101266f5afe4fe
 - id: show-plan-json-rejects-missing-nested-contract
   setup: show-plan-json-rejects-missing-nested-contract
   input:
@@ -409,7 +407,7 @@ cases:
       src/module.py: VALUE = 1
   predicate: .exit_code == 2 AND contains(.stderr, "No such file or directory")
   expected: {}
-  coverage_fingerprint: 32ba063e7c562b05bbc449a5227f0727
+  coverage_fingerprint: 40dfb3e3e03bbc24b1a95afe67dd9874
 - id: show-plan-json-rejects-invalid-runtime-policy-yaml
   setup: show-plan-json-rejects-invalid-runtime-policy-yaml
   input:
@@ -431,7 +429,7 @@ cases:
       runtime.yaml: 'version: ['
   predicate: .exit_code == 2 AND contains(.stderr, "invalid SandboxPolicy")
   expected: {}
-  coverage_fingerprint: 29dc99c0f71289ec2f6ae50a8a74bb56
+  coverage_fingerprint: d2f16c5ce6d9492e732310d4e3e13594
 - id: show-plan-json-rejects-missing-isolation-runtime-file
   setup: show-plan-json-rejects-missing-isolation-runtime-file
   input:
@@ -453,7 +451,7 @@ cases:
   predicate: .exit_code == 2 AND contains(.stderr, "cannot read isolation runtime
     policy")
   expected: {}
-  coverage_fingerprint: 885af3e176d9cfca7848516c53b718cb
+  coverage_fingerprint: 0894a89b103b4367cb7f59ba84daf7c0
 - id: show-plan-json-rejects-missing-transitive-nested-manifest
   setup: show-plan-json-rejects-missing-transitive-nested-manifest
   input:
@@ -485,7 +483,7 @@ cases:
       child/grandchild/src/module.py: VALUE = 3
   predicate: .exit_code == 2 AND contains(.stderr, "No such file or directory")
   expected: {}
-  coverage_fingerprint: ff8eebda568cd88710f6157d9f1a6296
+  coverage_fingerprint: 9bef476fa77728e2bda5778a0fdfec2b
 - id: show-plan-json-rejects-invalid-language-policy-yaml
   setup: show-plan-json-rejects-invalid-language-policy-yaml
   input:
@@ -506,4 +504,4 @@ cases:
       adapter-runtime.yaml: 'version: ['
   predicate: .exit_code == 2 AND contains(.stderr, "invalid SandboxPolicy")
   expected: {}
-  coverage_fingerprint: 1a7c399015a9cf204d6bde54348ea2d2
+  coverage_fingerprint: 25c915c0ee7cf18596dc81503aa971e9

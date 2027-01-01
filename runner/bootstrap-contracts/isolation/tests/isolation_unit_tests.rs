@@ -49,9 +49,14 @@ fn manifest_selected_language_adapter_runtime_is_available_without_filesystem_mo
     let adapter = temp.path().join("adapter");
     std::fs::create_dir_all(adapter.join("src")).unwrap();
     std::fs::write(adapter.join("src/adapter.py"), "adapter-runtime-ok").unwrap();
+    let adapter_source = adapter.join("src").canonicalize().unwrap();
+    let runtime_policy = format!(
+        "version: 1\nfilesystem: {{read: [src]}}\nenvironment: {{assignments: [{{name: OPEN_CONTRACT_LANGUAGE_ENTRYPOINT, value: src/adapter.py}}, {{name: ADAPTER_RUNTIME_ROOT, value: {}}}]}}\n",
+        adapter_source.display()
+    );
     std::fs::write(
         adapter.join("runtime.yaml"),
-        "version: 1\nfilesystem: {read: [src]}\nenvironment: {assignments: [{name: OPEN_CONTRACT_LANGUAGE_ENTRYPOINT, package_path: src/adapter.py}, {name: ADAPTER_RUNTIME_ROOT, package_path: src}]}\n",
+        runtime_policy,
     )
     .unwrap();
     std::fs::create_dir(temp.path().join("implementation")).unwrap();
@@ -116,7 +121,7 @@ fn runtime_environment_layers_resolve_manifest_adapter_and_external_values() {
     let adapter_manifest = adapter.join("runtime.yaml");
     std::fs::write(
         &adapter_manifest,
-        "version: 1\nfilesystem: {read: [entry.py]}\nenvironment: {assignments: [{name: OPEN_CONTRACT_LANGUAGE_ENTRYPOINT, package_path: entry.py}, {name: ADAPTER_VALUE, value: '${ISOLATION_VALUE}-adapter'}]}\n",
+        "version: 1\nfilesystem: {read: [entry.py]}\nenvironment: {assignments: [{name: OPEN_CONTRACT_LANGUAGE_ENTRYPOINT, value: entry.py}, {name: ADAPTER_VALUE, value: '${ISOLATION_VALUE}-adapter'}]}\n",
     )
     .unwrap();
     let prior = std::env::var_os("OPEN_CONTRACT_TEST_EXTERNAL_LAYER");

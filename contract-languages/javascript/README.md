@@ -36,9 +36,12 @@ process.stdout.write(JSON.stringify(report));
 
 The contract manifest points `language_adapter` to the adapter's `runtime.yaml`.
 That file uses the shared `SandboxPolicy` schema to declare package files and
-environment assignments. It sets `OPEN_CONTRACT_LANGUAGE_ENTRYPOINT` with a
-`package_path` assignment, and includes that file in `filesystem.read`. Adapter
-runtime files do not need duplicate entries in the contract's filesystem policy.
+environment assignments. It sets `OPEN_CONTRACT_LANGUAGE_ENTRYPOINT` with an
+ordinary `name`/`value` assignment and includes that file in `filesystem.read`.
+The variable belongs in the adapter runtime, not the contract manifest. The
+runner checks its final value at runtime against the adapter's declared read
+resources. Adapter runtime files do not need duplicate entries in the contract's
+filesystem policy.
 
 Run the interface tests with `make -C contract-languages/javascript test` from
 the `open-contract` directory. They exercise the importable adapter protocol

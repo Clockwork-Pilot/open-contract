@@ -51,6 +51,10 @@ directory there, and writes LLVM profiles there. The caller supplies that
 directory; the runtime grants it as writable. No package-local build directory
 is required in the contract manifest.
 
+The runtime policy sets `OPEN_CONTRACT_LANGUAGE_ENTRYPOINT` to `src/lib.rs` so
+the runner can validate the selected adapter's declared readable resource. The
+contract's executable is still selected by its own `execution.command`.
+
 When used outside the runner, the adapter also accepts `LLVM_PROFDATA` and
 `LLVM_COV`, falling back to tools on `PATH`. They must match the compiler's LLVM
 version. Set `OPEN_CONTRACT_WORKDIR` to an existing writable directory for

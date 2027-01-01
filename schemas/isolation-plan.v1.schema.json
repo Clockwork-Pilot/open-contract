@@ -1,0 +1,179 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://open-contracts.dev/schemas/isolation-plan.v1.schema.json",
+  "title": "Open Contract show-isolation-plan report v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format_version", "backend", "manifest", "policy_layers"],
+  "properties": {
+    "format_version": {"const": 1},
+    "backend": {"$ref": "#/$defs/backend"},
+    "manifest": {"$ref": "#/$defs/manifest"},
+    "policy_layers": {"$ref": "#/$defs/policyLayers"}
+  },
+  "$defs": {
+    "backend": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["requested", "selected"],
+      "properties": {
+        "requested": {"type": "string"},
+        "selected": {"type": "string"}
+      }
+    },
+    "manifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "version", "name", "datasets", "implementation", "filesystem"],
+      "properties": {
+        "path": {"type": "string", "minLength": 1},
+        "version": {"const": "1"},
+        "name": {"type": "string", "minLength": 1},
+        "datasets": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "oneOf": [
+              {"type": "string", "minLength": 1},
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["path"],
+                "properties": {
+                  "path": {"type": "string", "minLength": 1},
+                  "schema": {"type": "string", "minLength": 1}
+                }
+              }
+            ]
+          }
+        },
+        "implementation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["sources"],
+          "properties": {
+            "sources": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+            "interface": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}
+          }
+        },
+        "minimum_coverage_percent": {"type": "number", "minimum": 0, "maximum": 100},
+        "metadata": {"type": "object"},
+        "supplemental_tests": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "nested_contracts": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "directories": {"type": "object", "additionalProperties": {"type": "string", "minLength": 1}},
+        "execution": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["command"],
+          "properties": {
+            "setup": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+            "command": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}
+          }
+        },
+        "environment": {"type": "object", "additionalProperties": {"type": "string"}},
+        "language_adapter": {"type": "string", "minLength": 1},
+      "filesystem": {"$ref": "#/$defs/manifestFilesystem"}
+      }
+    },
+    "policyLayers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["contract-runtime", "isolation-runtime", "language-runtime"],
+      "properties": {
+        "contract-runtime": {"$ref": "#/$defs/contractRuntimeLayer"},
+        "isolation-runtime": {"oneOf": [{"$ref": "#/$defs/runtimeLayer"}, {"type": "null"}]},
+        "language-runtime": {"oneOf": [{"$ref": "#/$defs/runtimeLayer"}, {"type": "null"}]}
+      }
+    },
+    "runtimeLayer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sandbox_policy"],
+      "properties": {
+        "path": {"type": "string", "minLength": 1},
+        "sandbox_policy": {"$ref": "#/$defs/sandboxPolicy"}
+      }
+    },
+    "contractRuntimeLayer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sandbox_policy"],
+      "properties": {
+        "path": {"type": "string", "minLength": 1},
+        "sandbox_policy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["version", "filesystem", "nested_isolations"],
+          "properties": {
+            "version": {"const": 1},
+            "filesystem": {"$ref": "#/$defs/filesystem"},
+            "environment": {"$ref": "#/$defs/environment"},
+            "nested_isolations": {"type": "array", "items": {"$ref": "#/$defs/nestedIsolation"}}
+          }
+        }
+      }
+    },
+    "sandboxPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "filesystem"],
+      "properties": {
+        "version": {"const": 1},
+        "strict": {"type": "boolean"},
+        "filesystem": {"$ref": "#/$defs/filesystem"},
+        "environment": {"$ref": "#/$defs/environment"},
+        "bubblewrap": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {"args": {"type": "array", "items": {"type": "string", "minLength": 1}}}
+        }
+      }
+    },
+    "filesystem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["read", "write"],
+      "properties": {
+        "read": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "write": {"type": "array", "items": {"type": "string", "minLength": 1}}
+      }
+    },
+    "manifestFilesystem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["read"],
+      "properties": {
+        "read": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "write": {"type": "array", "items": {"type": "string", "minLength": 1}}
+      }
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "inherit": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+        "assignments": {"type": "array", "items": {"$ref": "#/$defs/environmentAssignment"}}
+      }
+    },
+    "environmentAssignment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "value"],
+      "properties": {
+        "name": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"},
+        "value": {"type": "string"}
+      }
+    },
+    "nestedIsolation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "parent_contarct", "filename", "filesystem"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "parent_contarct": {"type": "string", "minLength": 1},
+        "filename": {"type": "string", "minLength": 1},
+        "filesystem": {"$ref": "#/$defs/filesystem"}
+      }
+    }
+  }
+}

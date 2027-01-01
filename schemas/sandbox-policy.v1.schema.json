@@ -57,12 +57,6 @@
       "type": "string",
       "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
     },
-    "packagePath": {
-      "type": "string",
-      "minLength": 1,
-      "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*\\\\).+$",
-      "description": "Path relative to the directory containing the SandboxPolicy document."
-    },
     "filesystemPath": {
       "type": "string",
       "minLength": 1,
@@ -74,17 +68,12 @@
     },
     "environmentAssignment": {
       "type": "object",
-      "required": ["name"],
+      "required": ["name", "value"],
       "additionalProperties": false,
       "properties": {
         "name": {"$ref": "#/$defs/environmentName"},
-        "value": {"type": "string"},
-        "package_path": {"$ref": "#/$defs/packagePath"}
-      },
-      "oneOf": [
-        {"required": ["value"], "not": {"required": ["package_path"]}},
-        {"required": ["package_path"], "not": {"required": ["value"]}}
-      ]
+        "value": {"type": "string"}
+      }
     }
   }
 }

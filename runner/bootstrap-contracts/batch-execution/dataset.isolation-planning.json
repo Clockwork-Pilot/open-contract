@@ -7,7 +7,7 @@
         "operation": "show-isolation-plan",
         "backend": "none",
         "manifest_yaml": "version: '1'\nname: environment-paths\ndatasets: [dataset.json]\nenvironment: {SOURCE_ROOT: src}\nlanguage_adapter: adapter-runtime.yaml\nfilesystem: {read: [dataset.json, '${ADAPTER_SOURCE}/validator.py', public-interface.json], write: []}\nimplementation: {sources: [src], interface: [public-interface.json]}\n",
-        "adapter_runtime_yaml": "version: 1\nfilesystem: {read: [src]}\nenvironment: {assignments: [{name: OPEN_CONTRACT_LANGUAGE_ENTRYPOINT, package_path: src/validator.py}, {name: ADAPTER_SOURCE, value: src}]}\n",
+        "adapter_runtime_yaml": "version: 1\nfilesystem: {read: [src]}\nenvironment: {assignments: [{name: OPEN_CONTRACT_LANGUAGE_ENTRYPOINT, value: src/validator.py}, {name: ADAPTER_SOURCE, value: src}]}\n",
         "isolation_path_options": {
           "read": [],
           "write": []

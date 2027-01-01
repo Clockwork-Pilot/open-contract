@@ -4,6 +4,13 @@
 `sandbox-policy.v1.schema.json` defines the shared runtime policy used by both
 backend runtime YAML files and the policy referenced by a contract's existing
 `language_adapter` field.
+`isolation-plan.v1.schema.json` defines the report model emitted by
+`show-isolation-plan`; JSON and plain-text renderers use the same model.
+
+SandboxPolicy environment assignments contain exactly `name` and `value`.
+Explicitly inherited host variables are listed separately in `environment.inherit`.
+Adapter entrypoint configuration belongs in the adapter runtime policy, and the
+runner validates the final entrypoint environment value at runtime.
 
 The manifest may include an optional top-level `metadata` object for
 consumer-owned JSON-compatible values. Open Contract preserves this data on

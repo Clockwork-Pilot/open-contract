@@ -8,6 +8,8 @@ filesystem:
 environment:
   inherit: [OPEN_CONTRACT_WORKDIR, RUSTUP_HOME, LLVM_PROFDATA, LLVM_COV, RUSTC]
   assignments:
+    - name: OPEN_CONTRACT_LANGUAGE_ENTRYPOINT
+      value: src/lib.rs
     - name: CARGO_HOME
       value: ${OPEN_CONTRACT_WORKDIR}/cargo-home
     - name: CARGO_TARGET_DIR

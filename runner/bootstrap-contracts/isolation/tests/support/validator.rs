@@ -544,7 +544,7 @@ fn exercise_language_adapter_runtime_manifest(expected: &Value) -> Result<(), St
     let runtime_manifest = adapter.join("runtime.yaml");
     let adapter_root = adapter.canonicalize().map_err(|error| error.to_string())?;
     let valid_runtime = format!(
-        "version: 1\nfilesystem: {{read: [{}, helper.py]}}\nenvironment: {{assignments: [{{name: OPEN_CONTRACT_LANGUAGE_ENTRYPOINT, package_path: helper.py}}, {{name: OPEN_CONTRACT_LANGUAGE_RUNTIME_MARKER, value: loaded}}, {{name: OPEN_CONTRACT_LANGUAGE_RUNTIME_FILE, package_path: helper.py}}]}}\n",
+        "version: 1\nfilesystem: {{read: [{}, helper.py]}}\nenvironment: {{assignments: [{{name: OPEN_CONTRACT_LANGUAGE_ENTRYPOINT, value: helper.py}}, {{name: OPEN_CONTRACT_LANGUAGE_RUNTIME_MARKER, value: loaded}}, {{name: OPEN_CONTRACT_LANGUAGE_RUNTIME_FILE, value: helper.py}}]}}\n",
         adapter_root.display()
     );
     write(&runtime_manifest, &valid_runtime)?;
@@ -567,16 +567,13 @@ fn exercise_language_adapter_runtime_manifest(expected: &Value) -> Result<(), St
                 "OPEN_CONTRACT_LANGUAGE_ENTRYPOINT={}",
                 adapter.join("helper.py").display()
             ))
-            && stdout.contains(&format!(
-                "OPEN_CONTRACT_LANGUAGE_RUNTIME_FILE={}",
-                adapter.join("helper.py").display()
-            )),
+            && stdout.contains("OPEN_CONTRACT_LANGUAGE_RUNTIME_FILE=helper.py"),
         "language adapter entrypoint, files, or environment were not applied"
     );
 
     write(
         &runtime_manifest,
-        "version: 1\nstrict: false\nfilesystem: {read: [helper.py, optional.py]}\n",
+        "version: 1\nstrict: false\nfilesystem: {read: [helper.py, optional.py]}\nenvironment: {assignments: [{name: OPEN_CONTRACT_LANGUAGE_ENTRYPOINT, value: helper.py}]}\n",
     )?;
     tree.plan_command_at(Backend::None, &tree.root, &["true".into()])
         .map_err(|error| format!("non-strict adapter policy rejected a missing path: {error}"))?;
@@ -637,9 +634,13 @@ fn exercise_language_adapter_runtime_manifest(expected: &Value) -> Result<(), St
             "version: 1\nfilesystem: {read: [missing.py]}\n",
             "is unavailable",
         )?;
-        expect_error("version: 1\nfilesystem: {read: [helper.py]}\nenvironment: {assignments: [{name: OPEN_CONTRACT_LANGUAGE_ENTRYPOINT, package_path: missing.py}]}\n", "is unavailable")?;
-        expect_error("version: 1\nfilesystem: {read: [helper.py]}\nenvironment: {assignments: [{name: OPEN_CONTRACT_LANGUAGE_ENTRYPOINT, package_path: other.py}]}\n", "outside filesystem.read")?;
-        expect_error("version: 1\nfilesystem: {read: [helper.py]}\nenvironment: {assignments: [{name: INVALID}] }\n", "must define exactly one of value or package_path")?;
+        expect_error(
+            "version: 1\nfilesystem: {read: [helper.py]}\n",
+            "requires environment variable OPEN_CONTRACT_LANGUAGE_ENTRYPOINT",
+        )?;
+        expect_error("version: 1\nfilesystem: {read: [helper.py]}\nenvironment: {assignments: [{name: OPEN_CONTRACT_LANGUAGE_ENTRYPOINT, value: missing.py}]}\n", "is unavailable")?;
+        expect_error("version: 1\nfilesystem: {read: [helper.py]}\nenvironment: {assignments: [{name: OPEN_CONTRACT_LANGUAGE_ENTRYPOINT, value: other.py}]}\n", "outside SandboxPolicy filesystem.read")?;
+        expect_error("version: 1\nfilesystem: {read: [helper.py]}\nenvironment: {assignments: [{name: INVALID}] }\n", "missing field `value`")?;
 
         #[cfg(unix)]
         {
@@ -651,7 +652,7 @@ fn exercise_language_adapter_runtime_manifest(expected: &Value) -> Result<(), St
             )
             .map_err(|error| error.to_string())?;
             expect_error(
-                "version: 1\nfilesystem: {read: [.]}\nenvironment: {assignments: [{name: TOOL, package_path: escape.py}]}\n",
+                "version: 1\nfilesystem: {read: [.] }\nenvironment: {assignments: [{name: OPEN_CONTRACT_LANGUAGE_ENTRYPOINT, value: escape.py}]}\n",
                 "escapes its package",
             )?;
             expect_error(
@@ -770,32 +771,47 @@ fn check_runtime_environment_resolution(input: &Value, expected: &Value) -> Resu
         Some(&adapter_manifest),
         &environment,
     );
-    let manifest_path = runner_isolation::resolve_manifest_environment(
-        Backend::Landlock,
-        Some(runtime.path()),
-        Some(&adapter_manifest),
-        &environment,
-    )
-    .and_then(|environment| {
-        runner_isolation::expand_manifest_value(
-            "${ADAPTER_ENTRY}",
+    let manifest_value = if expected["resolved_manifest_value"].as_str().is_some() {
+        let resolved_environment = runner_isolation::resolve_manifest_environment(
+            Backend::Landlock,
+            Some(runtime.path()),
+            Some(&adapter_manifest),
             &environment,
-            "fixture manifest path",
+        )?;
+        Some(runner_isolation::expand_manifest_value(
+            "${ADAPTER_ENTRY}",
+            &resolved_environment,
+            "fixture environment value",
+        )?)
+    } else {
+        None
+    };
+    let overridden_environment = if let Some(name) = expected["overridden_environment_value"].as_str() {
+        let mut overridden = environment.clone();
+        overridden.insert(name.to_owned(), "contract-path-override".to_owned());
+        Some(runner_isolation::resolve_manifest_environment(
+            Backend::Landlock,
+            Some(runtime.path()),
+            Some(&adapter_manifest),
+            &overridden,
+        )?)
+    } else {
+        None
+    };
+    let manifest_resolution_error = if expected["resolve_manifest_error_contains"].as_str().is_some() {
+        Some(
+            runner_isolation::resolve_manifest_environment(
+                Backend::Landlock,
+                Some(runtime.path()),
+                Some(&adapter_manifest),
+                &environment,
+            )
+            .err()
+            .ok_or_else(|| "expected manifest environment resolution to fail".to_owned())?,
         )
-    });
-    let overridden_environment_path =
-        expected["overridden_environment_path"]
-            .as_str()
-            .map(|name| {
-                let mut overridden = environment.clone();
-                overridden.insert(name.to_owned(), "contract-path-override".to_owned());
-                runner_isolation::resolve_manifest_environment(
-                    Backend::Landlock,
-                    Some(runtime.path()),
-                    Some(&adapter_manifest),
-                    &overridden,
-                )
-            });
+    } else {
+        None
+    };
     match prior {
         Some(value) => std::env::set_var(external_name, value),
         None => std::env::remove_var(external_name),
@@ -808,6 +824,15 @@ fn check_runtime_environment_resolution(input: &Value, expected: &Value) -> Resu
             error.contains(needle),
             "unexpected runtime environment error: {error}"
         );
+        if let Some(manifest_needle) = expected["resolve_manifest_error_contains"].as_str() {
+            let manifest_error = manifest_resolution_error
+                .as_deref()
+                .ok_or("manifest environment error was not captured")?;
+            ensure!(
+                manifest_error.contains(manifest_needle),
+                "unexpected manifest environment error: {manifest_error}"
+            );
+        }
         return Ok(());
     }
     let (command, resolved) = result?;
@@ -841,23 +866,19 @@ fn check_runtime_environment_resolution(input: &Value, expected: &Value) -> Resu
             "resolved environment path {name} is not an existing absolute file"
         );
     }
-    if let Some(suffix) = expected["manifest_path_suffix"].as_str() {
-        let value = manifest_path?;
+    if let Some(value) = expected["resolved_manifest_value"].as_str() {
         ensure!(
-            Path::new(&value).is_absolute()
-                && Path::new(&value).is_file()
-                && value.ends_with(suffix),
-            "manifest path expansion did not preserve the adapter path"
+            manifest_value.as_deref() == Some(value),
+            "generic assignment value was unexpectedly treated as a package path"
         );
     }
-    if let Some(name) = expected["overridden_environment_path"].as_str() {
-        let resolved =
-            overridden_environment_path.ok_or("overridden environment path was not resolved")??;
+    if let Some(name) = expected["overridden_environment_value"].as_str() {
+        let resolved = overridden_environment
+            .as_ref()
+            .ok_or("overridden environment value was not resolved")?;
         ensure!(
-            resolved
-                .get(name)
-                .is_some_and(|value| value == "contract-path-override"),
-            "contract environment did not override the adapter environment path"
+            resolved.get(name).is_some_and(|value| value == "contract-path-override"),
+            "contract environment did not override the adapter environment value"
         );
     }
     Ok(())

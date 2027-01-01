@@ -89,10 +89,10 @@ manifests, must have a filename whose stem contains an exact dot-delimited
 `show-isolation-plan` remains a read-only inspection command and accepts any
 root manifest filename.
 
-## Inspect an isolation plan as JSON
+## Inspect an isolation plan
 
-`show-isolation-plan` prints the existing readable plan by default. Pass
-`--format json` to get the same evaluation as structured JSON:
+`show-isolation-plan` prints the report as plain text by default. Pass
+`--format json` to render the same report model as JSON:
 
 ```sh
 cargo run --manifest-path runner/rust/Cargo.toml -- \
@@ -100,11 +100,11 @@ cargo run --manifest-path runner/rust/Cargo.toml -- \
   --format json
 ```
 
-The JSON has `format_version`, the requested and selected backend, the root
-manifest in its declared Open Contract shape (with its source `path`), the
-applied isolation and language runtime policies, and `effective_isolation`
-entries for each reachable contract. Direct nested contracts contribute their
-declared implementation sources and interfaces to their parent's entry;
-their own private files remain in their own entry. The `nested_isolations`
-relationship list appears once under `policy_layers.contract-runtime` and is
-report data, not a SandboxPolicy field.
+Both formats follow [`schemas/isolation-plan.v1.schema.json`](../../../schemas/isolation-plan.v1.schema.json).
+The report contains `format_version`, the requested and selected backend, the
+root manifest with its source `path`, and the `contract-runtime`,
+`isolation-runtime`, and `language-runtime` policy layers. Each direct nested
+contract is listed under `policy_layers.contract-runtime.sandbox_policy.nested_isolations`
+with its manifest filename and the implementation source and interface paths it
+contributes to that parent. It does not expose the child’s private files or
+transitively combine child grants.

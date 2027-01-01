@@ -54,7 +54,7 @@
         "success": true
       },
       "predicate": "contains(.stdout, 'parent-directory-grant')",
-      "coverage_fingerprint": "9079d771706986fefa331638c92bdead"
+      "coverage_fingerprint": "16194dc2966289ebb887f80d872785f2"
     },
     {
       "id": "nested-child-reads-parent-directory-landlock",
@@ -83,7 +83,7 @@
         "success": true
       },
       "predicate": "contains(.stdout, 'parent-directory-grant')",
-      "coverage_fingerprint": "5260d151e0ea7d5b62fe87d6c040d72f"
+      "coverage_fingerprint": "3d2710de5cf0928192524cf717f7c72b"
     },
     {
       "id": "nested-child-parent-directory-is-mounted-bwrap",
@@ -112,7 +112,7 @@
         "success": true
       },
       "predicate": "contains(.stdout, '--ro-bind') AND contains(.stdout, 'shared-data')",
-      "coverage_fingerprint": "84154fad0bfe19c9511deb51dc6868b5"
+      "coverage_fingerprint": "7a39ed9832c3ea262d2e09075f313530"
     },
     {
       "id": "nested-child-writes-parent-directory-tempdir",
@@ -144,7 +144,7 @@
         "success": true
       },
       "predicate": "contains(.stdout, 'nested-write-grant')",
-      "coverage_fingerprint": "11d7b86179a065357953ea7b6f417d77"
+      "coverage_fingerprint": "6de1beb7d593b0147219d6867e3ee05c"
     },
     {
       "id": "nested-child-writes-parent-directory-landlock",
@@ -176,7 +176,7 @@
         "success": true
       },
       "predicate": "contains(.stdout, 'nested-write-grant')",
-      "coverage_fingerprint": "6d0ea65657da1bc59f3995ef6a0b834e"
+      "coverage_fingerprint": "6d1076c253a63a6ae369d5fcf76b2320"
     },
     {
       "id": "nested-child-parent-write-directory-is-mounted-bwrap",
@@ -208,7 +208,7 @@
         "success": true
       },
       "predicate": "contains(.stdout, '--bind') AND contains(.stdout, 'shared-output')",
-      "coverage_fingerprint": "106c7428befb4b479bd80ff0877f0c5c"
+      "coverage_fingerprint": "8e24b7869db50f83dc4dd6d95694368e"
     },
     {
       "id": "nested-child-tempdir-rejects-absolute-read-outside-tree",

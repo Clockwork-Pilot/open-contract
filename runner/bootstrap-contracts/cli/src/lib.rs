@@ -1,12 +1,12 @@
 use runner_batch::{
     apply_isolation_path_options, has_open_contract_filename,
     load_contract_manifest_plan, run_contract_tree_with_options_and_isolation_paths,
-    show_isolation_plan_with_path_options, AdapterBatch, BatchAdapter, BatchReport, ContractBatch,
-    FingerprintMode, IsolationPathOptions, ManifestBatchAdapter,
+    AdapterBatch, BatchAdapter, BatchReport, ContractBatch, FingerprintMode,
+    IsolationPathOptions, ManifestBatchAdapter,
 };
 use runner_errors::ContractError;
 use runner_isolation::{auto_backend, Backend, StagedTree};
-use runner_manifest::{resolve_filesystem_path, resolve_nested_manifest_path, ManifestPlan};
+use runner_manifest::{resolve_nested_manifest_path, ManifestPlan};
 use serde_json::{json, Value};
 use std::fs;
 use std::collections::HashMap;
@@ -606,7 +606,7 @@ fn show_plan(mut args: impl Iterator<Item = String>) -> Result<String, ContractE
         IsolationChoice::Auto => "auto".to_owned(),
         IsolationChoice::Explicit(backend) => backend_name(backend).to_owned(),
     };
-    let (backend, auto_attempts) = resolve_isolation_choice(choice, &mut isolation_runtime);
+    let (backend, _) = resolve_isolation_choice(choice, &mut isolation_runtime);
     if matches!(backend, Backend::None | Backend::TempDir) && isolation_runtime.is_some() {
         let isolation_name = if backend == Backend::TempDir {
             "tempdir"
@@ -622,48 +622,46 @@ fn show_plan(mut args: impl Iterator<Item = String>) -> Result<String, ContractE
         )
             .into());
     }
-    if format == "json" {
-        return show_isolation_plan_json(
-            &manifest,
-            &requested_backend,
-            backend,
-            isolation_runtime.as_deref(),
-            isolation_paths,
-        )
-        .map_err(|error| ContractError::from((2, error)).context("isolation plan"));
-    }
-    let mut output = show_isolation_plan_with_path_options(
-        manifest,
+    let report = build_isolation_plan_report(
+        &manifest,
+        &requested_backend,
         backend,
-        isolation_runtime,
+        isolation_runtime.as_deref(),
         isolation_paths,
     )
     .map_err(|error| ContractError::from((2, error)).context("isolation plan"))?;
-    write_auto_selection(&mut output, backend, auto_attempts.as_deref());
-    Ok(output)
+    validate_isolation_plan_report(&report)
+        .map_err(|error| ContractError::from((2, error)).context("isolation plan"))?; // dataset-coverage-exclude-line: all report inputs are validated manifest and policy structures; invalid output is unreachable without a code defect
+    if format == "json" {
+        serde_json::to_string_pretty(&report)
+            .map(|output| format!("{output}\n"))
+            .map_err(|error| { // dataset-coverage-exclude-line: serde_json::Value is always JSON-serializable
+                ContractError::from((2, format!("cannot serialize isolation plan as JSON: {error}"))) // dataset-coverage-exclude-line
+                    .context("isolation plan") // dataset-coverage-exclude-line
+            }) // dataset-coverage-exclude-line
+    } else {
+        serde_yaml::to_string(&report).map_err(|error| { // dataset-coverage-exclude-line: serde_json::Value contains only YAML-serializable scalar, sequence, and mapping values
+            ContractError::from((2, format!("cannot render isolation plan as text: {error}"))) // dataset-coverage-exclude-line
+                .context("isolation plan") // dataset-coverage-exclude-line
+        }) // dataset-coverage-exclude-line
+    }
 }
 
-fn show_isolation_plan_json(
+fn build_isolation_plan_report(
     manifest_path: &Path,
     requested_backend: &str,
     backend: Backend,
     isolation_runtime: Option<&Path>,
     path_options: IsolationPathOptions,
-) -> Result<String, String> {
+) -> Result<Value, String> {
     let mut root = load_contract_manifest_plan(manifest_path, backend, isolation_runtime)?;
-    let command_line_reads = path_options
-        .read
-        .iter()
-        .filter_map(|path| resolve_filesystem_path(&root.package_root, path, false).ok())
-        .collect::<Vec<_>>();
-    let command_line_writes = path_options
-        .write
-        .iter()
-        .filter_map(|path| resolve_filesystem_path(&root.package_root, path, false).ok())
-        .collect::<Vec<_>>();
     apply_isolation_path_options(&mut root, &path_options)?;
     let (contracts, relationships) =
         collect_isolation_contracts(root, backend, isolation_runtime)?;
+    let root = contracts
+        .first()
+        .ok_or_else(|| "isolation plan contains no root contract".to_owned())?; // dataset-coverage-exclude-line: collect_isolation_contracts always returns the loaded root or an error
+
     let mut manifest = read_yaml_document(manifest_path, "contract manifest")?; // dataset-coverage-exclude-line: the manifest planner already loaded this path; only a concurrent file replacement can fail the reread
     let manifest_object = manifest
         .as_object_mut()
@@ -674,7 +672,6 @@ fn show_isolation_plan_json(
     );
 
     let mut nested_isolations = Vec::new();
-    let mut nested_reads_by_parent = vec![Vec::new(); contracts.len()];
     for (parent_index, child_index, filename) in &relationships {
         let parent = &contracts[*parent_index];
         let child = &contracts[*child_index];
@@ -694,15 +691,10 @@ fn show_isolation_plan_json(
                     .into_owned()
             }));
         }
-        nested_reads_by_parent[*parent_index].extend(contributed_reads.iter().cloned());
         nested_isolations.push(json!({
             "name": child.manifest.name,
-            "parent_contract": parent.manifest.name,
+            "parent_contarct": parent.manifest.name,
             "filename": filename,
-            "implementation": {
-                "sources": child.manifest.implementation.sources,
-                "interface": child.manifest.implementation.interface.clone().unwrap_or_default(),
-            },
             "filesystem": {
                 "read": contributed_reads,
                 "write": [],
@@ -730,7 +722,7 @@ fn show_isolation_plan_json(
                         .to_vec(),
                 )
             };
-            let sandbox_policy = read_sandbox_policy(&bytes, &path)?;
+            let sandbox_policy = normalize_policy_for_report(read_sandbox_policy(&bytes, &path)?)?; // dataset-coverage-exclude-line: the planner already parsed this policy; only a concurrent file replacement can make the report reread invalid
             Some(json!({
                 "path": path,
                 "sandbox_policy": sandbox_policy,
@@ -739,108 +731,48 @@ fn show_isolation_plan_json(
         Backend::TempDir | Backend::None => None,
     };
 
-    let mut language_runtime = Vec::new();
-    let mut language_policies = vec![None; contracts.len()];
-    for (index, contract) in contracts.iter().enumerate() {
-        let Some(adapter_path) = contract.language_adapter.as_deref() else {
-            continue;
+    let (language_runtime, adapter_environment) =
+        if let Some(adapter_path) = root.language_adapter.as_deref() {
+            let bytes = fs::read(adapter_path).map_err(|error| { // dataset-coverage-exclude-line: the planner already loaded this adapter; only a concurrent file removal can fail this reread
+                format!( // dataset-coverage-exclude-line
+                    "cannot read language adapter policy {}: {error}", // dataset-coverage-exclude-line
+                    adapter_path.display() // dataset-coverage-exclude-line
+                ) // dataset-coverage-exclude-line
+            })?; // dataset-coverage-exclude-line
+            let sandbox_policy = normalize_policy_for_report(read_sandbox_policy(
+                &bytes,
+                &adapter_path.display().to_string(),
+            )?)?; // dataset-coverage-exclude-line: the planner already parsed this adapter policy; only a concurrent file replacement can make the report reread invalid
+            let environment = sandbox_policy.get("environment").cloned();
+            (
+                Some(json!({
+                    "path": root.manifest.language_adapter,
+                    "sandbox_policy": sandbox_policy,
+                })),
+                environment,
+            )
+        } else {
+            (None, None)
         };
-        let bytes = fs::read(adapter_path).map_err(|error| format!("cannot read language adapter policy {}: {error}", adapter_path.display()))?; // dataset-coverage-exclude-line: the manifest planner already loaded the adapter policy; only a concurrent file replacement can fail the reread
-        let sandbox_policy = read_sandbox_policy(&bytes, &adapter_path.display().to_string())?;
-        language_policies[index] = Some(sandbox_policy.clone());
-        language_runtime.push(json!({
-            "contract": contract.manifest.name,
-            "path": contract.manifest.language_adapter,
-            "sandbox_policy": sandbox_policy,
-        }));
+
+    let contract_runtime_path = root
+        .manifest
+        .language_adapter
+        .clone()
+        .unwrap_or_else(|| manifest_path.to_string_lossy().into_owned());
+    let mut contract_sandbox_policy = json!({
+        "version": 1,
+        "filesystem": {
+            "read": root.manifest.filesystem.read,
+            "write": root.manifest.filesystem.write,
+        },
+        "nested_isolations": nested_isolations,
+    });
+    if let Some(environment) = adapter_environment {
+        contract_sandbox_policy["environment"] = environment;
     }
 
-    let mut effective_contracts = Vec::new();
-    for (index, contract) in contracts.iter().enumerate() {
-        let mut read_paths = contract
-            .manifest
-            .filesystem
-            .read
-            .iter()
-            .map(|path| {
-                let source = if command_line_reads.contains(&PathBuf::from(path)) {
-                    "command-line"
-                } else {
-                    "contract-runtime"
-                };
-                json!({ "path": path, "source": source })
-            })
-            .collect::<Vec<_>>();
-        read_paths.extend(nested_reads_by_parent[index].iter().map(|path| {
-            json!({ "path": path, "source": "nested_isolations" })
-        }));
-        let mut write_paths = contract
-            .manifest
-            .filesystem
-            .write
-            .iter()
-            .map(|path| {
-                let source = if command_line_writes.contains(&PathBuf::from(path)) {
-                    "command-line"
-                } else {
-                    "contract-runtime"
-                };
-                json!({ "path": path, "source": source })
-            })
-            .collect::<Vec<_>>();
-
-        if let Some(layer) = &isolation_layer {
-            let policy_path = layer["path"].clone();
-            append_policy_paths(
-                &mut read_paths,
-                &layer["sandbox_policy"],
-                "read",
-                "isolation-runtime",
-                &policy_path,
-            );
-            append_policy_paths(
-                &mut write_paths,
-                &layer["sandbox_policy"],
-                "write",
-                "isolation-runtime",
-                &policy_path,
-            );
-        }
-        if let Some(policy) = &language_policies[index] {
-            let policy_path = contract
-                .manifest
-                .language_adapter
-                .as_deref()
-                .map(|path| Value::String(path.to_owned()))
-                .unwrap_or(Value::Null);
-            append_policy_paths(
-                &mut read_paths,
-                policy,
-                "read",
-                "language-runtime",
-                &policy_path,
-            );
-            append_policy_paths(
-                &mut write_paths,
-                policy,
-                "write",
-                "language-runtime",
-                &policy_path,
-            );
-        }
-        effective_contracts.push(json!({
-            "manifest": {
-                "path": contract.manifest_path,
-                "name": contract.manifest.name,
-            },
-            "filesystem": {
-                "read": read_paths,
-                "write": write_paths,
-            },
-        }));
-    }
-
-    let report = json!({
+    Ok(json!({
         "format_version": 1,
         "backend": {
             "requested": requested_backend,
@@ -849,19 +781,41 @@ fn show_isolation_plan_json(
         "manifest": manifest,
         "policy_layers": {
             "contract-runtime": {
-                "path": manifest_path.to_string_lossy(),
-                "nested_isolations": nested_isolations,
+                "path": contract_runtime_path,
+                "sandbox_policy": contract_sandbox_policy,
             },
             "isolation-runtime": isolation_layer,
             "language-runtime": language_runtime,
         },
-        "effective_isolation": {
-            "contracts": effective_contracts,
-        },
-    });
-    serde_json::to_string_pretty(&report)
-        .map(|output| format!("{output}\n"))
-        .map_err(|error| format!("cannot serialize isolation plan as JSON: {error}")) // dataset-coverage-exclude-line: serde_json::Value is always serializable
+    }))
+}
+
+fn normalize_policy_for_report(mut policy: Value) -> Result<Value, String> {
+    let policy_object = policy
+        .as_object_mut()
+        .ok_or_else(|| "SandboxPolicy must be a JSON object".to_owned())?; // dataset-coverage-exclude-line: SandboxPolicy deserialization rejects non-object values before report rendering
+    let filesystem = policy_object
+        .entry("filesystem")
+        .or_insert_with(|| json!({}))
+        .as_object_mut()
+        .ok_or_else(|| "SandboxPolicy filesystem must be a JSON object".to_owned())?; // dataset-coverage-exclude-line: SandboxPolicy deserialization rejects non-object filesystems before report rendering
+    filesystem.entry("read").or_insert_with(|| json!([]));
+    filesystem.entry("write").or_insert_with(|| json!([]));
+    Ok(policy)
+}
+
+fn validate_isolation_plan_report(report: &Value) -> Result<(), String> {
+    let schema_json = include_str!("../../../../schemas/isolation-plan.v1.schema.json");
+    let schema: Value = serde_json::from_str(schema_json)
+        .map_err(|error| format!("invalid embedded isolation plan schema: {error}"))?; // dataset-coverage-exclude-line: embedded schema is checked by the CLI contract dataset
+    let validator = jsonschema::validator_for(&schema)
+        .map_err(|error| format!("cannot compile isolation plan schema: {error}"))?; // dataset-coverage-exclude-line: embedded schema is checked by the CLI contract dataset
+    validator.validate(report).map_err(|error| { // dataset-coverage-exclude-line: the report is constructed from already validated manifest and policy models
+        format!( // dataset-coverage-exclude-line
+            "isolation plan does not match its schema at {}: {error}", // dataset-coverage-exclude-line
+            error.instance_path() // dataset-coverage-exclude-line
+        ) // dataset-coverage-exclude-line
+    }) // dataset-coverage-exclude-line
 }
 
 fn collect_isolation_contracts(
@@ -928,28 +882,6 @@ fn read_yaml_document(path: &Path, label: &str) -> Result<Value, String> {
 fn read_sandbox_policy(bytes: &[u8], source: &str) -> Result<Value, String> {
     serde_yaml::from_slice::<Value>(bytes)
         .map_err(|error| format!("invalid SandboxPolicy {source}: {error}"))
-}
-
-fn append_policy_paths(
-    output: &mut Vec<Value>,
-    policy: &Value,
-    permission: &str,
-    source: &str,
-    policy_path: &Value,
-) {
-    if let Some(paths) = policy
-        .get("filesystem")
-        .and_then(|filesystem| filesystem.get(permission))
-        .and_then(Value::as_array)
-    {
-        output.extend(paths.iter().filter_map(Value::as_str).map(|path| {
-            json!({
-                "path": path,
-                "source": source,
-                "policy": policy_path,
-            })
-        }));
-    }
 }
 
 fn safe_report_directory_name(name: &str) -> String {

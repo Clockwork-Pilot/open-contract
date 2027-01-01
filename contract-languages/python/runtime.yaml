@@ -6,4 +6,4 @@ environment:
   inherit: [PYTHONPATH, PYTHON_ENV_PATH]
   assignments:
     - name: OPEN_CONTRACT_LANGUAGE_ENTRYPOINT
-      package_path: src/open_contract_language/batch_adapter.py
+      value: src/open_contract_language/batch_adapter.py

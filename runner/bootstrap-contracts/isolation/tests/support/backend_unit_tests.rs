@@ -115,7 +115,7 @@ fn sandbox_policy_strict_defaults_to_required_and_can_skip_missing_paths() {
     let adapter_manifest = adapter.join("runtime.yaml");
     fs::write(
         &adapter_manifest,
-        "version: 1\nfilesystem: {read: [entry.py, optional.py]}\n",
+        "version: 1\nfilesystem: {read: [entry.py, optional.py]}\nenvironment: {assignments: [{name: OPEN_CONTRACT_LANGUAGE_ENTRYPOINT, value: entry.py}]}\n",
     )
     .expect("write strict adapter policy");
     let adapter_result = crate::backend::plan_command_with_adapter(
@@ -134,7 +134,7 @@ fn sandbox_policy_strict_defaults_to_required_and_can_skip_missing_paths() {
     fs::write(
         &adapter_manifest,
         format!(
-            "version: 1\nstrict: false\nfilesystem: {{read: [{}, entry.py, optional.py]}}\n",
+            "version: 1\nstrict: false\nfilesystem: {{read: [{}, entry.py, optional.py]}}\nenvironment: {{assignments: [{{name: OPEN_CONTRACT_LANGUAGE_ENTRYPOINT, value: entry.py}}]}}\n",
             temporary.path().display()
         ),
     )
@@ -242,7 +242,7 @@ fn sandbox_policy_filesystem_write_paths_are_resolved() {
     let adapter_manifest = adapter.join("runtime.yaml");
     fs::write(
         &adapter_manifest,
-        "version: 1\nfilesystem: {read: [adapter.py], write: [output]}\nenvironment: {assignments: [{name: OPEN_CONTRACT_LANGUAGE_ENTRYPOINT, package_path: adapter.py}]}\n",
+        "version: 1\nfilesystem: {read: [adapter.py], write: [output]}\nenvironment: {assignments: [{name: OPEN_CONTRACT_LANGUAGE_ENTRYPOINT, value: adapter.py}]}\n",
     )
     .expect("write adapter policy");
     let plan = crate::backend::plan_command_with_adapter(

@@ -207,16 +207,44 @@ fn validate(case: &DatasetCase) -> Result<(), String> {
         std::env::set_current_dir(directory.path())
             .map_err(|error| format!("cannot set CLI working directory: {error}"))?;
     }
-    let actual = {
+    let (actual, format_parity) = {
         let _environment = CliEnvironmentGuard::apply(
             input.get("environment"),
             case.setup.as_deref().unwrap_or(case.id.as_str()),
             temporary.as_ref().map(tempfile::TempDir::path),
         )?;
-        crate::execute(&arguments)
+        let actual = crate::execute(&arguments);
+        let format_parity = if input
+            .get("compare_text_json")
+            .and_then(Value::as_bool)
+            .unwrap_or(false)
+        {
+            (|| -> Result<bool, String> {
+                let mut json_arguments = arguments.clone();
+                json_arguments.extend(["--format".into(), "json".into()]);
+                let json = crate::execute(&json_arguments);
+                if actual.exit_code != 0 || json.exit_code != 0 {
+                    return Err(format!(
+                        "text/JSON parity commands failed: text exit {}, JSON exit {}",
+                        actual.exit_code, json.exit_code
+                    ));
+                }
+                let text_report: serde_yaml::Value = serde_yaml::from_str(&actual.stdout)
+                    .map_err(|error| format!("plain-text isolation plan is not YAML: {error}"))?;
+                let text_report = serde_json::to_value(text_report)
+                    .map_err(|error| format!("cannot normalize plain-text report: {error}"))?;
+                let json_report: Value = serde_json::from_str(&json.stdout)
+                    .map_err(|error| format!("JSON isolation plan is invalid: {error}"))?;
+                Ok(text_report == json_report)
+            })()
+        } else {
+            Ok(false)
+        };
+        (actual, format_parity)
     };
     std::env::set_current_dir(original_directory)
         .map_err(|error| format!("cannot restore current directory: {error}"))?;
+    let format_parity = format_parity?;
     let metric_summary = actual
         .stdout
         .lines()
@@ -230,6 +258,13 @@ fn validate(case: &DatasetCase) -> Result<(), String> {
         "stdout": normalized_stdout,
         "stderr": actual.stderr,
     });
+    if input
+        .get("compare_text_json")
+        .and_then(Value::as_bool)
+        .unwrap_or(false)
+    {
+        actual_value["format_parity"] = json!(format_parity);
+    }
     let mut expected = case.expected_value()?.clone();
     if let Some(expected_summary) = expected
         .as_object_mut()
