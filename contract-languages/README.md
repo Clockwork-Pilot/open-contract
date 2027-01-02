@@ -9,6 +9,11 @@ unmarked calls and steps in order;
 adjacent `parallel: true` steps in one case form a concurrent group. They
 return one raw output or error per request, keyed by case and step, plus native
 coverage, normalized `coverage_lines`, and adapter-reported `coverage_entities`.
+Adapters identify the active runtime and coverage collector with an opaque
+`coverage_profile` string. The runner uses that value only to select a matching
+per-case baseline; it does not interpret language or tool names. Adapters should
+change the profile when runtime or collector versions can change normalized
+coverage results.
 Entities carry a relative source path, metric, status, and the location/count
 precision supported by that adapter. The runner validates these payloads against
 `schemas/adapter-coverage.v1.schema.json` before calculating thresholds.

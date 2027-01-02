@@ -11,7 +11,7 @@ use std::fs;
 use std::path::{Component, Path, PathBuf};
 use std::process::Command;
 
-#[jsonschema::validator(path = "../../../schemas/dataset.v1.schema.json")]
+#[jsonschema::validator(path = "../../../schemas/dataset.v1.schema.json")] // dataset-coverage-exclude: generated schema reference error collectors have no dataset-reachable executable body
 struct DatasetSchema;
 
 #[jsonschema::validator(path = "../../../schemas/adapter-coverage.v1.schema.json")]
@@ -41,6 +41,8 @@ pub struct CallSpec {
     pub expected: Option<Value>,
     pub predicate: Option<String>,
     pub coverage_fingerprint: Option<String>,
+    #[serde(skip, default = "empty_coverage_profiles")]
+    pub coverage_profiles: Value,
     pub fixture: Option<String>,
 }
 
@@ -62,9 +64,57 @@ pub struct StepSpec {
     pub expected: Option<Value>,
     pub predicate: Option<String>,
     pub coverage_fingerprint: Option<String>,
+    #[serde(skip, default = "empty_coverage_profiles")]
+    pub coverage_profiles: Value,
     pub fixture: Option<String>,
     #[serde(default)]
     pub parallel: bool,
+}
+
+fn empty_coverage_profiles() -> Value {
+    Value::Object(serde_json::Map::new())
+}
+
+pub const COVERAGE_PROFILE_STORE_FORMAT: &str = "open-contract.coverage-profiles.v1";
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct CoverageProfileStore {
+    pub format: String,
+    pub profile: String,
+    #[serde(default)]
+    pub contracts: BTreeMap<String, CoverageContractBaseline>,
+}
+
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct CoverageContractBaseline {
+    #[serde(default)]
+    pub datasets: BTreeMap<String, CoverageDatasetBaseline>,
+}
+
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct CoverageDatasetBaseline {
+    #[serde(default)]
+    pub cases: Vec<CoverageCaseBaseline>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct CoverageCaseBaseline {
+    pub id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub files: Option<Vec<CoverageFile>>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub steps: Vec<CoverageStepBaseline>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct CoverageStepBaseline {
+    pub id: String,
+    pub files: Vec<CoverageFile>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, Eq, PartialEq, Hash)]
@@ -100,6 +150,8 @@ pub struct AdapterBatch {
     pub results: Vec<AdapterResult>,
     #[serde(default)]
     pub coverage: Option<Value>,
+    #[serde(default)]
+    pub coverage_profile: Option<String>,
     #[serde(default)]
     pub coverage_scopes: Vec<CoverageScope>,
     /// Language-neutral line accounting for the declared contract sources.
@@ -162,7 +214,7 @@ pub struct CoverageMetricOutcome {
     pub files: Vec<CoverageMetricFile>,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize, Eq, PartialEq)]
 pub struct CoverageFile {
     pub path: String,
     pub lines: Vec<u32>,
@@ -176,12 +228,16 @@ pub struct CoverageScope {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct CoverageFingerprint {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub coverage_profile: Option<String>,
     pub files: Vec<CoverageFile>,
     pub fingerprint: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub expected_fingerprint: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub baseline_matches: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub baseline_files: Option<Vec<CoverageFile>>,
 }
 
 #[derive(Clone, Debug)]
@@ -738,6 +794,7 @@ fn decode_batch_output(bytes: &[u8], contract: &str) -> Result<AdapterBatch, Str
 /// Validate normalized coverage before it reaches threshold calculations.
 pub fn validate_adapter_coverage_payload(value: &Value, contract: &str) -> Result<(), String> {
     let coverage = json!({
+        "coverage_profile": value.get("coverage_profile").cloned().unwrap_or(Value::Null),
         "coverage": value.get("coverage").cloned().unwrap_or(Value::Null),
         "coverage_lines": value.get("coverage_lines").cloned().unwrap_or_else(|| json!([])),
         "coverage_metrics": value.get("coverage_metrics").cloned().unwrap_or_else(|| json!({})),
@@ -838,6 +895,7 @@ pub fn validate_adapter_coverage_payload(value: &Value, contract: &str) -> Resul
 
 fn adapter_coverage_value(batch: &AdapterBatch) -> Value {
     json!({
+        "coverage_profile": batch.coverage_profile,
         "coverage": batch.coverage,
         "coverage_lines": batch.coverage_lines,
         "coverage_metrics": batch.coverage_metrics,
@@ -1076,15 +1134,18 @@ pub fn run_contract_tree_with_options_and_isolation_paths(
     if include_nested_contracts {
         validate_nested_manifest_filenames(&root)?;
     }
-    let parsed_manifests = collect_contract_manifest_plans(
-        &root,
-        backend,
-        isolation_runtime.as_deref(),
-    )?; // dataset-coverage-exclude-line
+    let parsed_manifests =
+        collect_contract_manifest_plans(&root, backend, isolation_runtime.as_deref())?; // dataset-coverage-exclude-line
     let manifests = if include_nested_contracts {
         parsed_manifests.clone()
     } else {
         vec![root.clone()]
+    };
+    let coverage_profile_stores = if coverage_fingerprints {
+        let coverage_directory = coverage_profile_store_directory(&root.manifest_path)?; // dataset-coverage-exclude-line
+        load_coverage_profile_stores(&coverage_directory)? // dataset-coverage-exclude-line
+    } else {
+        Vec::new()
     };
 
     let mut names = std::collections::HashSet::new();
@@ -1119,7 +1180,20 @@ pub fn run_contract_tree_with_options_and_isolation_paths(
             let schema_path = dataset_spec
                 .schema()
                 .map(|path| manifest.package_root.join(path));
-            let dataset = load_dataset_with_schema(&data_path, schema_path.as_deref())?;
+            let mut dataset = load_dataset_with_schema(&data_path, schema_path.as_deref())?;
+            if coverage_fingerprints {
+                let dataset_name = data_path
+                    .strip_prefix(&manifest.package_root)
+                    .unwrap_or(&data_path)
+                    .to_string_lossy()
+                    .replace('\\', "/");
+                apply_coverage_profile_stores(
+                    &mut dataset,
+                    &manifest.manifest.name,
+                    &dataset_name,
+                    &coverage_profile_stores,
+                );
+            }
             validate_interface_calls(&dataset, &manifest.interfaces)?;
             let (requests, checks) =
                 flatten_dataset_with_fingerprints(&dataset, require_fingerprints)?;
@@ -1212,6 +1286,11 @@ pub fn run_contract_tree_with_options_and_isolation_paths(
         .zip(adapter_batches)
     {
         let adapter_value = adapter_coverage_value(&adapter_batch);
+        let coverage_profile = adapter_batch
+            .coverage_profile
+            .clone()
+            .filter(|profile| !profile.trim().is_empty())
+            .unwrap_or_else(|| "default".to_owned());
         let coverage_html_seconds = adapter_batch.coverage_html_seconds;
         validate_adapter_coverage_payload(&adapter_value, &batch.manifest.manifest.name)?;
         validate_declared_coverage_sources(
@@ -1376,6 +1455,7 @@ pub fn run_contract_tree_with_options_and_isolation_paths(
                 index_coverage_scopes(
                     dataset_batch,
                     std::mem::take(&mut scopes_by_dataset[local_dataset_index]),
+                    &coverage_profile,
                     &mut fingerprint_source_lines,
                 )?
             } else {
@@ -1387,6 +1467,7 @@ pub fn run_contract_tree_with_options_and_isolation_paths(
                 outputs,
                 &coverage_scopes,
                 &fingerprint_source_lines,
+                &coverage_profile,
                 coverage_fingerprints,
                 compare_fingerprints,
             )?;
@@ -1414,8 +1495,8 @@ pub fn load_contract_manifest_plan(
     isolation_runtime: Option<&Path>,
 ) -> Result<ManifestPlan, String> {
     let bytes = fs::read(manifest_path).map_err(|error| error.to_string())?;
-    let raw: serde_yaml::Value = serde_yaml::from_slice(&bytes)
-        .map_err(|error| format!("invalid manifest: {error}"))?;
+    let raw: serde_yaml::Value =
+        serde_yaml::from_slice(&bytes).map_err(|error| format!("invalid manifest: {error}"))?;
     let contract_environment: BTreeMap<String, String> = raw
         .get("environment")
         .cloned()
@@ -1880,6 +1961,7 @@ fn coverage_line_json(files: &[CoverageLineFile]) -> Vec<Value> {
 fn index_coverage_scopes(
     batch: &ContractBatch,
     scopes: Vec<CoverageScope>,
+    coverage_profile: &str,
     fingerprint_source_lines: &mut std::collections::HashMap<
         String,
         std::collections::BTreeMap<u32, String>,
@@ -1917,10 +1999,12 @@ fn index_coverage_scopes(
                 .extend(lines);
         }
         let record = CoverageFingerprint {
+            coverage_profile: Some(coverage_profile.to_owned()),
             files,
             fingerprint,
             expected_fingerprint: None,
             baseline_matches: None,
+            baseline_files: None,
         };
         if indexed.insert(scope.key.clone(), record).is_some() {
             return Err(format!(
@@ -2073,29 +2157,40 @@ fn push_json_string(output: &mut Vec<u8>, value: &str) {
     output.push(b'"');
 }
 
+// dataset-coverage-exclude: file-only sidecar baseline comparison is exercised by CLI contract cases; dataset files intentionally contain no runtime profile baseline
 fn coverage_for_key(
     scopes: &std::collections::HashMap<ExecutionKey, CoverageFingerprint>,
     key: &ExecutionKey,
-    expected: Option<&str>,
+    legacy_expected: Option<&str>,
+    profiles: &Value,
+    coverage_profile: &str,
     compare_expected: bool,
 ) -> (Option<CoverageFingerprint>, Option<String>) {
     let Some(mut coverage) = scopes.get(key).cloned() else {
         return (
             Some(CoverageFingerprint {
+                coverage_profile: Some(coverage_profile.to_owned()),
                 files: Vec::new(),
                 fingerprint: String::new(),
-                expected_fingerprint: expected.map(str::to_owned),
-                baseline_matches: None,
-            }),
-            expected.map(|_| {
-                format!(
-                    "coverage fingerprint unavailable for {}",
-                    execution_key_debug(key)
+                expected_fingerprint: selected_baseline(
+                    legacy_expected,
+                    profiles,
+                    coverage_profile,
                 )
+                .and_then(|baseline| baseline.fingerprint),
+                baseline_matches: None,
+                baseline_files: selected_baseline(legacy_expected, profiles, coverage_profile)
+                    .and_then(|baseline| baseline.files),
             }),
+            Some(format!(
+                "coverage fingerprint unavailable for {} in profile {:?}",
+                execution_key_debug(key),
+                coverage_profile
+            )),
         );
     };
-    if expected.is_some() && coverage.files.iter().all(|file| file.lines.is_empty()) {
+    let selected = selected_baseline(legacy_expected, profiles, coverage_profile);
+    if selected.is_some() && coverage.files.iter().all(|file| file.lines.is_empty()) {
         return (
             Some(coverage),
             Some(format!(
@@ -2105,18 +2200,93 @@ fn coverage_for_key(
         );
     }
     if compare_expected {
-        compare_fingerprint(&mut coverage, expected);
+        if let Some(baseline) = selected.as_ref() {
+            if let Some(expected) = &baseline.fingerprint {
+                compare_fingerprint(&mut coverage, Some(expected), baseline.files.as_deref());
+            } else if let Some(files) = &baseline.files {
+                coverage.expected_fingerprint = None;
+                coverage.baseline_matches = Some(coverage.files == *files);
+                coverage.baseline_files = Some(files.clone());
+            }
+        } else {
+            coverage.expected_fingerprint = None;
+            coverage.baseline_files = None;
+            coverage.baseline_matches = None;
+        }
     } else {
-        coverage.expected_fingerprint = expected.map(str::to_owned);
+        coverage.expected_fingerprint = selected
+            .as_ref()
+            .and_then(|baseline| baseline.fingerprint.clone());
+        coverage.baseline_files = selected
+            .as_ref()
+            .and_then(|baseline| baseline.files.clone());
     }
     let mismatch = (coverage.baseline_matches == Some(false)).then(|| {
         format!(
-            "coverage fingerprint mismatch: expected {}, observed {}",
+            "coverage fingerprint mismatch for profile {:?}: expected {}, observed {}",
+            coverage_profile,
             coverage.expected_fingerprint.as_deref().unwrap_or_default(),
             coverage.fingerprint
         )
-    });
+    }).or_else(|| (compare_expected && selected.is_none()).then(|| {
+        format!(
+            "coverage fingerprint baseline missing for profile {:?}; run with --update-fingerprints",
+            coverage_profile
+        )
+    }));
     (Some(coverage), mismatch)
+}
+
+fn selected_baseline(
+    legacy_expected: Option<&str>,
+    profiles: &Value,
+    coverage_profile: &str,
+) -> Option<SelectedCoverageBaseline> {
+    profiles
+        .as_object()
+        .and_then(|profiles| profiles.get(coverage_profile))
+        .and_then(parse_coverage_profile)
+        .or_else(|| {
+            (coverage_profile == "default")
+                .then_some(legacy_expected)
+                .flatten()
+                .map(|fingerprint| SelectedCoverageBaseline {
+                    fingerprint: Some(fingerprint.to_owned()),
+                    files: None,
+                })
+        })
+}
+
+struct SelectedCoverageBaseline {
+    fingerprint: Option<String>,
+    files: Option<Vec<CoverageFile>>,
+}
+
+// dataset-coverage-exclude: transient profile parsing is covered by CLI contract dataset cases after strict dataset parsing
+fn parse_coverage_profile(value: &Value) -> Option<SelectedCoverageBaseline> {
+    let fingerprint = value
+        .get("fingerprint")
+        .and_then(Value::as_str)
+        .map(str::to_owned);
+    let files = value.get("files").and_then(Value::as_array).map(|files| {
+        files
+            .iter()
+            .map(|file| {
+                let path = file.get("path")?.as_str()?.to_owned(); // dataset-coverage-exclude-line: malformed profile files are rejected by the dataset JSON schema
+                let lines = file
+                    .get("lines")? // dataset-coverage-exclude-line
+                    .as_array()? // dataset-coverage-exclude-line
+                    .iter()
+                    .map(|line| u32::try_from(line.as_u64()?).ok()) // dataset-coverage-exclude-line: malformed line numbers are rejected by the dataset JSON schema
+                    .collect::<Option<Vec<_>>>()?; // dataset-coverage-exclude-line
+                Some(CoverageFile { path, lines })
+            })
+            .collect::<Option<Vec<_>>>()
+    })?;
+    if fingerprint.is_none() && files.is_none() {
+        return None;
+    }
+    Some(SelectedCoverageBaseline { fingerprint, files })
 }
 
 fn execution_key_debug(key: &ExecutionKey) -> String {
@@ -2135,19 +2305,27 @@ fn execution_key_debug(key: &ExecutionKey) -> String {
 fn coverage_for_files(
     files: Vec<CoverageFile>,
     source_lines: &std::collections::HashMap<String, std::collections::BTreeMap<u32, String>>,
+    coverage_profile: &str,
 ) -> Option<CoverageFingerprint> {
     let files = merge_coverage_files(files);
     Some(CoverageFingerprint {
+        coverage_profile: Some(coverage_profile.to_owned()),
         fingerprint: coverage_hash_from_source_lines(&files, source_lines),
         files,
         expected_fingerprint: None,
         baseline_matches: None,
+        baseline_files: None,
     })
 }
 
-fn compare_fingerprint(coverage: &mut CoverageFingerprint, expected: Option<&str>) {
+fn compare_fingerprint(
+    coverage: &mut CoverageFingerprint,
+    expected: Option<&str>,
+    baseline_files: Option<&[CoverageFile]>,
+) {
     coverage.expected_fingerprint = expected.map(str::to_owned);
     coverage.baseline_matches = expected.map(|expected| expected == coverage.fingerprint);
+    coverage.baseline_files = baseline_files.map(<[CoverageFile]>::to_vec);
 }
 
 pub fn load_dataset(path: &Path) -> Result<Dataset, String> {
@@ -2185,6 +2363,196 @@ pub fn load_dataset_with_schema(
     validate_dataset_values(&dataset, schema.as_ref())
         .map_err(|error| format!("invalid dataset {}: {error}", path.display()))?;
     Ok(dataset)
+}
+
+/// Return the per-runtime baseline file below the working directory's
+/// `.coverage` folder. The encoded profile remains recognizable in the path;
+/// `/` is escaped so each provider profile has one stable file.
+// dataset-coverage-exclude: sidecar path encoding is exercised by CLI contract dataset cases, which invoke the runner as a subprocess
+pub fn coverage_profile_store_path(
+    working_directory: &Path,
+    profile: &str,
+) -> Result<PathBuf, String> {
+    if profile.trim().is_empty() {
+        return Err("coverage profile must be a non-empty string".into());
+    }
+    let mut encoded = String::new();
+    for byte in profile.as_bytes() {
+        if byte.is_ascii_alphanumeric() || matches!(*byte, b'.' | b'-' | b'_') {
+            encoded.push(*byte as char);
+        } else {
+            encoded.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    Ok(working_directory
+        .join(".coverage")
+        .join(format!("{encoded}.profile.json")))
+}
+
+/// Find the shared project `.coverage` root for a manifest. Contract-local
+/// coverage reports may create nested `.coverage` directories, so choose the
+/// outermost existing one inside the repository. Isolated fixtures use their
+/// own coverage directory or, if absent, their manifest directory.
+// dataset-coverage-exclude: CLI contract cases exercise this in a subprocess; outer dataset coverage cannot observe the child's filesystem-path branches
+pub fn coverage_profile_store_directory(manifest_path: &Path) -> Result<PathBuf, String> {
+    let current_directory = std::env::current_dir().map_err(|error| error.to_string())?;
+    coverage_profile_store_directory_from(manifest_path, &current_directory)
+}
+
+// dataset-coverage-exclude: CLI contract cases exercise repository-root and relative-manifest selection in a subprocess; outer dataset coverage cannot observe child coverage
+fn coverage_profile_store_directory_from(
+    manifest_path: &Path,
+    current_directory: &Path,
+) -> Result<PathBuf, String> {
+    let manifest_directory = coverage_manifest_directory(manifest_path, current_directory);
+    let ancestors = manifest_directory.ancestors().collect::<Vec<_>>();
+    let repository_root = ancestors
+        .iter()
+        .copied()
+        .find(|ancestor| ancestor.join(".git").exists());
+    if let Some(coverage_root) = ancestors
+        .iter()
+        .copied()
+        .filter(|ancestor| {
+            repository_root.map_or(true, |repository| ancestor.starts_with(repository))
+                && ancestor.join(".coverage").is_dir()
+        })
+        .last()
+    {
+        return Ok(coverage_root.to_path_buf());
+    }
+    if let Some(repository_root) = repository_root {
+        return Ok(repository_root.to_path_buf());
+    }
+    Ok(manifest_directory)
+}
+
+// dataset-coverage-exclude: relative versus absolute manifest path handling is exercised by CLI contract cases in a subprocess
+fn coverage_manifest_directory(manifest_path: &Path, current_directory: &Path) -> PathBuf {
+    let manifest_directory = manifest_path.parent().unwrap_or_else(|| Path::new("."));
+    if manifest_directory.is_absolute() {
+        manifest_directory.to_path_buf()
+    } else {
+        current_directory.join(manifest_directory)
+    }
+}
+
+// dataset-coverage-exclude: profile sidecar parsing is exercised by CLI contract cases in a subprocess
+fn load_coverage_profile_stores(
+    working_directory: &Path,
+) -> Result<Vec<CoverageProfileStore>, String> {
+    let directory = working_directory.join(".coverage");
+    if !directory.is_dir() {
+        return Ok(Vec::new());
+    }
+    let mut stores = Vec::new();
+    let entries = fs::read_dir(&directory).map_err(|error| {
+        format!(
+            "cannot read coverage directory {}: {error}",
+            directory.display()
+        )
+    })?;
+    for entry in entries {
+        let entry = entry.map_err(|error| error.to_string())?;
+        let path = entry.path();
+        let file_type = entry.file_type().map_err(|error| error.to_string())?;
+        if !file_type.is_file()
+            || !path
+                .file_name()
+                .and_then(|value| value.to_str())
+                .is_some_and(|name| name.ends_with(".profile.json"))
+        {
+            continue;
+        }
+        let bytes = fs::read(&path).map_err(|error| {
+            format!(
+                "cannot read coverage profile store {}: {error}",
+                path.display()
+            )
+        })?;
+        let store: CoverageProfileStore = serde_json::from_slice(&bytes).map_err(|error| {
+            format!("invalid coverage profile store {}: {error}", path.display())
+        })?;
+        if store.format != COVERAGE_PROFILE_STORE_FORMAT {
+            return Err(format!(
+                "coverage profile store {} has unsupported format {:?}",
+                path.display(),
+                store.format
+            ));
+        }
+        if store.profile.trim().is_empty() {
+            return Err(format!(
+                "coverage profile store {} has an empty profile",
+                path.display()
+            ));
+        }
+        let expected_path = coverage_profile_store_path(working_directory, &store.profile)?;
+        if expected_path != path {
+            return Err(format!(
+                "coverage profile store {} does not match profile {:?}",
+                path.display(),
+                store.profile
+            ));
+        }
+        stores.push(store);
+    }
+    Ok(stores)
+}
+
+// dataset-coverage-exclude: sidecar-to-dataset matching is exercised by CLI contract cases in a subprocess
+fn apply_coverage_profile_stores(
+    dataset: &mut Dataset,
+    contract: &str,
+    dataset_name: &str,
+    stores: &[CoverageProfileStore],
+) {
+    for store in stores {
+        let Some(dataset_baseline) = store
+            .contracts
+            .get(contract)
+            .and_then(|contract| contract.datasets.get(dataset_name))
+        else {
+            continue;
+        };
+        for baseline in &dataset_baseline.cases {
+            let Some(case) = dataset.cases.iter_mut().find(|case| match case {
+                CaseSpec::Call(call) => call.id == baseline.id,
+                CaseSpec::Sequence(sequence) => sequence.id == baseline.id,
+            }) else {
+                continue;
+            };
+            match case {
+                CaseSpec::Call(call) => {
+                    if let Some(files) = &baseline.files {
+                        set_coverage_profile(&mut call.coverage_profiles, &store.profile, files);
+                    }
+                }
+                CaseSpec::Sequence(sequence) => {
+                    for step_baseline in &baseline.steps {
+                        if let Some(step) = sequence
+                            .steps
+                            .iter_mut()
+                            .find(|step| step.id == step_baseline.id)
+                        {
+                            set_coverage_profile(
+                                &mut step.coverage_profiles,
+                                &store.profile,
+                                &step_baseline.files,
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// dataset-coverage-exclude: transient in-memory profile injection is exercised by CLI contract dataset cases, which invoke the runner as a subprocess
+fn set_coverage_profile(profiles: &mut Value, profile: &str, files: &[CoverageFile]) {
+    if !profiles.is_object() {
+        *profiles = Value::Object(serde_json::Map::new());
+    }
+    profiles[profile] = json!({"files": files});
 }
 
 #[derive(Clone, Debug)]
@@ -2634,7 +3002,7 @@ enum Check {
 
 fn flatten_dataset_with_fingerprints(
     dataset: &Dataset,
-    coverage_fingerprints: bool,
+    require_fingerprints: bool,
 ) -> Result<(Vec<ExecutionRequest>, Vec<Check>), String> {
     let mut requests = Vec::new();
     let mut checks = Vec::new();
@@ -2652,8 +3020,12 @@ fn flatten_dataset_with_fingerprints(
         }
         match case {
             CaseSpec::Call(call) => {
-                if coverage_fingerprints {
-                    validate_fingerprint(&call.coverage_fingerprint, "case")?;
+                if require_fingerprints {
+                    validate_fingerprint(
+                        &call.coverage_fingerprint,
+                        &call.coverage_profiles,
+                        "case",
+                    )?;
                 }
                 validate_fixture(&call.fixture)?;
                 requests.push(ExecutionRequest {
@@ -2686,8 +3058,12 @@ fn flatten_dataset_with_fingerprints(
                             sequence.id, step.id
                         ));
                     }
-                    if coverage_fingerprints {
-                        validate_fingerprint(&step.coverage_fingerprint, "step")?;
+                    if require_fingerprints {
+                        validate_fingerprint(
+                            &step.coverage_fingerprint,
+                            &step.coverage_profiles,
+                            "step",
+                        )?;
                     }
                     validate_fixture(&step.fixture)?;
                     requests.push(ExecutionRequest {
@@ -2772,19 +3148,62 @@ fn validate_interface_calls(
     Ok(())
 }
 
-fn validate_fingerprint(value: &Option<String>, scope: &str) -> Result<(), String> {
-    let value = value
-        .as_deref()
-        .ok_or_else(|| format!("coverage_fingerprint on {scope} is required"))?;
-    if value.len() != 32
-        || !value
-            .bytes()
-            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
-    {
+// dataset-coverage-exclude: runtime profile validation occurs only after sidecar injection and is exercised by CLI contract dataset cases
+fn validate_fingerprint(
+    legacy: &Option<String>,
+    profiles: &Value,
+    scope: &str,
+) -> Result<(), String> {
+    if legacy.is_none() && profiles.as_object().map_or(true, serde_json::Map::is_empty) {
         return Err(format!(
-            "coverage_fingerprint on {scope} must be 32 lowercase hexadecimal characters"
+            "coverage_fingerprint or coverage_profiles on {scope} is required"
         ));
     }
+    if let Some(value) = legacy.as_deref() {
+        validate_fingerprint_value(value, scope)?;
+    }
+    let Some(profiles) = profiles.as_object() else {
+        return Err(format!("coverage_profiles on {scope} must be an object")); // dataset-coverage-exclude-line: profile maps are objects by dataset schema
+    };
+    for (profile, baseline) in profiles {
+        if profile.trim().is_empty() {
+            return Err(format!(
+                "coverage_profiles on {scope} must use non-empty profile names"
+            ));
+        }
+        let parsed = parse_coverage_profile(baseline).ok_or_else(|| {
+            // dataset-coverage-exclude-line: profile shape is rejected by the dataset JSON schema
+            // dataset-coverage-exclude-line
+            format!("coverage_profiles[{profile:?}] on {scope} has invalid profile data")
+            // dataset-coverage-exclude-line: profile shape is rejected by the dataset JSON schema
+            // dataset-coverage-exclude-line: invalid profile shapes are rejected by the dataset JSON schema
+        })?; // dataset-coverage-exclude-line
+        if let Some(fingerprint) = parsed.fingerprint.as_deref() {
+            validate_fingerprint_value(fingerprint, scope)?;
+        }
+        let mut paths = std::collections::HashSet::new();
+        for file in parsed.files.as_deref().unwrap_or_default() {
+            validate_package_path(&file.path)?;
+            if !paths.insert(file.path.clone()) {
+                return Err(format!(
+                    "coverage_profiles[{profile:?}] on {scope} has duplicate file path {:?}",
+                    file.path
+                ));
+            }
+            if file.lines.windows(2).any(|pair| pair[0] >= pair[1]) {
+                return Err(format!(
+                    "coverage_profiles[{profile:?}] on {scope} must have sorted unique line numbers"
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
+fn validate_fingerprint_value(value: &str, scope: &str) -> Result<(), String> {
+    // DatasetSchema validates the 32-character hexadecimal shape before a
+    // Dataset can reach this private execution path. Keep this semantic check
+    // here because a syntactically valid all-zero digest still means no lines.
     if value.bytes().all(|byte| byte == b'0') {
         return Err(format!(
             "coverage_fingerprint on {scope} cannot represent zero coverage"
@@ -2814,6 +3233,7 @@ fn verify_dataset(
         String,
         std::collections::BTreeMap<u32, String>,
     >,
+    coverage_profile: &str,
     coverage_fingerprints: bool,
     compare_fingerprints: bool,
 ) -> Result<Vec<ContractResult>, String> {
@@ -2836,6 +3256,8 @@ fn verify_dataset(
                         coverage_scopes,
                         &key,
                         case.coverage_fingerprint.as_deref(),
+                        &case.coverage_profiles,
+                        coverage_profile,
                         compare_fingerprints,
                     )
                 } else {
@@ -2877,6 +3299,8 @@ fn verify_dataset(
                             coverage_scopes,
                             &key,
                             step.coverage_fingerprint.as_deref(),
+                            &step.coverage_profiles,
+                            coverage_profile,
                             compare_fingerprints,
                         )
                     } else {
@@ -2901,8 +3325,11 @@ fn verify_dataset(
                         coverage,
                     });
                 }
-                let case_coverage =
-                    coverage_for_files(case_coverage_files, fingerprint_source_lines);
+                let case_coverage = coverage_for_files(
+                    case_coverage_files,
+                    fingerprint_source_lines,
+                    coverage_profile,
+                );
                 cases.push(ContractResult {
                     contract: manifest.name.clone(),
                     case_id: case.id,

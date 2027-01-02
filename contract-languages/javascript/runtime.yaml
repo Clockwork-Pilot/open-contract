@@ -4,7 +4,7 @@ filesystem:
     - package.json
     - src
 environment:
-  inherit: [NODE_BIN]
+  inherit: [PATH]
   assignments:
     - name: OPEN_CONTRACT_LANGUAGE_ENTRYPOINT
       value: src/batch-adapter.cjs

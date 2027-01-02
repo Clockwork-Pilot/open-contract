@@ -377,6 +377,36 @@ fn validate(case: &DatasetCase) -> Result<(), String> {
         };
         actual_value["updated_dataset"] = dataset;
     }
+    if let Some(expected_store) = expected.get("updated_coverage_profile") {
+        let profile = expected_store
+            .get("profile")
+            .and_then(Value::as_str)
+            .ok_or("updated_coverage_profile expectation requires profile")?;
+        let mut encoded_profile = String::new();
+        for byte in profile.as_bytes() {
+            if byte.is_ascii_alphanumeric() || matches!(*byte, b'.' | b'-' | b'_') {
+                encoded_profile.push(*byte as char);
+            } else {
+                encoded_profile.push_str(&format!("%{byte:02X}"));
+            }
+        }
+        let coverage_root = temporary.as_ref().map_or_else(
+            || PathBuf::from("."),
+            |directory| directory.path().to_path_buf(),
+        );
+        let store_path = coverage_root
+            .join(".coverage")
+            .join(format!("{encoded_profile}.profile.json"));
+        let store_bytes = fs::read(&store_path).map_err(|error| {
+            format!(
+                "cannot read updated coverage profile {}: {error}",
+                store_path.display()
+            )
+        })?;
+        let store: Value = serde_json::from_slice(&store_bytes)
+            .map_err(|error| format!("updated coverage profile is not JSON: {error}"))?;
+        actual_value["updated_coverage_profile"] = store;
+    }
     if expected.get("output_file").is_some() {
         let output_arg = arguments
             .windows(2)

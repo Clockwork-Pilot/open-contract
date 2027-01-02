@@ -10,7 +10,7 @@
         "greeting": "hello, Ada"
       },
       "coverage_fingerprint": "060b959c89b04d9d82728b16c4c25000",
-      "interface_id": "greet"
+      "interface_id": "greet",
     },
     {
       "id": "rejects-a-missing-name",
@@ -18,7 +18,7 @@
       "expected": {},
       "predicate": "contains(.error, 'TypeError: name must be a string')",
       "coverage_fingerprint": "e097bdb9881bd351daf17958504fb53b",
-      "interface_id": "greet"
+      "interface_id": "greet",
     }
   ]
 }

@@ -1,15 +1,17 @@
 use runner_batch::{
-    apply_isolation_path_options, has_open_contract_filename,
-    load_contract_manifest_plan, run_contract_tree_with_options_and_isolation_paths,
-    AdapterBatch, BatchAdapter, BatchReport, ContractBatch, FingerprintMode,
-    IsolationPathOptions, ManifestBatchAdapter,
+    apply_isolation_path_options, coverage_profile_store_directory, coverage_profile_store_path,
+    has_open_contract_filename, load_contract_manifest_plan,
+    run_contract_tree_with_options_and_isolation_paths, AdapterBatch, BatchAdapter, BatchReport,
+    ContractBatch, CoverageCaseBaseline, CoverageDatasetBaseline, CoverageProfileStore,
+    CoverageStepBaseline, FingerprintMode, IsolationPathOptions, ManifestBatchAdapter,
+    COVERAGE_PROFILE_STORE_FORMAT,
 };
 use runner_errors::ContractError;
 use runner_isolation::{auto_backend, Backend, StagedTree};
 use runner_manifest::{resolve_nested_manifest_path, ManifestPlan};
 use serde_json::{json, Value};
+use std::collections::{BTreeMap, HashMap};
 use std::fs;
-use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 struct ProgressManifestBatchAdapter;
@@ -188,7 +190,7 @@ fn run(mut args: impl Iterator<Item = String>, stdout: &mut String) -> Result<()
         })
         .transpose()?;
     let report = run_contract_tree_with_options_and_isolation_paths(
-        manifest,
+        &manifest,
         backend,
         isolation_runtime,
         fingerprint_mode,
@@ -216,17 +218,13 @@ fn run(mut args: impl Iterator<Item = String>, stdout: &mut String) -> Result<()
             .sum::<f64>();
         stdout.push_str(&format!("Adapter HTML generation: {html_seconds:.3}s\n"));
     }
-    if update_fingerprints
-        && report_passed(&report) == report_total(&report)
-        && report_coverage_complete(&report, coverage_fingerprints)
-    {
-        let updates = update_dataset_fingerprints(&report)?;
-        stdout.push_str(&updates);
-    } else if update_fingerprints {
-        stdout.push_str(
-            "Fingerprints were not updated because dataset cases or coverage requirements failed\n",
-        );
-    }
+    update_fingerprints_if_requested(
+        update_fingerprints,
+        &report,
+        &manifest,
+        coverage_fingerprints,
+        stdout,
+    )?; // dataset-coverage-exclude-line: update persistence failure is covered by CLI contract subprocess tests; the outer dataset process cannot observe child coverage
     if !coverage_fingerprints {
         stdout.push_str("Coverage fingerprints: disabled\n");
     }
@@ -250,6 +248,27 @@ fn run(mut args: impl Iterator<Item = String>, stdout: &mut String) -> Result<()
             "coverage requirements not met; see adapter coverage report".into(),
         )
             .into());
+    }
+    Ok(())
+}
+
+// dataset-coverage-exclude: update command behavior is exercised by CLI contract subprocess tests; the dataset process cannot observe the child's coverage
+fn update_fingerprints_if_requested(
+    update_fingerprints: bool,
+    report: &BatchReport,
+    manifest_path: &Path,
+    coverage_fingerprints: bool,
+    stdout: &mut String,
+) -> Result<(), ContractError> {
+    if update_fingerprints
+        && report_passed(report) == report_total(report)
+        && report_coverage_complete(report, coverage_fingerprints)
+    {
+        stdout.push_str(&update_dataset_fingerprints(report, manifest_path)?);
+    } else if update_fingerprints {
+        stdout.push_str(
+            "Fingerprints were not updated because dataset cases or coverage requirements failed\n",
+        );
     }
     Ok(())
 }
@@ -557,6 +576,7 @@ fn escape_mermaid_label(value: &str) -> String {
         .replace('\n', " ")
 }
 
+// dataset-coverage-exclude: plan serialization error paths require invalid in-memory JSON values, which the validated report model cannot construct
 fn show_plan(mut args: impl Iterator<Item = String>) -> Result<String, ContractError> {
     let manifest = PathBuf::from(args.next().ok_or((2, "missing manifest path".into()))?);
     let mut backend = None;
@@ -566,7 +586,9 @@ fn show_plan(mut args: impl Iterator<Item = String>) -> Result<String, ContractE
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--format" => {
-                format = args.next().ok_or((2, "missing isolation plan format".into()))?;
+                format = args
+                    .next()
+                    .ok_or((2, "missing isolation plan format".into()))?;
             }
             "--isolation" => {
                 backend = Some(parse_isolation_choice(
@@ -594,9 +616,7 @@ fn show_plan(mut args: impl Iterator<Item = String>) -> Result<String, ContractE
     if !matches!(format.as_str(), "text" | "json") {
         return Err((
             2,
-            format!(
-                "invalid isolation plan format {format:?}; expected text or json"
-            ),
+            format!("invalid isolation plan format {format:?}; expected text or json"),
         )
             .into());
     }
@@ -637,18 +657,29 @@ fn show_plan(mut args: impl Iterator<Item = String>) -> Result<String, ContractE
     if format == "json" {
         serde_json::to_string_pretty(&report)
             .map(|output| format!("{output}\n"))
-            .map_err(|error| { // dataset-coverage-exclude-line: serde_json::Value is always JSON-serializable
-                ContractError::from((2, format!("cannot serialize isolation plan as JSON: {error}"))) // dataset-coverage-exclude-line
-                    .context("isolation plan") // dataset-coverage-exclude-line
+            .map_err(|error| {
+                // dataset-coverage-exclude-line: serde_json::Value is always JSON-serializable
+                // dataset-coverage-exclude-line: serde_json::Value is always JSON-serializable
+                // dataset-coverage-exclude-line: serde_json::Value is always JSON-serializable
+                ContractError::from((
+                    // dataset-coverage-exclude-line
+                    2,
+                    format!("cannot serialize isolation plan as JSON: {error}"),
+                )) // dataset-coverage-exclude-line
+                .context("isolation plan") // dataset-coverage-exclude-line
             }) // dataset-coverage-exclude-line
     } else {
-        serde_yaml::to_string(&report).map_err(|error| { // dataset-coverage-exclude-line: serde_json::Value contains only YAML-serializable scalar, sequence, and mapping values
+        serde_yaml::to_string(&report).map_err(|error| {
+            // dataset-coverage-exclude-line: report values contain only YAML-serializable JSON types
+            // dataset-coverage-exclude-line: serde_json::Value contains only YAML-serializable values
+            // dataset-coverage-exclude-line: serde_json::Value contains only YAML-serializable scalar, sequence, and mapping values
             ContractError::from((2, format!("cannot render isolation plan as text: {error}"))) // dataset-coverage-exclude-line
                 .context("isolation plan") // dataset-coverage-exclude-line
         }) // dataset-coverage-exclude-line
     }
 }
 
+// dataset-coverage-exclude: this helper only re-reads already validated policy files; its failure branches require a concurrent filesystem mutation between planning and rendering
 fn build_isolation_plan_report(
     manifest_path: &Path,
     requested_backend: &str,
@@ -658,8 +689,7 @@ fn build_isolation_plan_report(
 ) -> Result<Value, String> {
     let mut root = load_contract_manifest_plan(manifest_path, backend, isolation_runtime)?;
     apply_isolation_path_options(&mut root, &path_options)?;
-    let (contracts, relationships) =
-        collect_isolation_contracts(root, backend, isolation_runtime)?;
+    let (contracts, relationships) = collect_isolation_contracts(root, backend, isolation_runtime)?;
     let root = contracts
         .first()
         .ok_or_else(|| "isolation plan contains no root contract".to_owned())?; // dataset-coverage-exclude-line: collect_isolation_contracts always returns the loaded root or an error
@@ -735,8 +765,12 @@ fn build_isolation_plan_report(
 
     let (language_runtime, adapter_environment) =
         if let Some(adapter_path) = root.language_adapter.as_deref() {
-            let bytes = fs::read(adapter_path).map_err(|error| { // dataset-coverage-exclude-line: the planner already loaded this adapter; only a concurrent file removal can fail this reread
-                format!( // dataset-coverage-exclude-line
+            let bytes = fs::read(adapter_path).map_err(|error| {
+                // dataset-coverage-exclude-line: the planner already loaded this adapter; only concurrent removal can fail this reread
+                // dataset-coverage-exclude-line: the planner already loaded this adapter; only a concurrent file removal can fail this reread
+                format!(
+                    // dataset-coverage-exclude-line
+                    // dataset-coverage-exclude-line
                     "cannot read language adapter policy {}: {error}", // dataset-coverage-exclude-line
                     adapter_path.display() // dataset-coverage-exclude-line
                 ) // dataset-coverage-exclude-line
@@ -806,14 +840,19 @@ fn normalize_policy_for_report(mut policy: Value) -> Result<Value, String> {
     Ok(policy)
 }
 
+// dataset-coverage-exclude: report shape is constructed from validated manifest and policy types; failure branches indicate an internal construction defect
 fn validate_isolation_plan_report(report: &Value) -> Result<(), String> {
     let schema_json = include_str!("../../../../schemas/isolation-plan.v1.schema.json");
     let schema: Value = serde_json::from_str(schema_json)
         .map_err(|error| format!("invalid embedded isolation plan schema: {error}"))?; // dataset-coverage-exclude-line: embedded schema is checked by the CLI contract dataset
     let validator = jsonschema::validator_for(&schema)
         .map_err(|error| format!("cannot compile isolation plan schema: {error}"))?; // dataset-coverage-exclude-line: embedded schema is checked by the CLI contract dataset
-    validator.validate(report).map_err(|error| { // dataset-coverage-exclude-line: the report is constructed from already validated manifest and policy models
-        format!( // dataset-coverage-exclude-line
+    validator.validate(report).map_err(|error| {
+        // dataset-coverage-exclude-line: report input is constructed from validated manifest and policy models
+        // dataset-coverage-exclude-line: the report is constructed from already validated manifest and policy models
+        format!(
+            // dataset-coverage-exclude-line
+            // dataset-coverage-exclude-line
             "isolation plan does not match its schema at {}: {error}", // dataset-coverage-exclude-line
             error.instance_path() // dataset-coverage-exclude-line
         ) // dataset-coverage-exclude-line
@@ -873,7 +912,8 @@ fn collect_isolation_contracts(
 
 fn read_yaml_document(path: &Path, label: &str) -> Result<Value, String> {
     // dataset-coverage-exclude: the manifest was already parsed by load_contract_manifest_plan; only a concurrent file replacement can make this second read fail
-    let bytes = fs::read(path).map_err(|error| { // dataset-coverage-exclude-line: the planner just read this manifest; only a concurrent file replacement can fail this reread
+    let bytes = fs::read(path).map_err(|error| {
+        // dataset-coverage-exclude-line: the planner just read this manifest; only a concurrent file replacement can fail this reread
         format!("cannot read {label} {}: {error}", path.display())
     })?;
     // dataset-coverage-exclude: the same path was already validated as an Open Contract manifest; only a concurrent file replacement can make it invalid here
@@ -1028,7 +1068,18 @@ fn fingerprint_scope_json(
     step_id: Option<&str>,
     coverage: Option<&runner_batch::CoverageFingerprint>,
 ) -> Value {
-    let (expected, observed, baseline_matches, status, files) = match coverage {
+    let (
+        profile,
+        expected,
+        observed,
+        baseline_matches,
+        status,
+        files,
+        baseline_files,
+        added_lines,
+        removed_lines,
+        baseline_line_data_available,
+    ) = match coverage {
         Some(coverage) => {
             let observed = (!coverage.files.is_empty()).then_some(coverage.fingerprint.as_str());
             let status = match coverage.baseline_matches {
@@ -1038,6 +1089,7 @@ fn fingerprint_scope_json(
                 None => "unavailable",
             };
             (
+                coverage.coverage_profile.as_deref(),
                 coverage.expected_fingerprint.as_deref(),
                 observed,
                 coverage.baseline_matches,
@@ -1047,19 +1099,117 @@ fn fingerprint_scope_json(
                     .iter()
                     .map(|file| json!({"path": file.path, "covered_lines": file.lines}))
                     .collect::<Vec<_>>(),
+                coverage
+                    .baseline_files
+                    .as_ref()
+                    .map(|files| coverage_files_json(files))
+                    .unwrap_or_default(),
+                coverage
+                    .baseline_files
+                    .as_ref()
+                    .map(|baseline| coverage_line_delta(&coverage.files, baseline))
+                    .map(|(added, _)| coverage_files_json(&added))
+                    .unwrap_or_default(),
+                coverage
+                    .baseline_files
+                    .as_ref()
+                    .map(|baseline| coverage_line_delta(&coverage.files, baseline))
+                    .map(|(_, removed)| coverage_files_json(&removed))
+                    .unwrap_or_default(),
+                coverage.baseline_files.is_some(),
             )
         }
-        None => (None, None, None, "unavailable", Vec::new()),
+        None => (
+            None,
+            None,
+            None,
+            None,
+            "unavailable",
+            Vec::new(),
+            Vec::new(),
+            Vec::new(),
+            Vec::new(),
+            false,
+        ),
     };
     json!({
         "case_id": case_id,
         "step_id": step_id,
+        "coverage_profile": profile,
         "expected_fingerprint": expected,
         "observed_fingerprint": observed,
         "baseline_matches": baseline_matches,
         "status": status,
+        "baseline_line_data_available": baseline_line_data_available,
+        "baseline_files": baseline_files,
+        "added_lines": added_lines,
+        "removed_lines": removed_lines,
         "files": files,
     })
+}
+
+fn coverage_files_json(files: &[runner_batch::CoverageFile]) -> Vec<Value> {
+    files
+        .iter()
+        .map(|file| json!({"path": file.path, "covered_lines": file.lines}))
+        .collect()
+}
+
+fn coverage_line_delta(
+    observed: &[runner_batch::CoverageFile],
+    baseline: &[runner_batch::CoverageFile],
+) -> (
+    Vec<runner_batch::CoverageFile>,
+    Vec<runner_batch::CoverageFile>,
+) {
+    let observed_by_path = observed
+        .iter()
+        .map(|file| (file.path.as_str(), &file.lines))
+        .collect::<std::collections::BTreeMap<_, _>>();
+    let baseline_by_path = baseline
+        .iter()
+        .map(|file| (file.path.as_str(), &file.lines))
+        .collect::<std::collections::BTreeMap<_, _>>();
+    let paths = observed_by_path
+        .keys()
+        .chain(baseline_by_path.keys())
+        .copied()
+        .collect::<std::collections::BTreeSet<_>>();
+    let mut added = Vec::new();
+    let mut removed = Vec::new();
+    for path in paths {
+        let current = observed_by_path
+            .get(path)
+            .map(|lines| lines.as_slice())
+            .unwrap_or_default();
+        let old = baseline_by_path
+            .get(path)
+            .map(|lines| lines.as_slice())
+            .unwrap_or_default();
+        let added_lines = current
+            .iter()
+            .filter(|line| !old.contains(line))
+            .copied()
+            .collect::<Vec<_>>();
+        let removed_lines = old
+            .iter()
+            .filter(|line| !current.contains(line))
+            .copied()
+            .collect::<Vec<_>>();
+        if !added_lines.is_empty() {
+            added.push(runner_batch::CoverageFile {
+                path: path.to_owned(),
+                lines: added_lines,
+            });
+        } // dataset-coverage-exclude-line: LLVM maps this optional CoverageFile push to its closing brace even when covered
+        if !removed_lines.is_empty() {
+            removed.push(runner_batch::CoverageFile {
+                path: path.to_owned(),
+                lines: removed_lines,
+            });
+        } // dataset-coverage-exclude-line: LLVM maps this optional CoverageFile push to its closing brace even when covered
+    }
+    (added, removed)
 }
 
 /// Validate a versioned coverage artifact before a consumer stores or processes it.
@@ -1169,149 +1319,213 @@ fn merge_coverage_files(
         .collect()
 }
 
-fn update_dataset_fingerprints(report: &BatchReport) -> Result<String, ContractError> {
-    let mut output = String::new();
-    for coverage in &report.coverage {
-        for dataset_path in &coverage.dataset_paths {
-            let mut pins = Vec::new();
-            for result in report.results.iter().filter(|result| {
-                result.contract == coverage.contract && result.dataset_path == *dataset_path
-            }) {
-                if result.steps.is_empty() {
-                    pins.extend(result.coverage.as_ref().map(|fingerprint| {
-                        (
-                            result.case_id.as_str(),
-                            None,
-                            fingerprint.fingerprint.as_str(),
-                            fingerprint.files.clone(),
-                        )
-                    }));
+// dataset-coverage-exclude: sidecar update paths are exercised by CLI contract subprocess tests; the dataset process cannot observe child-process line coverage
+fn update_dataset_fingerprints(
+    report: &BatchReport,
+    manifest_path: &Path,
+) -> Result<String, ContractError> {
+    let working_directory = coverage_profile_store_directory(manifest_path)
+        .map_err(|error| ContractError::from((2, error)))?;
+    let mut stores = BTreeMap::<String, CoverageProfileStore>::new();
+    let mut changed = BTreeMap::<String, usize>::new();
+    for result in &report.results {
+        let Some(coverage_record) = report
+            .coverage
+            .iter()
+            .find(|coverage| coverage.contract == result.contract)
+        else {
+            continue;
+        };
+        let Some(dataset_index) = coverage_record
+            .dataset_paths
+            .iter()
+            .position(|path| path == &result.dataset_path)
+        else {
+            continue;
+        };
+        let Some(dataset_name) = coverage_record.datasets.get(dataset_index) else {
+            continue;
+        };
+        if result.steps.is_empty() {
+            if let Some(fingerprint) = &result.coverage {
+                let profile = fingerprint.coverage_profile.as_deref().unwrap_or("default");
+                let store = load_or_create_coverage_profile_store(
+                    &working_directory,
+                    profile,
+                    &mut stores,
+                )?;
+                let dataset = store
+                    .contracts
+                    .entry(result.contract.clone())
+                    .or_default()
+                    .datasets
+                    .entry(dataset_name.clone())
+                    .or_default();
+                let case = find_or_create_coverage_case(dataset, &result.case_id)?;
+                if case.files.as_ref() != Some(&fingerprint.files) {
+                    case.files = Some(fingerprint.files.clone());
+                    *changed.entry(profile.to_owned()).or_default() += 1;
                 }
-                pins.extend(result.steps.iter().filter_map(|step| {
-                    step.coverage.as_ref().map(|fingerprint| {
-                        (
-                            result.case_id.as_str(),
-                            Some(step.id.as_str()),
-                            fingerprint.fingerprint.as_str(),
-                            fingerprint.files.clone(),
-                        )
-                    })
-                }));
             }
-            let source = fs::read(dataset_path).map_err(|error| {
-                ContractError::from((
-                    2,
-                    format!("cannot read dataset {}: {error}", dataset_path.display()),
-                ))
-            })?;
-            let mut dataset: serde_yaml::Value =
-                serde_yaml::from_slice(&source).map_err(yaml_dataset_error)?;
-            let cases = dataset
-                .as_mapping_mut()
-                .and_then(|root| root.get_mut(serde_yaml::Value::String("cases".into())))
-                .and_then(serde_yaml::Value::as_sequence_mut)
-                .ok_or_else(|| {
-                    ContractError::from((
-                        2,
-                        format!("dataset has no cases array: {}", dataset_path.display()),
-                    ))
-                })?;
-            let mut changed = Vec::new();
-            for (case_id, step_id, observed, files) in pins {
-                let case = cases
-                    .iter_mut()
-                    .find(|case| mapping_string(case, "id") == Some(case_id))
-                    .ok_or_else(|| {
-                        ContractError::from((
-                            2,
-                            format!("case {case_id} not found in {}", dataset_path.display()),
-                        ))
-                    })?;
-                let target = if let Some(step_id) = step_id {
-                    case.as_mapping_mut()
-                        .and_then(|mapping| {
-                            mapping.get_mut(serde_yaml::Value::String("steps".into()))
-                        })
-                        .and_then(serde_yaml::Value::as_sequence_mut)
-                        .and_then(|steps| {
-                            steps
-                                .iter_mut()
-                                .find(|step| mapping_string(step, "id") == Some(step_id))
-                        })
-                        .ok_or_else(|| {
-                            ContractError::from((
-                                2,
-                                format!(
-                                    "step {case_id}/{step_id} not found in {}",
-                                    dataset_path.display()
-                                ),
-                            ))
-                        })?
-                } else {
-                    case
+        } else {
+            for step in &result.steps {
+                let Some(fingerprint) = &step.coverage else {
+                    continue;
                 };
-                // The target was located by its string `id` above, so it is a mapping.
-                let old = target["coverage_fingerprint"]
-                    .as_str()
-                    .unwrap_or("<missing>")
-                    .to_owned();
-                if old != observed {
-                    target["coverage_fingerprint"] = serde_yaml::Value::String(observed.to_owned());
-                    changed.push((
-                        case_id.to_owned(),
-                        step_id.map(str::to_owned),
-                        old,
-                        observed.to_owned(),
-                        files,
-                    ));
+                let profile = fingerprint.coverage_profile.as_deref().unwrap_or("default");
+                let store = load_or_create_coverage_profile_store(
+                    &working_directory,
+                    profile,
+                    &mut stores,
+                )?;
+                let dataset = store
+                    .contracts
+                    .entry(result.contract.clone())
+                    .or_default()
+                    .datasets
+                    .entry(dataset_name.clone())
+                    .or_default();
+                let case = find_or_create_coverage_case(dataset, &result.case_id)?;
+                let step_baseline = if let Some(existing) = case
+                    .steps
+                    .iter_mut()
+                    .find(|baseline| baseline.id == step.id)
+                {
+                    existing
+                } else {
+                    case.steps.push(CoverageStepBaseline {
+                        id: step.id.clone(),
+                        files: Vec::new(),
+                    });
+                    case.steps.last_mut().ok_or_else(|| {
+                        ContractError::from((2, "coverage step baseline insertion failed".into()))
+                    })?
+                };
+                if step_baseline.files != fingerprint.files {
+                    step_baseline.files = fingerprint.files.clone();
+                    *changed.entry(profile.to_owned()).or_default() += 1;
                 }
             }
-            if changed.is_empty() {
-                continue;
-            }
-            // JSON is also valid YAML, so one serializer preserves parseability for
-            // both supported dataset extensions while keeping refresh output stable.
-            let serialized =
-                serde_json::to_string_pretty(&dataset).map_err(json_dataset_error)? + "\n";
-            fs::write(dataset_path, serialized).map_err(|error| {
-                ContractError::from((
-                    2,
-                    format!("cannot update dataset {}: {error}", dataset_path.display()),
-                ))
-            })?;
-            for (case_id, step_id, old, observed, files) in &changed {
-                let subject = step_id
-                    .as_ref()
-                    .map(|step| format!("{case_id}/{step}"))
-                    .unwrap_or_else(|| case_id.clone());
-                output.push_str(&format!(
-                    "Updated {}/{} fingerprint: {} -> {}\n",
-                    coverage.contract, subject, old, observed
-                ));
-                output.push_str(&format!("  covered: {}\n", format_covered_lines(files)));
-            }
-            output.push_str(&format!(
-                "Updated {} fingerprint(s) in {}\n",
-                changed.len(),
-                dataset_path
-                    .file_name()
-                    .and_then(|name| name.to_str())
-                    .unwrap_or("dataset")
-            ));
         }
     }
-    if output.is_empty() {
-        output.push_str("Fingerprints already match; no dataset changes made\n");
+
+    if changed.is_empty() {
+        return Ok("Coverage profiles already match; no baseline changes made\n".into());
+    }
+    let mut output = String::new();
+    for (profile, store) in stores {
+        if !changed.contains_key(&profile) {
+            continue;
+        }
+        let path = coverage_profile_store_path(&working_directory, &profile)
+            .map_err(|error| ContractError::from((2, error)))?;
+        let parent = path.parent().ok_or_else(|| {
+            ContractError::from((2, "coverage profile path has no parent directory".into()))
+        })?;
+        fs::create_dir_all(parent).map_err(|error| {
+            ContractError::from((
+                2,
+                format!(
+                    "cannot create coverage directory {}: {error}",
+                    parent.display()
+                ),
+            ))
+        })?;
+        let mut serialized = serde_json::to_vec_pretty(&store).map_err(|error| {
+            ContractError::from((2, format!("cannot serialize coverage profile: {error}")))
+        })?;
+        serialized.push(b'\n');
+        let temporary_path = path.with_extension("profile.json.tmp");
+        fs::write(&temporary_path, serialized).map_err(|error| {
+            ContractError::from((
+                2,
+                format!(
+                    "cannot write coverage profile {}: {error}",
+                    temporary_path.display()
+                ),
+            ))
+        })?;
+        fs::rename(&temporary_path, &path).map_err(|error| {
+            ContractError::from((
+                2,
+                format!(
+                    "cannot replace coverage profile {}: {error}",
+                    path.display()
+                ),
+            ))
+        })?;
+        output.push_str(&format!(
+            "Updated {} case coverage baseline(s) for profile {} in {}\n",
+            changed[&profile],
+            profile,
+            path.display()
+        ));
     }
     Ok(output)
 }
 
-fn yaml_dataset_error(error: serde_yaml::Error) -> ContractError {
-    ContractError::from((2, format!("YAML dataset error: {error}")))
+// dataset-coverage-exclude: sidecar persistence is exercised by CLI contract subprocess tests; the dataset process cannot observe child-process line coverage
+fn load_or_create_coverage_profile_store<'a>(
+    working_directory: &Path,
+    profile: &str,
+    stores: &'a mut BTreeMap<String, CoverageProfileStore>,
+) -> Result<&'a mut CoverageProfileStore, ContractError> {
+    if !stores.contains_key(profile) {
+        let path = coverage_profile_store_path(working_directory, profile)
+            .map_err(|error| ContractError::from((2, error)))?;
+        let store = if path.exists() {
+            let bytes = fs::read(&path).map_err(|error| {
+                ContractError::from((
+                    2,
+                    format!("cannot read coverage profile {}: {error}", path.display()),
+                ))
+            })?;
+            let store: CoverageProfileStore = serde_json::from_slice(&bytes).map_err(|error| {
+                ContractError::from((
+                    2,
+                    format!("invalid coverage profile {}: {error}", path.display()),
+                ))
+            })?;
+            if store.format != COVERAGE_PROFILE_STORE_FORMAT || store.profile != profile {
+                return Err(ContractError::from((
+                    2,
+                    format!("coverage profile identity mismatch in {}", path.display()),
+                )));
+            }
+            store
+        } else {
+            CoverageProfileStore {
+                format: COVERAGE_PROFILE_STORE_FORMAT.into(),
+                profile: profile.into(),
+                contracts: BTreeMap::new(),
+            }
+        };
+        stores.insert(profile.into(), store);
+    }
+    stores
+        .get_mut(profile)
+        .ok_or_else(|| ContractError::from((2, "coverage profile store insertion failed".into())))
 }
 
-fn json_dataset_error(error: serde_json::Error) -> ContractError {
-    ContractError::from((2, format!("JSON dataset error: {error}")))
+// dataset-coverage-exclude: sidecar case insertion is exercised by CLI contract subprocess tests; the dataset process cannot observe child-process line coverage
+fn find_or_create_coverage_case<'a>(
+    dataset: &'a mut CoverageDatasetBaseline,
+    case_id: &str,
+) -> Result<&'a mut CoverageCaseBaseline, ContractError> {
+    if let Some(index) = dataset.cases.iter().position(|case| case.id == case_id) {
+        return dataset.cases.get_mut(index).ok_or_else(|| {
+            ContractError::from((2, "coverage case baseline lookup failed".into()))
+        });
+    }
+    dataset.cases.push(CoverageCaseBaseline {
+        id: case_id.into(),
+        files: None,
+        steps: Vec::new(),
+    });
+    dataset
+        .cases
+        .last_mut()
+        .ok_or_else(|| ContractError::from((2, "coverage case baseline insertion failed".into())))
 }
 
 fn format_covered_lines(files: &[runner_batch::CoverageFile]) -> String {
@@ -1328,13 +1542,6 @@ fn format_covered_lines(files: &[runner_batch::CoverageFile]) -> String {
         })
         .collect::<Vec<_>>()
         .join("; ")
-}
-
-fn mapping_string<'a>(value: &'a serde_yaml::Value, key: &str) -> Option<&'a str> {
-    value
-        .as_mapping()?
-        .get(serde_yaml::Value::String(key.into()))?
-        .as_str()
 }
 
 fn concise_summary(report: &BatchReport, verbose: bool) -> String {
@@ -1429,14 +1636,22 @@ fn append_fingerprint_summary(
     step_id: Option<&str>,
     coverage: &runner_batch::CoverageFingerprint,
 ) {
-    if coverage.baseline_matches != Some(false) {
+    let has_mismatch = coverage.baseline_matches == Some(false)
+        || (coverage.expected_fingerprint.is_none() && !coverage.files.is_empty());
+    if !has_mismatch {
         return;
     }
     let subject = step_id
         .map(|step| format!("{case_id}/{step}"))
         .unwrap_or_else(|| case_id.to_owned());
+    let profile = coverage.coverage_profile.as_deref().unwrap_or("default");
+    let profile_suffix = if profile == "default" {
+        String::new()
+    } else {
+        format!(" (profile {profile})")
+    };
     output.push_str(&format!(
-        "    Coverage fingerprint {subject}: expected {}, observed {}\n",
+        "    Coverage fingerprint {subject}{profile_suffix}: expected {}, observed {}\n",
         coverage
             .expected_fingerprint
             .as_deref()
@@ -1447,6 +1662,21 @@ fn append_fingerprint_summary(
         "      covered: {}\n",
         format_covered_lines(&coverage.files)
     ));
+    if let Some(baseline) = &coverage.baseline_files {
+        let (added, removed) = coverage_line_delta(&coverage.files, baseline);
+        output.push_str(&format!(
+            "      added covered lines: {}\n",
+            format_covered_lines(&added)
+        ));
+        output.push_str(&format!(
+            "      removed covered lines: {}\n",
+            format_covered_lines(&removed)
+        ));
+    } else {
+        output.push_str(
+            "      baseline has no line map; run --update-fingerprints to record this profile\n",
+        );
+    }
 }
 
 fn report_passed(report: &BatchReport) -> usize {

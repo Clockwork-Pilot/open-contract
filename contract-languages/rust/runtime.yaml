@@ -6,7 +6,7 @@ filesystem:
   write:
     - ${OPEN_CONTRACT_WORKDIR}
 environment:
-  inherit: [OPEN_CONTRACT_WORKDIR, RUSTUP_HOME, LLVM_PROFDATA, LLVM_COV, RUSTC]
+  inherit: [PATH, OPEN_CONTRACT_WORKDIR, RUSTUP_HOME, LLVM_PROFDATA, LLVM_COV, RUSTC]
   assignments:
     - name: OPEN_CONTRACT_LANGUAGE_ENTRYPOINT
       value: src/lib.rs

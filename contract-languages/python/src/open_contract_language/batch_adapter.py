@@ -38,6 +38,7 @@ def run_dataset(request, validator_loader=None):
 
     try:
         from coverage import Coverage
+        from coverage import __version__ as coverage_version
     except ImportError as exc:
         return {"results": [], "coverage": None, "error": f"coverage unavailable: {exc}"}
 
@@ -178,6 +179,10 @@ def run_dataset(request, validator_loader=None):
         coverage_html_seconds = time.perf_counter() - html_started
     return {
         "results": results,
+        "coverage_profile": (
+            f"python-{sys.version_info.major}.{sys.version_info.minor}/"
+            f"coverage.py-{coverage_version}"
+        ),
         "coverage": native,
         "coverage_scopes": scopes,
         "coverage_lines": sorted(coverage_lines, key=lambda item: item["path"]),

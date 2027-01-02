@@ -47,6 +47,34 @@ class DatasetManifestTests(unittest.TestCase):
     def tearDown(self):
         self.temporary.cleanup()
 
+    def test_excludes_zero_region_llvm_instantiations_from_dataset_gate(self):
+        source = self.package / "src" / "lib.rs"
+        source.parent.mkdir()
+        source.write_text(
+            "#[schema] // dataset-coverage-exclude: generated schema wrapper body\n",
+            encoding="utf-8",
+        )
+        payload = {
+            "data": [{
+                "functions": [
+                    {"count": 0, "filenames": ["src/lib.rs"], "regions": []},
+                    {"count": 0, "filenames": ["src/lib.rs"], "regions": [[1, 1, 1, 2, 0, 0, 0, 0]]},
+                ],
+                "files": [{
+                    "filename": "src/lib.rs",
+                    "summary": {"functions": {"count": 2, "covered": 1}, "instantiations": {"count": 3, "covered": 1}},
+                    "segments": [],
+                }],
+            }]
+        }
+
+        bootstrap_coverage.apply_dataset_coverage_exclusions(payload, self.package)
+
+        summary = payload["data"][0]["files"][0]["summary"]
+        self.assertEqual(summary["functions"]["count"], 2)
+        self.assertEqual(summary["instantiations"]["count"], 1)
+        self.assertEqual(summary["instantiations"]["covered"], 1)
+
     def test_loads_multiple_datasets_in_declared_order_with_schema_refs(self):
         self.write_manifest(
             self.root,

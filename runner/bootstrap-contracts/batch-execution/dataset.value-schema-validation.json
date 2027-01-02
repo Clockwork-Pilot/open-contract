@@ -22,7 +22,7 @@
       },
       "expected": {},
       "predicate": "exists(.results)",
-      "coverage_fingerprint": "567b18a0cb58655784a37399e447def6"
+      "coverage_fingerprint": "d5099d1d9938ff64a67419e32c77e627"
     },
     {
       "id": "per-dataset-yaml-schema-rejects-invalid-input-before-adapter",
@@ -46,7 +46,7 @@
       },
       "expected": {},
       "predicate": "contains(.error, 'input at $: expected string')",
-      "coverage_fingerprint": "52bb3f171068d5c9be27135d4669e110"
+      "coverage_fingerprint": "5c7b621fa748cf22912383bdae2d82f9"
     },
     {
       "id": "value-schema-valid-recursive-types-and-bounds",
@@ -57,7 +57,7 @@
       "expected": {
         "valid": true
       },
-      "coverage_fingerprint": "af8fe6c35da860085096831632acc66d"
+      "coverage_fingerprint": "642bc958584ee1ba65a7fec930af0ead"
     },
     {
       "id": "value-schema-valid-primitive-and-expected-only",
@@ -68,7 +68,7 @@
       "expected": {
         "valid": true
       },
-      "coverage_fingerprint": "a435c28e214ab313538bceb8f557bf78"
+      "coverage_fingerprint": "fc101f8501cd2f4f80225faa584b7ffd"
     },
     {
       "id": "value-schema-missing-schema-file",
@@ -80,7 +80,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "c73ab0d1a85aa4685539f34645b61938",
+      "coverage_fingerprint": "a9fedd1894065378254fa1af80c139b9",
       "predicate": "contains(.error, 'cannot read')"
     },
     {
@@ -92,7 +92,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "662c205e59229193a540f827a8d56eac",
+      "coverage_fingerprint": "06a09058db0e3ee5426756fd5a7491b9",
       "predicate": "contains(.error, 'cannot parse')"
     },
     {
@@ -104,7 +104,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "fb3aa4e66a30bd6e9e0016ccbf8e7559",
+      "coverage_fingerprint": "01940f4fb7fb084f9a70b81a5d22b025",
       "predicate": "contains(.error, 'schema document must be a mapping')"
     },
     {
@@ -116,7 +116,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "499fa17edea7da91f26264ba2110ea6f",
+      "coverage_fingerprint": "bca76f6f95537bafda510ab6a3d9357e",
       "predicate": "contains(.error, 'only input and expected')"
     },
     {
@@ -128,7 +128,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "bea9c7e118798cc49e493b5c3eac4a2f",
+      "coverage_fingerprint": "6fb14c9af57bcec33cdd1a529935bf2e",
       "predicate": "contains(.error, 'only input and expected')"
     },
     {
@@ -140,7 +140,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "2dcf7221a4214a92b563335ab7390540",
+      "coverage_fingerprint": "a094d2118661c15e90e857410d42c2b8",
       "predicate": "contains(.error, 'unsupported type')"
     },
     {
@@ -152,7 +152,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "f322cdd5d376ac099407726076e51708",
+      "coverage_fingerprint": "5ec571b1b55fd10be466d89ec1cad38c",
       "predicate": "contains(.error, 'type name or mapping')"
     },
     {
@@ -164,7 +164,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "0ef26d60e285d5ab4832c7db09aaf146",
+      "coverage_fingerprint": "120a3fe9ccc66ba3e4e450ae3f6de2e0",
       "predicate": "contains(.error, 'unsupported schema keyword')"
     },
     {
@@ -176,7 +176,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "4ba8291bab2472ef941028c13e5767c3",
+      "coverage_fingerprint": "e2e08135253311c5d8104414ce388cf6",
       "predicate": "contains(.error, 'requires a string type')"
     },
     {
@@ -188,7 +188,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "629fc8037eb01cfa0e79524bf2a1e435",
+      "coverage_fingerprint": "f1cd6f3b1424e2ccaa658ef9c75d4073",
       "predicate": "contains(.error, 'object schema requires fields')"
     },
     {
@@ -200,7 +200,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "b33d92259e7d30ede84042985ef0ef9d",
+      "coverage_fingerprint": "c3191658ef81629555c63d53c108c88a",
       "predicate": "contains(.error, 'required: expected a list')"
     },
     {
@@ -212,7 +212,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "e3603c4d860ffda4bc47828a93ac536e",
+      "coverage_fingerprint": "e90d30e8a5dc7fa12e6e90f6f4b40f52",
       "predicate": "contains(.error, 'not declared in fields')"
     },
     {
@@ -224,7 +224,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "8fa917dfa56c7079182c2b0d6d6bb691",
+      "coverage_fingerprint": "0918b43feba9788a7d2b788946336d0b",
       "predicate": "contains(.error, 'additional: expected a boolean')"
     },
     {
@@ -236,7 +236,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "88b80552275a00e0dd6c280fc72cb142",
+      "coverage_fingerprint": "dd84d0ff0b4f47114bbb6ca334365127",
       "predicate": "contains(.error, 'array schema requires items')"
     },
     {
@@ -248,7 +248,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "e2c205a21aaf4f15a5c5fac95474ef52",
+      "coverage_fingerprint": "e736ab3ea72b708762c5f720a16cffa6",
       "predicate": "contains(.error, 'enum: expected a non-empty list')"
     },
     {
@@ -260,7 +260,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "b046f667043859a38c7e540cf7b3c521",
+      "coverage_fingerprint": "69166f6a5f4416da5a6644c94d5eadd9",
       "predicate": "contains(.error, 'minimum: expected a finite number')"
     },
     {
@@ -272,7 +272,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "9b42c193a11bcdc9c3329bd0b2d41463",
+      "coverage_fingerprint": "9b7fb941a744773d2f7ee7f3c1b888cc",
       "predicate": "contains(.error, 'min_length: expected a non-negative integer')"
     },
     {
@@ -284,7 +284,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "16d45150c8ee76cffd07e090a06fbac3",
+      "coverage_fingerprint": "be50fc587eba5d5d7e8fab3c2dea6f36",
       "predicate": "contains(.error, 'input at $: expected string')"
     },
     {
@@ -296,7 +296,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "67dada986a486601f72bf098145dc273",
+      "coverage_fingerprint": "fb7239a5b2ad1be4b72d0a7937e7df95",
       "predicate": "contains(.error, 'expected at $: expected integer')"
     },
     {
@@ -308,7 +308,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "199f3cb098972b1caeb1d1cec3beeb2e",
+      "coverage_fingerprint": "8bb99e4a7173f6a69611690da62960da",
       "predicate": "contains(.error, 'required field is missing')"
     },
     {
@@ -320,7 +320,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "3964d1f2e1917514501f1a50a245289e",
+      "coverage_fingerprint": "df20dc0eca614a9c16b9195903532e73",
       "predicate": "contains(.error, 'unknown field')"
     },
     {
@@ -332,7 +332,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "f3ac5788499a2d2bb8ef385cdb6548dc",
+      "coverage_fingerprint": "3f3c32e869719de458ebb07bdd9f9271",
       "predicate": "contains(.error, 'value is not in enum')"
     },
     {
@@ -344,7 +344,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "63a863dad8333885f15114268ae990cd",
+      "coverage_fingerprint": "1194da2ad71531310c7c96e841d6f275",
       "predicate": "contains(.error, 'at $[0]: expected string')"
     },
     {
@@ -356,7 +356,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "c12cdd1deeb9d7d66ec4945b62925e9c",
+      "coverage_fingerprint": "dc075c0e7238b508f0bce6e959a5c3c8",
       "predicate": "contains(.error, 'length is below minimum')"
     },
     {
@@ -368,7 +368,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "b4b7c5334a46589517f2efcbeaa40b6f",
+      "coverage_fingerprint": "307e63661cad43882497a3dbead27c9a",
       "predicate": "contains(.error, 'length is above maximum')"
     },
     {
@@ -380,7 +380,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "cf86471fb78925bf8646400e15b803b0",
+      "coverage_fingerprint": "9f997fdb84ba5921c1274c5668634d9b",
       "predicate": "contains(.error, 'length is below minimum')"
     },
     {
@@ -392,7 +392,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "20500ce6a31adc6d6d2402f10f0efa4e",
+      "coverage_fingerprint": "4d4aff1e54df544037bcc64042f997db",
       "predicate": "contains(.error, 'length is above maximum')"
     },
     {
@@ -404,7 +404,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "f357d8ff9d0217feddf44e9fd6649a5c",
+      "coverage_fingerprint": "59cf786295936f83617806a03aa12ea7",
       "predicate": "contains(.error, 'below minimum')"
     },
     {
@@ -416,7 +416,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "88588bd3c293db5c474a9f75d3dfdf00",
+      "coverage_fingerprint": "139ee92643893797dd8f891a64a690dc",
       "predicate": "contains(.error, 'above maximum')"
     },
     {
@@ -428,7 +428,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "5066ace97aff6c39b8bbd4eac5d576c1",
+      "coverage_fingerprint": "6f04753f4c9e02cf9998efa101ddf531",
       "predicate": "contains(.error, 'expected integer')"
     },
     {
@@ -440,7 +440,7 @@
       "expected": {
         "valid": true
       },
-      "coverage_fingerprint": "ab423403992eaa59ce4adcece9495730"
+      "coverage_fingerprint": "a151c850fd52f78e53a7497111b2af2d"
     },
     {
       "id": "value-schema-normalization-rejects-custom-tag",
@@ -451,7 +451,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "edd4be547c1a987c8fc08f407790edc9",
+      "coverage_fingerprint": "caf9d34068be523237aaf86b3c96fbc5",
       "predicate": "contains(.error, 'cannot normalize')"
     },
     {
@@ -463,7 +463,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "e8f5dd940d7b29483114ab7f0dd7db16",
+      "coverage_fingerprint": "765c6f3a6efec3ce5f1374d25f80f57e",
       "predicate": "contains(.error, 'entries must be strings')"
     },
     {
@@ -475,7 +475,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "2ce4c294bef6b3ebe2bba01f31c9b494",
+      "coverage_fingerprint": "1620637526cecb3573bec404ff2406e6",
       "predicate": "contains(.error, 'expected object')"
     },
     {
@@ -487,7 +487,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "fdf3d9c869dece69c98776aa3d100aab",
+      "coverage_fingerprint": "4ac5d148dec5a579a887f68315f32414",
       "predicate": "contains(.error, 'expected array')"
     },
     {
@@ -499,7 +499,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "b5bef8b882291289396c99c79f627296",
+      "coverage_fingerprint": "7f145f37acc2062d41b3a944b211a8be",
       "predicate": "contains(.error, 'expected number')"
     },
     {
@@ -511,7 +511,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "01cce52073a54037664fa793d42ab2b7",
+      "coverage_fingerprint": "7f8ffcaa275389e4c8216ceb8e73821a",
       "predicate": "contains(.error, 'expected.minimum: expected a finite number')"
     },
     {
@@ -523,7 +523,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "59322698bf71cc3d5ff309ec36840869",
+      "coverage_fingerprint": "7a8a96441b8792d537e0692037b07763",
       "predicate": "contains(.error, 'unsupported type')"
     },
     {
@@ -535,7 +535,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "ef03c22bf725fab4d2927be5a1e82338",
+      "coverage_fingerprint": "4ec417520edb4e103ad295d0854a046c",
       "predicate": "contains(.error, 'minimum string length exceeds maximum')"
     },
     {
@@ -547,7 +547,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "b4f95f9787f5fb43b4d2bae6d3e28203",
+      "coverage_fingerprint": "6cf820d1447e2988b8891ffd10253ea7",
       "predicate": "contains(.error, 'minimum exceeds maximum')"
     },
     {
@@ -559,7 +559,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "90afb4d40809114c1d2be06dfa114658",
+      "coverage_fingerprint": "ff61aa97cb84b1bd8c2d2a312754bf8e",
       "predicate": "contains(.error, 'input.fields.value.minimum: expected a finite number')"
     },
     {
@@ -571,7 +571,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "7bf8bf667a015552947b370fac4a8c21",
+      "coverage_fingerprint": "2ff41128e5c237c81b4ab5b9bde47992",
       "predicate": "contains(.error, 'input.items.minimum: expected a finite number')"
     },
     {
@@ -583,7 +583,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "4a60a0574b3f4e16f20e897ec94e7a30",
+      "coverage_fingerprint": "51c513af9279496018542767f540d46f",
       "predicate": "contains(.error, 'min_items: expected a non-negative integer')"
     },
     {
@@ -595,7 +595,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "6a9f6b17b47cea0eb457fe11b4de6b61",
+      "coverage_fingerprint": "05d97d5dcb8c950af9f5cfefee6ce54d",
       "predicate": "contains(.error, 'max_items: expected a non-negative integer')"
     },
     {
@@ -607,7 +607,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "1ded755cd53e990738a51ffa17f6e698",
+      "coverage_fingerprint": "cc916f8ffb6fbe8582ce330204d18911",
       "predicate": "contains(.error, 'minimum array length exceeds maximum')"
     },
     {
@@ -619,7 +619,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "bc2deafdde0cc6f0d9f6b6b727c3e782",
+      "coverage_fingerprint": "b5a8ccab0b2f1b4ab8205fc6a68d2d83",
       "predicate": "contains(.error, 'array type requires an items schema')"
     },
     {
@@ -631,7 +631,7 @@
       "expected": {
         "valid": true
       },
-      "coverage_fingerprint": "a2d7bee8bf92152c5e671afafe8a8937"
+      "coverage_fingerprint": "845ac2e63a15a0c56b34dd8fe5f2aa35"
     },
     {
       "id": "value-schema-integer-bounds-accept-value",
@@ -642,7 +642,7 @@
       "expected": {
         "valid": true
       },
-      "coverage_fingerprint": "65e5be685c6c891a21702f8819b0b2a7"
+      "coverage_fingerprint": "92faf2aba5b34d31e08c1c69b3bdf3b4"
     },
     {
       "id": "value-schema-rejects-invalid-sequence-step",
@@ -653,7 +653,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "a5b0bf6a7e87638c25bcbc8afaa69a30",
+      "coverage_fingerprint": "6be7f1179de5246cf614df1ca14189a6",
       "predicate": "contains(.error, 'input at $: expected string')"
     },
     {
@@ -665,7 +665,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "c63228de1a30e7a824a06d6c25e9f120",
+      "coverage_fingerprint": "787b7c7e7d3d886f50d7f5470d07442a",
       "predicate": "contains(.error, 'max_length: expected a non-negative integer')"
     },
     {
@@ -677,7 +677,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "760f6d54bf156d5dc7b91b959d610439",
+      "coverage_fingerprint": "5c48244a59fde6377af9df9c17c75547",
       "predicate": "contains(.error, 'maximum: expected a finite number')"
     },
     {
@@ -689,7 +689,7 @@
       "expected": {
         "valid": true
       },
-      "coverage_fingerprint": "ced038732f7e0f4ccbcaf0b9f8fbe51b"
+      "coverage_fingerprint": "66d58eca6cc49e085437da372afe6854"
     },
     {
       "id": "value-schema-integer-bounds-reject-value",
@@ -700,7 +700,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "b33df47b74d52710b2bdc3106c50f886",
+      "coverage_fingerprint": "cdac7c3bef412828562e5cfe759db4b1",
       "predicate": "contains(.error, 'below minimum')"
     },
     {
@@ -712,7 +712,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "3536432ac3bcbabff5b4a06edbd174bc",
+      "coverage_fingerprint": "ed6ce1b83e2fe765e043f2da826e1e9c",
       "predicate": "contains(.error, 'expected boolean')"
     },
     {
@@ -724,7 +724,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "11819c9ab37282e42e2aed952291aa84",
+      "coverage_fingerprint": "6976b3d40be3814f92ce0ffc09b59547",
       "predicate": "contains(.error, 'expected null')"
     },
     {
@@ -736,7 +736,7 @@
       "expected": {
         "valid": false
       },
-      "coverage_fingerprint": "dad3de6779a198b5bde424ef64bfc52e",
+      "coverage_fingerprint": "51981360c634b66582b6029793322f2a",
       "predicate": "contains(.error, 'expected string')"
     },
     {

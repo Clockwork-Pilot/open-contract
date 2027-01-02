@@ -9,6 +9,9 @@ hooks_log/
 runner/bootstrap-contracts/*/target/
 runner/rust/target/
 .coverage/
+!.coverage/
+.coverage/*
+!.coverage/*.profile.json
 
 project.k.md
 spec-checks.k.json

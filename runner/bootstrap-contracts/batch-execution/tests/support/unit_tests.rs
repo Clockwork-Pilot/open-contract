@@ -503,15 +503,23 @@ fn adapter_result_index_rejects_duplicate_keys() {
 }
 
 #[test]
-fn coverage_scope_validation_rejects_missing_and_invalid_fingerprints() {
-    assert!(validate_fingerprint(&None, "case")
+fn coverage_scope_validation_rejects_missing_and_zero_fingerprints() {
+    let no_profiles = serde_json::json!({});
+    assert!(validate_fingerprint(&None, &no_profiles, "case")
         .unwrap_err()
         .contains("is required"));
-    assert!(validate_fingerprint(&Some("XYZ".into()), "case").is_err());
-    assert!(
-        validate_fingerprint(&Some("00000000000000000000000000000000".into()), "case").is_err()
-    );
-    assert!(validate_fingerprint(&Some("0123456789abcdef0123456789abcdef".into()), "case").is_ok());
+    assert!(validate_fingerprint(
+        &Some("00000000000000000000000000000000".into()),
+        &no_profiles,
+        "case"
+    )
+    .is_err());
+    assert!(validate_fingerprint(
+        &Some("0123456789abcdef0123456789abcdef".into()),
+        &no_profiles,
+        "case"
+    )
+    .is_ok());
 
     let key = ExecutionKey {
         case_id: "c".into(),
@@ -519,8 +527,14 @@ fn coverage_scope_validation_rejects_missing_and_invalid_fingerprints() {
         dataset_id: None,
     };
     let empty = std::collections::HashMap::new();
-    let (coverage, error) =
-        coverage_for_key(&empty, &key, Some("0123456789abcdef0123456789abcdef"), true);
+    let (coverage, error) = coverage_for_key(
+        &empty,
+        &key,
+        Some("0123456789abcdef0123456789abcdef"),
+        &no_profiles,
+        "default",
+        true,
+    );
     assert_eq!(
         coverage
             .as_ref()
@@ -536,7 +550,7 @@ fn coverage_scope_validation_rejects_missing_and_invalid_fingerprints() {
     }];
     let root = tempfile::tempdir().unwrap();
     std::fs::write(root.path().join("validator.py"), "").unwrap();
-    let coverage = coverage_for_files(files, &std::collections::HashMap::new()).unwrap();
+    let coverage = coverage_for_files(files, &std::collections::HashMap::new(), "default").unwrap();
     assert_eq!(
         coverage.fingerprint,
         coverage_hash_from_source_lines(&[], &std::collections::HashMap::new())

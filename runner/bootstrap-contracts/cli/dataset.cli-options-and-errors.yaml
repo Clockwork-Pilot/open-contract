@@ -561,7 +561,7 @@ cases:
     - external/read.txt
     - external/second.txt
     - external
-  coverage_fingerprint: 950084a0983d45e2355c7fcaf80654fd
+  coverage_fingerprint: 480f8befab310b41ed1344071ebbe930
 - id: show-plan-read-path-requires-a-value
   input:
     args:

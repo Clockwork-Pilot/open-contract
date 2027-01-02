@@ -126,53 +126,31 @@ cases:
     - coverage.json
     - --update-fingerprints
     files:
-      open-contract.yaml: "version: '1'\nname: cli-smoke-fixture\nminimum_coverage_percent:\
-        \ 0\nfilesystem:\n  read:\n  - dataset.yaml\n  - adapter.py\n  - tests/check.py\n\
-        \  - src\n  - public-interface.json\n  write: []\nexecution:\n  command:\n\
-        \  - python3\n  - adapter.py\ndatasets:\n- dataset.yaml\nsupplemental_tests:\n\
-        - tests/check.py\nimplementation:\n  sources:\n  - src\n  interface:\n  -\
-        \ public-interface.json"
-      adapter.py: "import json\nimport sys\nrequest = json.load(sys.stdin)\nresults\
-        \ = []\nscopes = []\nfor item in request[\"requests\"]:\n    results.append({\"\
-        key\": item[\"key\"], \"output\": item[\"input\"]})\n    scopes.append({\"\
-        key\": item[\"key\"], \"files\": [{\"path\": \"src/validator.py\", \"lines\"\
-        : [1]}]})\nprint(json.dumps({\n    \"results\": results,\n    \"coverage\"\
-        : {\"sources\": [\"src/validator.py\"]},\n    \"coverage_scopes\": scopes,\n\
-        \    \"coverage_lines\": [{\"path\": \"src/validator.py\", \"executable_lines\"\
-        : [1], \"covered_lines\": [1]}],\n    \"additional_test_coverage\": {\"executed\"\
-        : True, \"passed\": True, \"native_report\": {\"format\": \"fixture\"}},\n\
-        \    \"additional_coverage_lines\": [{\"path\": \"src/validator.py\", \"executable_lines\"\
-        : [1], \"covered_lines\": [1]}]\n}))\n"
+      open-contract.yaml: "version: '1'\nname: cli-smoke-fixture\nminimum_coverage_percent: 0\nfilesystem:\n  read:\n  - dataset.yaml\n\
+        \  - adapter.py\n  - tests/check.py\n  - src\n  - public-interface.json\n  write: []\nexecution:\n  command:\n  -\
+        \ python3\n  - adapter.py\ndatasets:\n- dataset.yaml\nsupplemental_tests:\n- tests/check.py\nimplementation:\n  sources:\n\
+        \  - src\n  interface:\n  - public-interface.json"
+      adapter.py: "import json\nimport sys\nrequest = json.load(sys.stdin)\nresults = []\nscopes = []\nfor item in request[\"\
+        requests\"]:\n    results.append({\"key\": item[\"key\"], \"output\": item[\"input\"]})\n    scopes.append({\"key\"\
+        : item[\"key\"], \"files\": [{\"path\": \"src/validator.py\", \"lines\": [1]}]})\nprint(json.dumps({\n    \"results\"\
+        : results,\n    \"coverage\": {\"sources\": [\"src/validator.py\"]},\n    \"coverage_scopes\": scopes,\n    \"coverage_lines\"\
+        : [{\"path\": \"src/validator.py\", \"executable_lines\": [1], \"covered_lines\": [1]}],\n    \"additional_test_coverage\"\
+        : {\"executed\": True, \"passed\": True, \"native_report\": {\"format\": \"fixture\"}},\n    \"additional_coverage_lines\"\
+        : [{\"path\": \"src/validator.py\", \"executable_lines\": [1], \"covered_lines\": [1]}]\n}))\n"
       tests/check.py: "def run():\n    return True\n"
-      dataset.yaml: "version: 1\ncases:\n- id: echo\n  input:\n    value: 7\n  expected:\n\
-        \    value: 7\n  coverage_fingerprint: '11111111111111111111111111111111'\n\
-        \  interface_id: validate\n- id: echo-text\n  input:\n    value: text\n  expected:\n\
-        \    value: text\n  coverage_fingerprint: 867714e81b27e269f9a7f3b13bdc37ae\n\
-        \  interface_id: validate\n- id: sequence\n  steps:\n  - id: first\n    input:\n\
-        \      value: 1\n    expected:\n      value: 1\n    coverage_fingerprint:\
-        \ '22222222222222222222222222222222'\n    interface_id: validate\n  - id:\
-        \ second\n    input:\n      value: 2\n    expected:\n      value: 2\n    coverage_fingerprint:\
+      dataset.yaml: "version: 1\ncases:\n- id: echo\n  input:\n    value: 7\n  expected:\n    value: 7\n  coverage_fingerprint:\
+        \ '11111111111111111111111111111111'\n  interface_id: validate\n- id: echo-text\n  input:\n    value: text\n  expected:\n\
+        \    value: text\n  coverage_fingerprint: 867714e81b27e269f9a7f3b13bdc37ae\n  interface_id: validate\n- id: sequence\n\
+        \  steps:\n  - id: first\n    input:\n      value: 1\n    expected:\n      value: 1\n    coverage_fingerprint: '22222222222222222222222222222222'\n\
+        \    interface_id: validate\n  - id: second\n    input:\n      value: 2\n    expected:\n      value: 2\n    coverage_fingerprint:\
         \ 867714e81b27e269f9a7f3b13bdc37ae\n    interface_id: validate\n"
-      public-interface.json: '{"interface": {"functions": {"validate": {"parameters":
-        {"value": "any"}, "returns": "any"}}}}'
+      public-interface.json: '{"interface": {"functions": {"validate": {"parameters": {"value": "any"}, "returns": "any"}}}}'
       src/validator.py: "def validate(value):\n    return value\n"
     dataset_path: dataset.yaml
   expected:
     exit_code: 0
-    coverage_metrics_summary: '    Coverage metrics: branch unavailable; function
-      unavailable; instantiation unavailable; line 100.0% (1/1, minimum 0.0%, pass);
-      region unavailable; statement unavailable'
-    stdout: "Isolation mode: none\nUpdated cli-smoke-fixture/echo fingerprint: 11111111111111111111111111111111\
-      \ -> 404b1e07654ffe922eefb87f98c5a8a9\n  covered: src/validator.py:1\nUpdated\
-      \ cli-smoke-fixture/echo-text fingerprint: 867714e81b27e269f9a7f3b13bdc37ae\
-      \ -> 404b1e07654ffe922eefb87f98c5a8a9\n  covered: src/validator.py:1\nUpdated\
-      \ cli-smoke-fixture/sequence/first fingerprint: 22222222222222222222222222222222\
-      \ -> 404b1e07654ffe922eefb87f98c5a8a9\n  covered: src/validator.py:1\nUpdated\
-      \ cli-smoke-fixture/sequence/second fingerprint: 867714e81b27e269f9a7f3b13bdc37ae\
-      \ -> 404b1e07654ffe922eefb87f98c5a8a9\n  covered: src/validator.py:1\nUpdated\
-      \ 4 fingerprint(s) in dataset.yaml\nContracts executed:\n  cli-smoke-fixture:\
-      \ 3/3 cases passed\nDataset cases: 3/3 passed across 1 contract(s)\nCoverage\
-      \ report: coverage.json\n"
+    coverage_metrics_summary: '    Coverage metrics: branch unavailable; function unavailable; instantiation unavailable;
+      line 100.0% (1/1, minimum 0.0%, pass); region unavailable; statement unavailable'
     coverage_report:
       version: 1
       contracts:
@@ -194,14 +172,14 @@ cases:
           value: 7
         expected:
           value: 7
-        coverage_fingerprint: 404b1e07654ffe922eefb87f98c5a8a9
+        coverage_fingerprint: '11111111111111111111111111111111'
         interface_id: validate
       - id: echo-text
         input:
           value: text
         expected:
           value: text
-        coverage_fingerprint: 404b1e07654ffe922eefb87f98c5a8a9
+        coverage_fingerprint: 867714e81b27e269f9a7f3b13bdc37ae
         interface_id: validate
       - id: sequence
         steps:
@@ -210,16 +188,48 @@ cases:
             value: 1
           expected:
             value: 1
-          coverage_fingerprint: 404b1e07654ffe922eefb87f98c5a8a9
+          coverage_fingerprint: '22222222222222222222222222222222'
           interface_id: validate
         - id: second
           input:
             value: 2
           expected:
             value: 2
-          coverage_fingerprint: 404b1e07654ffe922eefb87f98c5a8a9
+          coverage_fingerprint: 867714e81b27e269f9a7f3b13bdc37ae
           interface_id: validate
-  coverage_fingerprint: 635d33605a005b888ff3146b11eacb6c
+    stdout_contains_all:
+    - Updated 4 case coverage baseline(s) for profile default
+    updated_coverage_profile:
+      format: open-contract.coverage-profiles.v1
+      profile: default
+      contracts:
+        cli-smoke-fixture:
+          datasets:
+            dataset.yaml:
+              cases:
+              - id: echo
+                files:
+                - path: src/validator.py
+                  lines:
+                  - 1
+              - id: echo-text
+                files:
+                - path: src/validator.py
+                  lines:
+                  - 1
+              - id: sequence
+                steps:
+                - id: first
+                  files:
+                  - path: src/validator.py
+                    lines:
+                    - 1
+                - id: second
+                  files:
+                  - path: src/validator.py
+                    lines:
+                    - 1
+  coverage_fingerprint: 4ecb21b56755d220ef29cc7d311254fc
 - id: lists-contracts-executed-through-recursive-nesting
   setup: lists-contracts-executed-through-recursive-nesting
   input:
@@ -307,7 +317,7 @@ cases:
         status: passed
       - contract: nested-grandchild
         status: passed
-  coverage_fingerprint: 753af36239b6d392c05cc16413929f42
+  coverage_fingerprint: 27afa5208ece6b6adf78928e116690ae
 - id: run-manifest-rejects-missing-manifest-with-bwrap
   input:
     args:

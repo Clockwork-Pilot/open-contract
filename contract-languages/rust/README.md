@@ -20,6 +20,8 @@ request order. The aggregate profile is still exported once after the per-call
 reports are collected. The crate exposes the `OCOVCASE` raw-profile bundle
 format used by Rust dataset fingerprint tooling. The Rust runner hashes the
 returned case scopes against manifest fingerprints.
+Its `coverage_profile` identifies the LLVM tool versions used to normalize the
+coverage data, so baselines from incompatible LLVM toolchains remain separate.
 
 The adapter also normalizes supported entity data from the LLVM export: line,
 function, and region locations with hit counts. Branch and individual

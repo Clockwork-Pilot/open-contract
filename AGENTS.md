@@ -164,16 +164,19 @@ consumer Open Contract packages.
 - Require adapters to report normalized per-file executable and covered lines
   for dataset execution, while preserving native reports as optional debug data.
   Keep explicit supplemental-test results and line coverage in a separate report.
-- Pin observed dataset coverage with a required nonzero 32-character lowercase
-  hexadecimal `coverage_fingerprint` on every direct call and every step. After
-  a run, inspect the call's covered files, lines, observed fingerprint,
-  expected fingerprint, and baseline match in the runner output or
-  `--coverage-report`. A mismatch fails that call and reports both values.
-  Review the scope's covered lines before updating a fingerprint; do not
-  refresh fingerprints blindly. In the Rust adapter's fingerprint-enabled
-  coverage path, parallel-marked steps execute serially and each receives its
-  own call scope. Without fingerprint collection, the Rust adapter executes
-  them concurrently and has no per-call fingerprint scope.
+- Keep dataset inputs and expected results independent of runtime coverage
+  profiles. Runtime-specific covered-line baselines live in a profile sidecar
+  under `.coverage`, keyed by contract, dataset, case, and step IDs. The legacy
+  nonzero 32-character lowercase hexadecimal `coverage_fingerprint` remains
+  valid for the default profile and compatibility with older datasets. After a
+  run, inspect covered files and lines, the selected profile, the baseline
+  match, and any added or removed lines in the runner output or
+  `--coverage-report`. A mismatch fails that call. Review covered lines before
+  running `--update-fingerprints`; updates write sidecars and never rewrite
+  datasets. In the Rust adapter's fingerprint-enabled coverage path,
+  parallel-marked steps execute serially and each receives its own call scope.
+  Without fingerprint collection, the Rust adapter executes them concurrently
+  and has no per-call fingerprint scope.
 - Treat fingerprints as a dataset coverage duplication metric: repeated
   fingerprints mean cases reveal the same covered paths and lines, so review
   whether those cases are redundant and can be deduplicated. A match alone

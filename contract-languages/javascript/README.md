@@ -49,8 +49,9 @@ and do not contribute to contract dataset coverage.
 
 For declared JavaScript sources, the adapter provides line, statement, function,
 and branch entities with locations and hit counts from its V8/Istanbul coverage
-data. If the request includes `coverage_html_directory`, the adapter converts
-the already-collected V8 profiles to Istanbul coverage and writes Istanbul's
+data. Its `coverage_profile` identifies the Node.js and V8 versions that
+produced the normalized data. If the request includes `coverage_html_directory`,
+the adapter converts the already-collected V8 profiles to Istanbul coverage and writes Istanbul's
 conventional HTML index and annotated source pages there. This does not rerun
 validators. The output directory is an optional language-neutral adapter
 protocol field; adapters that support HTML own their native report format.

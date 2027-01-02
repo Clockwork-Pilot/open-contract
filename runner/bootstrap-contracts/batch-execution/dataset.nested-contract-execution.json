@@ -80,7 +80,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "fd9e6d89cd77e439197a0f26e8a7aca1"
+      "coverage_fingerprint": "7f72512c1b5a9041b726aa58e4d9dcde"
     },
     {
       "id": "dataset-adapter-accepts-yml-nested-manifest",
@@ -99,7 +99,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "25e956892c80631067be2c38aac791d2"
+      "coverage_fingerprint": "f5657683db4573dc6d0f1c79cd3356a8"
     },
     {
       "id": "dataset-adapter-rejects-unmarked-nested-manifest",
@@ -110,7 +110,7 @@
       },
       "expected": {},
       "predicate": "contains(.error, 'nested manifest filename must contain a dot-delimited open-contract segment before .yaml or .yml')",
-      "coverage_fingerprint": "1957d04971004620cf988a4513363781"
+      "coverage_fingerprint": "9dbb21b91356574a6427cf0ad70f1e91"
     },
     {
       "id": "dataset-adapter-shared-nested-contract-runs-once",
@@ -167,7 +167,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "c69d018ac4e7995e8b3ac29543d2bcf3"
+      "coverage_fingerprint": "23e4a9186aa5a34021cd0784676c7375"
     },
     {
       "id": "dataset-adapter-duplicate-nested-name",
@@ -207,7 +207,7 @@
         }
       },
       "expected": {},
-      "coverage_fingerprint": "de3f96b3e1c0aaad1e4b6d2003356f12",
+      "coverage_fingerprint": "2232cb4511a79ae2fbcff68f1aa4b2f8",
       "predicate": "contains(.error, 'duplicate contract name')"
     },
     {
@@ -231,7 +231,7 @@
         }
       },
       "expected": {},
-      "coverage_fingerprint": "bb99d10b39840557803141d40a442c04",
+      "coverage_fingerprint": "d69ba388fcf515ec76bf5bee9e282198",
       "predicate": "contains(.error, 'invalid manifest')"
     },
     {
@@ -255,7 +255,7 @@
         }
       },
       "expected": {},
-      "coverage_fingerprint": "be188eaf4d39c47408ed1e803c7fc0e0",
+      "coverage_fingerprint": "36a47d221f14f6f63a545560abab71c4",
       "predicate": "contains(.error, 'absent.py') AND contains(.error, 'No such file')"
     },
     {
@@ -271,8 +271,7 @@
               },
               "expected": {
                 "value": "call input"
-              },
-              "coverage_fingerprint": "11111111111111111111111111111111"
+              }
             },
             {
               "id": "sequence",
@@ -305,7 +304,7 @@
           }
         ]
       },
-      "coverage_fingerprint": "f96b7f02631b766d3341ec79e0bb05f4"
+      "coverage_fingerprint": "e403d33e3e635cc9fe463e99c39bfdfb"
     },
     {
       "id": "run-contract-tree-staging-rejects-symlink-escape",
@@ -329,8 +328,48 @@
         }
       },
       "expected": {},
-      "coverage_fingerprint": "0384afb46590ceaccde64675a2953250",
+      "coverage_fingerprint": "3240b9553f28cf52ba380794f4f6faa7",
       "predicate": "contains(.error, 'staging source escapes package')"
+    },
+    {
+      "id": "run-contract-tree-validates-legacy-fingerprints",
+      "input": {
+        "dataset": {
+          "version": 1,
+          "cases": [
+            {
+              "id": "profiled-call",
+              "input": {},
+              "expected": {},
+              "coverage_fingerprint": "11111111111111111111111111111111"
+            },
+            {
+              "id": "profiled-sequence",
+              "steps": [
+                {
+                  "id": "profiled-step",
+                  "input": {},
+                  "expected": {},
+                  "coverage_fingerprint": "11111111111111111111111111111111"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {
+        "results": [
+          {
+            "case_id": "profiled-call",
+            "passed": false
+          },
+          {
+            "case_id": "profiled-sequence",
+            "passed": false
+          }
+        ]
+      },
+      "coverage_fingerprint": "b21bf22a887579687c211dbf23e15382"
     },
     {
       "id": "nested-contract-separate-isolates-and-setup",
@@ -362,7 +401,7 @@
           "child"
         ]
       },
-      "coverage_fingerprint": "9fb7e7e79fed0269414369b2a81d8fe9"
+      "coverage_fingerprint": "e7fcccd508813a76fd3a36a43c37cf1e"
     }
   ]
 }

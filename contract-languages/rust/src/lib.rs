@@ -350,6 +350,7 @@ pub fn run_dataset_with_fixtures(
 
     Ok(json!({
         "results": results,
+        "coverage_profile": coverage.coverage_profile,
         "coverage": coverage.native_report,
         "coverage_scopes": coverage.scopes,
         "coverage_lines": coverage.lines,
@@ -402,6 +403,7 @@ fn invoke_wrapper(
 fn unavailable_coverage(sources: &[String]) -> CoverageReport {
     let _ = sources;
     CoverageReport {
+        coverage_profile: "rust-coverage-unavailable".into(),
         native_report: json!({
             "format": "llvm-instrprof",
             "sources": [],
@@ -416,6 +418,7 @@ fn unavailable_coverage(sources: &[String]) -> CoverageReport {
 }
 
 struct CoverageReport {
+    coverage_profile: String,
     native_report: Value,
     scopes: Vec<Value>,
     lines: Vec<Value>,
@@ -507,6 +510,11 @@ mod llvm_coverage {
             .map_err(|error| format!("cannot resolve Rust contract executable: {error}"))?;
         let llvm_profdata = tool("LLVM_PROFDATA", "llvm-profdata", package_root);
         let llvm_cov = tool("LLVM_COV", "llvm-cov", package_root);
+        let coverage_profile = format!(
+            "rust-llvm-profdata-{}/llvm-cov-{}",
+            tool_version(&llvm_profdata)?,
+            tool_version(&llvm_cov)?
+        );
         let source_paths = declared_sources
             .iter()
             .map(|source| {
@@ -601,6 +609,7 @@ mod llvm_coverage {
             normalized_coverage_metrics(&aggregate_report, package_root, declared_sources, &lines);
         let entities = coverage_entities(&aggregate_report, package_root, declared_sources, &lines);
         Ok(CoverageReport {
+            coverage_profile,
             native_report: json!({ "format": "llvm-cov-export", "sources": sources, "report": aggregate_report }),
             scopes: coverage_scopes,
             lines,
@@ -608,6 +617,48 @@ mod llvm_coverage {
             entities,
             coverage_html_seconds,
         })
+    }
+
+    fn tool_version(tool: &Path) -> Result<String, String> {
+        let output = Command::new(tool)
+            .arg("--version")
+            .output()
+            .map_err(|error| {
+                format!(
+                    "cannot identify LLVM coverage tool at {}: {error}",
+                    tool.display()
+                )
+            })?;
+        if !output.status.success() {
+            return Err(format!(
+                "cannot identify LLVM coverage tool at {}: --version exited with {}",
+                tool.display(),
+                output.status
+            ));
+        }
+        let text = String::from_utf8_lossy(&output.stdout);
+        let version = text
+            .lines()
+            .map(str::trim)
+            .find_map(|line| line.strip_prefix("LLVM version "))
+            .or_else(|| text.lines().map(str::trim).find(|line| !line.is_empty()))
+            .unwrap_or_default();
+        if version.is_empty() {
+            return Err(format!(
+                "LLVM coverage tool at {} returned an empty version",
+                tool.display()
+            ));
+        }
+        Ok(version
+            .chars()
+            .map(|character| {
+                if character.is_ascii_alphanumeric() || matches!(character, '.' | '-' | '_') {
+                    character
+                } else {
+                    '-'
+                }
+            })
+            .collect())
     }
 
     fn normalized_coverage_metrics(
@@ -1389,6 +1440,16 @@ mod tests {
             "requests": [{"key":{"case_id":"one","step_id":null},"input":{"value":1}}]
         });
         let report = run_dataset(&request, |input, _| Ok(input.clone())).unwrap();
+        assert!(report["coverage_profile"].as_str().is_some_and(|profile| {
+            #[cfg(coverage)]
+            {
+                profile.starts_with("rust-llvm-profdata-") && profile.contains("/llvm-cov-")
+            }
+            #[cfg(not(coverage))]
+            {
+                profile == "rust-coverage-unavailable"
+            }
+        }));
         let lines = report["coverage_lines"]
             .as_array()
             .expect("coverage_lines is an array");

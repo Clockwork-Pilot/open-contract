@@ -265,23 +265,29 @@ including nested Rust contracts. The runner uses coverage collected during each
 invocation; there is no profile merge or HTML postprocessing step. Bootstrap
 contract checks report their dataset coverage directly in the check output.
 
-Every Open Contract dataset case and step must declare a matching,
-nonzero `coverage_fingerprint`. It hashes each covered package-relative source
-path and the exact text of its covered lines in source order, without line
-numbers. Inserting unrelated lines above covered code does not invalidate the
-pin; changing covered code does. Missing, malformed, zero, or stale values
-fail the case and must be refreshed when its observed coverage changes.
+Every Open Contract dataset case and step must have a matching coverage
+baseline for the active adapter profile. Existing `coverage_fingerprint`
+values remain supported for the default profile. Profile-specific baselines
+live in `.coverage` sidecars and store package-relative source paths with their
+covered line numbers. Inserting unrelated lines above covered code does not
+invalidate a legacy fingerprint; changing the covered line set does. Missing
+or stale baselines fail the case and must be refreshed when observed coverage
+changes.
 Coverage checks use the repository-pinned Rust toolchain because LLVM versions
 can map source coverage to lines differently. Rustup installs the configured
 toolchain and `llvm-tools-preview` component when they are missing.
 
 For runner-executed datasets, run
 `cargo run --manifest-path runner/rust/Cargo.toml -- run-manifest <open-contract.yaml> --update-fingerprints`
-to write observed fingerprints back to the root and nested dataset files.
-The runner prints each changed case or step and its old/new fingerprints,
-along with the covered files and lines. It writes updates only when all dataset
-outputs pass and coverage requirements are met. Review that scope before using
-this option. Normal runs remain read only and fail on stale pins; the update
+to write observed covered-line sets to a profile-specific sidecar under
+`.coverage/`. The sidecar mirrors contract, dataset, case, and step identities
+and contains only source paths and covered line numbers. Dataset files keep
+their existing format. The adapter supplies the runtime profile name, so each
+language adapter can define a stable identifier for its own runtime and
+coverage tooling. The runner prints changed cases or steps and their covered
+files and lines. It writes updates only when all dataset outputs pass and
+coverage requirements are met. Normal runs remain read only and fail when the
+current profile has no matching baseline or its line set changed; the update
 option cannot be combined with `--disable-fingerprints`.
 
 Repeated fingerprints are allowed: those entries cover the same source text,

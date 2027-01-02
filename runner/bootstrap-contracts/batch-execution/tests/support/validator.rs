@@ -1,10 +1,12 @@
 use bootstrap_dataset_harness::{run_dataset, DatasetCase};
 use runner_batch::{
-    load_dataset_with_schema, run_contract_tree, run_contract_tree_with_fingerprint_mode,
-    run_contract_tree_with_options, run_contract_tree_with_options_and_isolation_paths,
-    show_isolation_plan, show_isolation_plan_with_path_options, AdapterBatch, AdapterResult,
-    BatchAdapter, ContractBatch, CoverageFile, CoverageScope, ExecutionKey, FingerprintMode,
-    IsolationPathOptions, ManifestBatchAdapter,
+    coverage_profile_store_path, load_dataset_with_schema, run_contract_tree,
+    run_contract_tree_with_fingerprint_mode, run_contract_tree_with_options,
+    run_contract_tree_with_options_and_isolation_paths, show_isolation_plan,
+    show_isolation_plan_with_path_options, AdapterBatch, AdapterResult, BatchAdapter,
+    ContractBatch, CoverageCaseBaseline, CoverageContractBaseline, CoverageDatasetBaseline,
+    CoverageFile, CoverageProfileStore, CoverageScope, CoverageStepBaseline, ExecutionKey,
+    FingerprintMode, IsolationPathOptions, ManifestBatchAdapter, COVERAGE_PROFILE_STORE_FORMAT,
 };
 use runner_isolation::{Backend, StagedTree};
 use runner_manifest::{DatasetDeclaration, FileSystem, Manifest, ManifestPlan};
@@ -103,6 +105,7 @@ pub(super) fn validate_dataset_entry(entry: &DatasetCase) -> Result<(), String> 
                 entry,
                 &ScenarioDatasetAdapter {
                     id: id.to_owned(),
+                    coverage_profile: input["coverage_profile"].as_str().map(str::to_owned),
                     coverage_metrics,
                     coverage_entities: input["coverage_entities"]
                         .as_array()
@@ -535,14 +538,17 @@ fn validate_dataset_entry_with_adapter(
     }
     let fixture = tempdir().map_err(|error| format!("fixture directory: {error}"))?;
     let package = fixture.path();
-    if id == "load-dataset-reports-missing-file" {
-        if entry.setup.as_deref() != Some(id) {
+    if id == "load-dataset-reports-missing-file" || id == "load-dataset-round-trips-public-fields" {
+        if id == "load-dataset-reports-missing-file" && entry.setup.as_deref() != Some(id) {
             return Err("missing-file case requires its fixture ID in setup".into());
         }
-        let relative_path = input["path"]
-            .as_str()
-            .ok_or_else(|| "load_dataset input.path must be a string".to_string())?;
+        let relative_path = input["path"].as_str().unwrap_or("dataset.json");
         let path = package.join(relative_path);
+        if id == "load-dataset-round-trips-public-fields" {
+            let source = serde_json::to_string(&input["dataset"])
+                .map_err(|error| format!("serialize fixture dataset: {error}"))?;
+            write(path.clone(), &source)?;
+        }
         let actual = match runner_batch::load_dataset(&path) {
             Ok(dataset) => serde_json::to_value(dataset)
                 .map_err(|error| format!("serialize loaded dataset: {error}"))?,
@@ -744,6 +750,51 @@ fn validate_dataset_entry_with_adapter(
     }
     if input["manifest_missing"] != true {
         write(manifest_path.clone(), &manifest_source)?;
+    }
+
+    if let Some(raw_files) = input["coverage_profile_files"].as_array() {
+        let profile = input["coverage_profile_store_profile"]
+            .as_str()
+            .or_else(|| input["coverage_profile"].as_str())
+            .unwrap_or("default")
+            .to_owned();
+        let case_id = input["coverage_profile_case_id"]
+            .as_str()
+            .unwrap_or("public-case")
+            .to_owned();
+        let files = serde_json::from_value::<Vec<CoverageFile>>(json!(raw_files))
+            .map_err(|error| format!("invalid coverage profile fixture: {error}"))?;
+        let store = CoverageProfileStore {
+            format: COVERAGE_PROFILE_STORE_FORMAT.into(),
+            profile: profile.clone(),
+            contracts: std::collections::BTreeMap::from([(
+                name.clone(),
+                CoverageContractBaseline {
+                    datasets: std::collections::BTreeMap::from([(
+                        dataset_name.clone(),
+                        CoverageDatasetBaseline {
+                            cases: vec![CoverageCaseBaseline {
+                                id: case_id,
+                                files: Some(files),
+                                steps: Vec::<CoverageStepBaseline>::new(),
+                            }],
+                        },
+                    )]),
+                },
+            )]),
+        };
+        let profile_path = coverage_profile_store_path(package, &profile)?;
+        fs::create_dir_all(
+            profile_path.parent().ok_or_else(|| {
+                "coverage profile fixture path has no parent directory".to_string()
+            })?,
+        )
+        .map_err(|error| format!("create coverage profile fixture directory: {error}"))?;
+        write(
+            profile_path,
+            &serde_json::to_string(&store)
+                .map_err(|error| format!("serialize coverage profile fixture: {error}"))?,
+        )?;
     }
 
     if input["operation"].as_str() == Some("coverage-html-report") {
@@ -1267,6 +1318,9 @@ fn configure_case_setup(
         | "dataset-adapter-error"
         | "dataset-adapter-root-only-contract-tree"
         | "dataset-adapter-shared-nested-contract-runs-once"
+        | "dataset-adapter-profile-baseline-matches-selected-runtime"
+        | "dataset-adapter-profile-missing-baseline-is-actionable"
+        | "dataset-adapter-profile-mismatch-reports-profile"
         | "dataset-adapter-wrong-expected-error" => Ok(()),
         "run-contract-tree-staging-rejects-symlink-escape"
         | "show-isolation-plan-staging-rejects-symlink-escape" => {
@@ -1498,6 +1552,7 @@ struct IdentityDatasetAdapter;
 
 struct ScenarioDatasetAdapter {
     id: String,
+    coverage_profile: Option<String>,
     coverage_metrics: std::collections::BTreeMap<String, runner_batch::CoverageMetricCounts>,
     coverage_entities: Vec<Value>,
 }
@@ -1600,6 +1655,7 @@ impl BatchAdapter for ScenarioDatasetAdapter {
             }
         }
         for (contract_batch, batch) in batches.iter().zip(&mut outputs) {
+            batch.coverage_profile = self.coverage_profile.clone();
             batch.coverage_metrics = self.coverage_metrics.clone();
             batch.coverage_entities = self.coverage_entities.clone();
             if self.id == "dataset-adapter-union-coverage" {

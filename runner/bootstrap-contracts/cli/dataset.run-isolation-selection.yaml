@@ -200,4 +200,4 @@ cases:
       contracts:
       - contract: cli-root-only
         status: passed
-  coverage_fingerprint: ea8eb849b063c3ac6e183d13b45b77af
+  coverage_fingerprint: 20599fca4ff6fdf6f5d4aa26af171cae

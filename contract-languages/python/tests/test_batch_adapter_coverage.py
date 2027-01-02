@@ -47,6 +47,9 @@ def test_interface_wrappers_keep_inputs_state_fixtures_transforms_and_parallel_s
         },
         validator_loader=lambda: entrypoint,
     )
+    assert report["coverage_profile"].startswith(
+        f"python-{sys.version_info.major}.{sys.version_info.minor}/coverage.py-"
+    )
     assert fixture_calls == ["seed"]
     assert [item["output"] for item in report["results"]] == [
         {"transformed": {"left": 5}}, {"transformed": {"right": 10}}

@@ -24,6 +24,7 @@ test('coverage reports only explicitly declared public source files', async () =
 			coverage_sources: ['validator.mjs'],
 			requests: [{ key: { case_id: 'one', step_id: null }, input: {} }],
 		}, () => import(pathToFileURL(validatorPath).href));
+		assert.equal(report.coverage_profile, `node-${process.versions.node}/v8-${process.versions.v8}`);
 		assert.deepEqual(report.coverage.sources, ['validator.mjs']);
 		assert.ok(report.coverage.result.length > 0);
 		assert.ok(report.coverage.result.every((entry) => entry.url === 'validator.mjs'));

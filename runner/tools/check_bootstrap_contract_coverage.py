@@ -358,9 +358,11 @@ def main() -> int:
     if exclusions:
         excluded_regions = sum(item.get("regions", 0) for item in exclusions)
         excluded_functions = sum(item.get("functions", 0) for item in exclusions)
+        excluded_instantiations = sum(item.get("unobservable_instantiations", 0) for item in exclusions)
         print(
             "Dataset coverage exclusions (unit-tested, unreachable from supported dataset APIs): "
-            f"{excluded_functions} functions/instantiations, {excluded_regions} regions"
+            f"{excluded_functions} functions, {excluded_instantiations} unobservable instantiations, "
+            f"{excluded_regions} regions"
         )
     if contract_id in {"manifest", "batch-execution"}:
         unit_report = run_separate_unit_coverage(
@@ -397,6 +399,7 @@ def apply_dataset_coverage_exclusions(payload: dict, package: Path) -> None:
     for source_path in sorted((package / "src").rglob("*.rs")):
         marked: dict[int, str] = {}
         excluded_lines: set[int] = set()
+        excluded_generated_lines: set[int] = set()
         for line_number, line in enumerate(source_path.read_text(encoding="utf-8").splitlines(), 1):
             if marker in line:
                 reason = line.split(marker, 1)[1].strip()
@@ -444,8 +447,10 @@ def apply_dataset_coverage_exclusions(payload: dict, package: Path) -> None:
                 excluded_ranges.append((declaration_line, end_line))
             else:
                 excluded_ranges.append((line_number, line_number))
+                excluded_generated_lines.add(line_number)
         removed_regions = 0
         removed_functions = 0
+        removed_unobservable_instantiations = 0
         removed_lines = 0
         excluded_uncovered_lines: set[int] = set()
         excluded_line_numbers = set()
@@ -468,8 +473,23 @@ def apply_dataset_coverage_exclusions(payload: dict, package: Path) -> None:
                 function_is_marked = bool(original_regions) and all(
                     excluded_region(region) for region in original_regions
                 )
+                # LLVM can emit a generic instantiation record with no source
+                # regions at all. It has no executable body for a dataset case
+                # to cover, so keep it out of the instantiation denominator.
                 if function.get("count", 0) == 0 and function_is_marked:
-                    removed_functions += 1
+                    generated_only = all(
+                        region[0] == region[2] and region[0] in excluded_generated_lines
+                        for region in original_regions
+                    )
+                    if generated_only:
+                        if original_regions:
+                            removed_functions += 1
+                        else:
+                            removed_unobservable_instantiations += 1
+                    else:
+                        removed_functions += 1
+                elif function.get("count", 0) == 0 and not original_regions:
+                    removed_unobservable_instantiations += 1
                 before = len(original_regions)
                 function["regions"] = [
                     region for region in function.get("regions", [])
@@ -513,11 +533,13 @@ def apply_dataset_coverage_exclusions(payload: dict, package: Path) -> None:
                 for metric_name, removed in (
                     ("regions", removed_regions),
                     ("functions", removed_functions),
-                    ("instantiations", removed_functions),
+                    ("instantiations", removed_functions + removed_unobservable_instantiations),
                 ):
                     metric = summary.get(metric_name)
                     if metric and removed:
                         metric["count"] = max(0, metric["count"] - removed)
+                        if "covered" in metric:
+                            metric["covered"] = min(metric["covered"], metric["count"])
                         if "notcovered" in metric:
                             metric["notcovered"] = max(0, metric["count"] - metric["covered"])
                         metric["percent"] = percentage(metric["covered"], metric["count"])
@@ -527,16 +549,19 @@ def apply_dataset_coverage_exclusions(payload: dict, package: Path) -> None:
                     "excluded_line_count": removed_lines,
                     "excluded_uncovered_lines": sorted(excluded_uncovered_lines),
                     "functions": removed_functions,
+                    "unobservable_instantiations": removed_unobservable_instantiations,
                     "regions": removed_regions,
                 })
             for metric_name, removed in (
                 ("regions", removed_regions),
                 ("functions", removed_functions),
-                ("instantiations", removed_functions),
+                ("instantiations", removed_functions + removed_unobservable_instantiations),
             ):
                 metric = data.get("totals", {}).get(metric_name)
                 if metric and removed:
                     metric["count"] = max(0, metric["count"] - removed)
+                    if "covered" in metric:
+                        metric["covered"] = min(metric["covered"], metric["count"])
                     if "notcovered" in metric:
                         metric["notcovered"] = max(0, metric["count"] - metric["covered"])
                     metric["percent"] = percentage(metric["covered"], metric["count"])

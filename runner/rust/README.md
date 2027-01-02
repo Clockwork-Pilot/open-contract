@@ -254,6 +254,12 @@ explicitly list rare supplemental test files; adapters run them only after the
 dataset reaches 90% line coverage and report their results and line coverage in a
 separate section. Ordinary language test suites are never included. Supplemental
 coverage does not change dataset fingerprints or dataset coverage percentages.
+Runtime-specific per-case covered-line baselines live separately under the
+nearest project `.coverage` directory in one JSON sidecar per opaque adapter
+profile. Each sidecar mirrors contract, dataset, case, and step IDs and stores
+only source paths and covered line numbers. `--update-fingerprints` updates
+these sidecars without rewriting dataset files; legacy `coverage_fingerprint`
+values remain supported for the default profile.
 Each declared file must also appear in `filesystem.read`; Python modules and
 JavaScript modules export a `run()` function, which may throw or return `false`
 to report failure. For example:

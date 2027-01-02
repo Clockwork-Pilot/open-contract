@@ -1,15 +1,24 @@
-version: 1
-cases:
-- id: greeting
-  input:
-    name: Ada
-  expected:
-    greeting: hello, Ada
-  coverage_fingerprint: 4ff8cc0ec5102897ca106a894fbe3be7
-  interface_id: greet
-- id: missing-name
-  input: {}
-  expected: {}
-  predicate: contains(.error, 'name must be a string')
-  coverage_fingerprint: 506fdbab08e1c3d9f6fed30b68ff873b
-  interface_id: greet
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "greeting",
+      "input": {
+        "name": "Ada"
+      },
+      "expected": {
+        "greeting": "hello, Ada"
+      },
+      "coverage_fingerprint": "4ff8cc0ec5102897ca106a894fbe3be7",
+      "interface_id": "greet",
+    },
+    {
+      "id": "missing-name",
+      "input": {},
+      "expected": {},
+      "predicate": "contains(.error, 'name must be a string')",
+      "coverage_fingerprint": "506fdbab08e1c3d9f6fed30b68ff873b",
+      "interface_id": "greet",
+    }
+  ]
+}

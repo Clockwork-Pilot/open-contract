@@ -262,6 +262,7 @@ const additionalCoverageLines = supplementalTests.length && additionalTestCovera
 	: [];
 return {
 	results,
+	coverage_profile: `node-${process.versions.node}/v8-${process.versions.v8}`,
 	coverage,
 	coverage_scopes: scopes,
 	coverage_lines: coverageLines,

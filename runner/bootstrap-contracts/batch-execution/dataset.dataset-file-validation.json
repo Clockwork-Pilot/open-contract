@@ -16,7 +16,7 @@
         "setup_stdout_failure_reported": true,
         "setup_unset_error_reported": true
       },
-      "coverage_fingerprint": "06e3f35fca40abbdc9bfb8882c1de9fd"
+      "coverage_fingerprint": "81b144b327295320fafa3ef9a7da8bc0"
     },
     {
       "id": "load-dataset-reports-missing-file",
@@ -29,6 +29,38 @@
       "predicate": "contains(.error, 'No such file or directory')"
     },
     {
+      "id": "load-dataset-round-trips-public-fields",
+      "input": {
+        "dataset": {
+          "version": 1,
+          "cases": [
+            {
+              "id": "profiled-case",
+              "interface_id": "example",
+              "input": {},
+              "expected": {},
+              "coverage_fingerprint": "0123456789abcdef0123456789abcdef"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "version": 1,
+        "cases": [
+          {
+            "id": "profiled-case",
+            "interface_id": "example",
+            "input": {},
+            "expected": {},
+            "predicate": null,
+            "coverage_fingerprint": "0123456789abcdef0123456789abcdef",
+            "fixture": null
+          }
+        ]
+      },
+      "coverage_fingerprint": "d882b80a7c78b291282b0a94a1fee724"
+    },
+    {
       "id": "dataset-version-out-of-range",
       "input": {
         "dataset": {
@@ -38,7 +70,7 @@
       },
       "expected": {},
       "predicate": "exists(.error)",
-      "coverage_fingerprint": "6308efa061c57d64dff818edd1614957"
+      "coverage_fingerprint": "d7936bd5340ff99c11b49edfd55b2845"
     }
   ]
 }
